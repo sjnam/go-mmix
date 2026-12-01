@@ -1,4 +1,4 @@
-<p align="center"><img src="mmix-logo.svg" alt="MMIX" width="500"></p><!-- markdownlint-disable-line MD033 -->
+<p align="center"><img src="mmix-logo.svg" alt="MMIX" width="500"></p><!-- markdownlint-disable-line MD033 MD041 -->
 
 [한국어](README.md) | English
 
@@ -350,12 +350,12 @@ as in stage 3. One block is cached; the FAT and the directory are kept in memory
 a file is closed and before the machine halts. Disk images are handled with the tool `nnixfs`.
 
 ```sh
-$ go build ./nnixfs
-$ ./nnixfs mkfs disk.img                 # an empty 1024-block (1MB) disk
-$ ./nnixfs put disk.img examples/hello.mms
-$ (cd examples && mmixal copy.mms && mmixsim -Dcopy.mmb copy hello.mms)
-$ mmmix -s -knnix/nnix.mmo -ddisk.img examples/plain.mmconfig examples/copy.mmb
-$ ./nnixfs ls disk.img
+go build ./nnixfs
+./nnixfs mkfs disk.img                 # an empty 1024-block (1MB) disk
+./nnixfs put disk.img examples/hello.mms
+(cd examples && mmixal copy.mms && mmixsim -Dcopy.mmb copy hello.mms)
+mmmix -s -knnix/nnix.mmo -ddisk.img examples/plain.mmconfig examples/copy.mmb
+./nnixfs ls disk.img
 ```
 
 When Knuth's `iotest2` (which writes to a file the results of corner cases of `Fgets` and `Fgetws`
