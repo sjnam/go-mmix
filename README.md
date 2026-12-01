@@ -1,4 +1,4 @@
-<p align="center"><img src="mmix-logo.svg" alt="MMIX" width="500"></p><!-- markdownlint-disable-line MD033 -->
+<p align="center"><img src="mmix-logo.svg" alt="MMIX" width="500"></p><!-- markdownlint-disable-line MD033 MD041 -->
 
 한국어 | [English](README.en.md)
 
@@ -332,12 +332,12 @@ FAT와 디렉터리는 메모리에 올려 두었다가 파일을 닫을 때와 
 디스크 이미지는 도구 `nnixfs`로 다룬다.
 
 ```sh
-$ go build ./nnixfs
-$ ./nnixfs mkfs disk.img                 # 1024블록(1MB)짜리 빈 디스크
-$ ./nnixfs put disk.img examples/hello.mms
-$ (cd examples && mmixal copy.mms && mmixsim -Dcopy.mmb copy hello.mms)
-$ mmmix -s -knnix/nnix.mmo -ddisk.img examples/plain.mmconfig examples/copy.mmb
-$ ./nnixfs ls disk.img
+go build ./nnixfs
+./nnixfs mkfs disk.img                 # 1024블록(1MB)짜리 빈 디스크
+./nnixfs put disk.img examples/hello.mms
+(cd examples && mmixal copy.mms && mmixsim -Dcopy.mmb copy hello.mms)
+mmmix -s -knnix/nnix.mmo -ddisk.img examples/plain.mmconfig examples/copy.mmb
+./nnixfs ls disk.img
 ```
 
 커누스의 `iotest2`(널 바이트가 섞인 `Fgets`와 `Fgetws`의 구석 사례를 거친 결과를 파일에 쓴다)를
