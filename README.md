@@ -1,7 +1,5 @@
 <p align="center"><img src="mmix-logo.svg" alt="MMIX" width="500"></p><!-- markdownlint-disable-line MD033 MD041 -->
 
-[한국어](README.ko.md) | English
-
 Donald Knuth's **MMIXware**, translated into Korean literate programs (GWEB) and Go.
 MMIX is the 64-bit RISC computer Knuth designed for *The Art of Computer Programming*;
 MMIXware is its specification, assembler, and simulators, written in CWEB.
