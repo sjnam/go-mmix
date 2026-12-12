@@ -1,4 +1,4 @@
-//line mmixpipe.gw:33
+//line mmixpipe.gw:40
 package main
 
 import (
@@ -11,13 +11,13 @@ import (
 	"github.com/sjnam/go-mmix/mmixio"
 )
 
-//line mmixpipe.gw:267
+//line mmixpipe.gw:339
 type (
 	Tetra = mmixarith.Tetra // an unsigned 32-bit integer
 	Octa  = mmixarith.Octa  // two tetrabytes make one octabyte
 )
 
-//line mmixpipe.gw:330
+//line mmixpipe.gw:417
 type coroutine struct {
 	name    string     // symbolic identification of a coroutine
 	stage   int        // its rank
@@ -27,10 +27,10 @@ type coroutine struct {
 	succ    *coroutine // the original's |self+1|
 }
 
-//line mmixpipe.gw:471
+//line mmixpipe.gw:576
 type lockvar = *coroutine
 
-//line mmixpipe.gw:528
+//line mmixpipe.gw:640
 type spec struct {
 	o Octa
 	p *specnode
@@ -44,7 +44,7 @@ type specnode struct {
 	ctl      *control // the control block containing this |specnode|
 }
 
-//line mmixpipe.gw:600
+//line mmixpipe.gw:727
 type control struct {
 	loc             Octa // virtual address where an instruction originated
 	op              int  // the original instruction bytes
@@ -55,7 +55,7 @@ type control struct {
 	i               int        // internal opcode
 	state           int        // internal mindset
 
-//line mmixpipe.gw:622
+//line mmixpipe.gw:749
 	usage      bool // should rU be increased?
 	needB      bool // should we stall until |b.p==nil|?
 	needRA     bool // should we stall until |ra.p==nil|?
@@ -66,7 +66,7 @@ type control struct {
 	interim    bool // does this instruction need to be reissued on interrupt?
 	stackAlert bool // is there potential for stack overflow?
 
-//line mmixpipe.gw:610
+//line mmixpipe.gw:737
 	arithExc         Tetra // arithmetic exceptions for event bits of rA
 	hist             Tetra // history bits for use in branch prediction
 	denin, denout    int   // execution time penalties for subnormal handling
@@ -76,7 +76,7 @@ type control struct {
 	idx              int   // position in the reorder buffer
 }
 
-//line mmixpipe.gw:1338
+//line mmixpipe.gw:1549
 type fetch struct {
 	loc       Octa  // virtual address of instruction
 	inst      Tetra // the instruction itself
@@ -86,7 +86,7 @@ type fetch struct {
 	idx       int   // position in the fetch buffer
 }
 
-//line mmixpipe.gw:1511
+//line mmixpipe.gw:1737
 type funcUnit struct {
 	name string      // symbolic designation
 	ops  [8]Tetra    // big-endian bitmap for the opcodes supported
@@ -94,10 +94,10 @@ type funcUnit struct {
 	co   []coroutine // $k$ consecutive coroutines
 }
 
-//line mmixpipe.gw:2517
+//line mmixpipe.gw:2821
 type label int
 
-//line mmixpipe.gw:3416
+//line mmixpipe.gw:3821
 type replacePolicy int
 
 const (
@@ -106,10 +106,10 @@ const (
 	pseudoLRU
 	lru
 
-//line mmixpipe.gw:3423
+//line mmixpipe.gw:3828
 )
 
-//line mmixpipe.gw:3462
+//line mmixpipe.gw:3880
 type cacheblock struct {
 	tag   Octa   // bits of key not included in the cache block address
 	dirty []bool // array of $2^{g-b}$ dirty bits, one per granule
@@ -144,13 +144,13 @@ type cache struct {
 	name               string        // |"Icache"|, for example
 }
 
-//line mmixpipe.gw:3939
+//line mmixpipe.gw:4393
 type chunknode struct {
 	tag   Tetra  // 32-bit chunk address
 	chunk []Octa // either |nil| or an array of $2^{13}$ octabytes
 }
 
-//line mmixpipe.gw:4919
+//line mmixpipe.gw:5439
 type writeNode struct {
 	o     Octa  // data to be stored
 	addr  Octa  // its physical address
@@ -160,40 +160,40 @@ type writeNode struct {
 	idx   int   // position in the write buffer
 }
 
-//line mmixpipe.gw:8581
+//line mmixpipe.gw:9316
 type machine struct {
 
-//line mmixpipe.gw:128
+//line mmixpipe.gw:173
 	verbose int // controls the level of diagnostic output
 
-//line mmixpipe.gw:187
+//line mmixpipe.gw:236
 	breakpointHit bool // was the breakpoint instruction fetched?
 	halted        bool // has the machine halted?
 	breakpoint    Octa // the breakpoint of |MMIXRun|
 
-//line mmixpipe.gw:300
+//line mmixpipe.gw:378
 	curRound   mmixarith.Round // the current rounding mode
 	exceptions int             // bits set by floating point operations
 
-//line mmixpipe.gw:399
+//line mmixpipe.gw:493
 	ringSize int         // set by |MMIX_config|, must be sufficiently large
 	ring     []coroutine // head nodes of the scheduling queues
 	curTime  int         // position of the current time in |ring|
 
-//line mmixpipe.gw:455
+//line mmixpipe.gw:555
 	sentinel coroutine // dummy coroutine at origin of circular list
 
-//line mmixpipe.gw:1181
+//line mmixpipe.gw:1371
 	fetchMax, dispatchMax, peekahead, commitMax int // limits on instructions that can be handled per clock cycle
 
-//line mmixpipe.gw:1203
+//line mmixpipe.gw:1401
 	reorder                []control // the ring containing the reorder buffer
 	reorderBot, reorderTop *control  // least and greatest elements of that ring
 	hot, cool              *control  // front and rear of the reorder buffer
 	oldHot                 *control  // value of |hot| at beginning of cycle
 	deissues               int       // the number of instructions that need to be deissued
 
-//line mmixpipe.gw:1288
+//line mmixpipe.gw:1488
 	dispatchCount    int     // how many dispatched on this cycle
 	suppressDispatch bool    // should dispatching be bypassed?
 	doingInterrupt   int     // how many cycles of interrupt preparations remain
@@ -201,97 +201,97 @@ type machine struct {
 	dispatchStat     []int32 // how often did we dispatch 0, 1, \dots\ instructions?
 	securityDisabled bool    // omit security checks for testing purposes?
 
-//line mmixpipe.gw:1355
+//line mmixpipe.gw:1569
 	fetchBuf           []fetch // the ring containing the fetch buffer
 	fetchBot, fetchTop *fetch  // least and greatest elements of that ring
 	head, tail         *fetch  // front and rear of the fetch buffer
 	oldTail            *fetch  // rear of the fetch buffer available on the current cycle
 
-//line mmixpipe.gw:1376
+//line mmixpipe.gw:1591
 	unknownSpec specnode // where the original's \.{UNKNOWN\_SPEC} points
 
-//line mmixpipe.gw:1519
+//line mmixpipe.gw:1745
 	funit      []funcUnit // array of functional units
 	funitCount int        // the number of functional units
 
-//line mmixpipe.gw:1526
+//line mmixpipe.gw:1753
 	newCool  *control // the reorder position following |cool|
 	resuming int      // nonzero if resuming an interrupted instruction
 	support  [8]Tetra // big-endian bitmap for all opcodes supported
 
-//line mmixpipe.gw:1743
+//line mmixpipe.gw:1985
 	g                          [256]specnode // global registers and special registers
 	l                          []specnode    // the ring of local registers
 	lringSize                  int           // number of local registers on the chip (must be a power of 2)
 	maxRenameRegs, maxMemSlots int           // capacity of reorder buffer
 	renameRegs, memSlots       int           // currently unused capacity
 
-//line mmixpipe.gw:1753
+//line mmixpipe.gw:1995
 	ticks     Octa // the internal clock
 	lringMask int  // for calculations modulo |lringSize|
 
-//line mmixpipe.gw:1861
+//line mmixpipe.gw:2118
 	coolO, coolS       Octa  // values of rO, rS before the |cool| instruction
 	coolL, coolG       int   // values of rL and rG before the |cool| instruction
 	coolHist, peekHist Tetra // history bits for branch prediction
 	newO, newS         Octa  // values of rO, rS after |cool|
 
-//line mmixpipe.gw:2163
+//line mmixpipe.gw:2427
 	mem specnode
 
-//line mmixpipe.gw:2566
+//line mmixpipe.gw:2875
 	memLocker coroutine // trivial coroutine that vanishes
 	dLocker   coroutine // another
 	vanishCtl control   // such coroutines share a common control block
 
-//line mmixpipe.gw:2780
+//line mmixpipe.gw:3102
 	pipeSeq [maxPipeOp + 1][pipeLimit + 1]byte
 
-//line mmixpipe.gw:3081
+//line mmixpipe.gw:3428
 	newQ            Octa // when rQ increases in any bit position, so should this
 	stackOverflowed bool // stack overflow not yet reported
 
-//line mmixpipe.gw:3149
+//line mmixpipe.gw:3514
 	bpA, bpB, bpC, bpN int    // parameters for branch prediction
 	bpTable            []int8 // either |nil| or an array of $2^{\mkern1mua+b+c}$ items
 
-//line mmixpipe.gw:3234
+//line mmixpipe.gw:3606
 	bpAmask, bpCmask, bpBcmask, bpNmask, bpNpower int
 	bpRevStat, bpOkStat                           int32 // how often we overrode and agreed
 	bpBadStat, bpGoodStat                         int32 // how often we failed and succeeded
 
-//line mmixpipe.gw:3497
+//line mmixpipe.gw:3915
 	Icache, Dcache, Scache, ITcache, DTcache *cache
 
-//line mmixpipe.gw:3785
+//line mmixpipe.gw:4214
 	hitSet cacheset
 
-//line mmixpipe.gw:3949
+//line mmixpipe.gw:4405
 	memChunks    int         // this many chunks are allocated so far
 	memChunksMax int         // up to this many different chunks per run
 	hashPrime    int         // larger than |memChunksMax|, but not enormous
 	memHash      []chunknode // the simulated main memory
 
-//line mmixpipe.gw:3994
+//line mmixpipe.gw:4454
 	lastH int // the hash index that was most recently correct
 
-//line mmixpipe.gw:4026
+//line mmixpipe.gw:4490
 	memAddrTime  int     // cycles to transmit an address on memory bus
 	busWords     int     // width of memory bus, in octabytes
 	memReadTime  int     // cycles to read from main memory
 	memWriteTime int     // cycles to write to main memory
 	memLock      lockvar // is non-|nil| when the bus is busy
 
-//line mmixpipe.gw:4439
+//line mmixpipe.gw:4934
 	cleanCo   coroutine
 	cleanCtl  control
 	cleanLock lockvar
 
-//line mmixpipe.gw:4711
+//line mmixpipe.gw:5216
 	IPTctl, DPTctl [5]control    // control blocks for I and D page translation
 	IPTco, DPTco   [10]coroutine // each coroutine is a two-stage pipeline
 
-//line mmixpipe.gw:4796
+//line mmixpipe.gw:5305
 	pageN    int    // the 10-bit |n| field of rV, times 8
 	pageR    int    // the 27-bit |r| field of rV
 	pageS    int    // the 8-bit |s| field of rV
@@ -300,10 +300,10 @@ type machine struct {
 	pageMask Octa   // the least significant |s| bits
 	pageBad  bool   // does rV violate the rules?
 
-//line mmixpipe.gw:4846
+//line mmixpipe.gw:5357
 	noHardwarePT bool
 
-//line mmixpipe.gw:4935
+//line mmixpipe.gw:5456
 	wbuf                 []writeNode // the ring containing the write buffer
 	wbufBot, wbufTop     *writeNode  // least and greatest write buffer nodes
 	writeHead, writeTail *writeNode  // front and rear of the write buffer
@@ -311,39 +311,39 @@ type machine struct {
 	holdingTime          int         // minimum holding time
 	speedLock            lockvar     // should we ignore |holdingTime|?
 
-//line mmixpipe.gw:4961
+//line mmixpipe.gw:5483
 	writeCo  coroutine // coroutine that empties the write buffer
 	writeCtl control   // its control block
 
-//line mmixpipe.gw:5024
+//line mmixpipe.gw:5553
 	dunno Octa // where the original's \.{DUNNO} points
 
-//line mmixpipe.gw:6060
+//line mmixpipe.gw:6656
 	instPtr spec   // the instruction pointer (aka program counter)
 	fetched []Octa // buffer for incoming instructions
 
-//line mmixpipe.gw:6069
+//line mmixpipe.gw:6666
 	fetchLo, fetchHi int // the active region of that buffer
 	fetchCo          coroutine
 	fetchCtl         control
 
-//line mmixpipe.gw:6486
+//line mmixpipe.gw:7090
 	sleepy bool // have we just emitted the page table emulation call?
 
-//line mmixpipe.gw:6739
+//line mmixpipe.gw:7366
 	tryingToInterrupt bool // encouraging interruptible operations to pause
 	nullifying        bool // stopping dispatch to nullify a load/store command
 
-//line mmixpipe.gw:7695
+//line mmixpipe.gw:8379
 	fremMax                     int
 	deninPenalty, denoutPenalty int
 
-//line mmixpipe.gw:8569
+//line mmixpipe.gw:9300
 	stdinBuf      [256]byte // standard input to the simulated program
 	stdinBufStart int       // current position in that buffer
 	stdinBufEnd   int       // current end of that buffer
 
-//line mmixpipe.gw:8583
+//line mmixpipe.gw:9318
 	out     *bufio.Writer // standard output
 	stderr  io.Writer     // standard error
 	io      *mmixio.IO    // files of the simulated program
@@ -353,10 +353,10 @@ type machine struct {
 	blkDev  *blk          // block device of \.{mmixmem.gw} (only when \.{-d} is given)
 }
 
-//line mmixpipe.gw:8596
+//line mmixpipe.gw:9332
 type exitSignal int
 
-//line mmixpipe.gw:115
+//line mmixpipe.gw:160
 const (
 	issueBit           = 1 << 0 // show control blocks when issued, deissued, committed
 	pipeBit            = 1 << 1 // show the pipeline and locks on every cycle
@@ -369,14 +369,14 @@ const (
 	showWholecacheBit  = 1 << 8 // display cache blocks even when their key tag is invalid
 )
 
-//line mmixpipe.gw:293
+//line mmixpipe.gw:371
 const (
 	signBit = mmixarith.SignBit // the 64-bit sign bit
 	negOne  = mmixarith.NegOne  // $-1$
 	sign32  = 0x80000000        // the 32-bit sign bit (the original's |sign_bit|)
 )
 
-//line mmixpipe.gw:725
+//line mmixpipe.gw:853
 const (
 	TRAP = iota
 	FCMP
@@ -386,7 +386,7 @@ const (
 	FIX
 	FSUB
 	FIXU
-//line mmixpipe.gw:727
+//line mmixpipe.gw:855
 	FLOT
 	FLOTI
 	FLOTU
@@ -395,7 +395,7 @@ const (
 	SFLOTI
 	SFLOTU
 	SFLOTUI
-//line mmixpipe.gw:728
+//line mmixpipe.gw:856
 	FMUL
 	FCMPE
 	FUNE
@@ -404,7 +404,7 @@ const (
 	FSQRT
 	FREM
 	FINT
-//line mmixpipe.gw:729
+//line mmixpipe.gw:857
 	MUL
 	MULI
 	MULU
@@ -413,7 +413,7 @@ const (
 	DIVI
 	DIVU
 	DIVUI
-//line mmixpipe.gw:730
+//line mmixpipe.gw:858
 	ADD
 	ADDI
 	ADDU
@@ -422,7 +422,7 @@ const (
 	SUBI
 	SUBU
 	SUBUI
-//line mmixpipe.gw:731
+//line mmixpipe.gw:859
 	IIADDU
 	IIADDUI
 	IVADDU
@@ -431,7 +431,7 @@ const (
 	VIIIADDUI
 	XVIADDU
 	XVIADDUI
-//line mmixpipe.gw:732
+//line mmixpipe.gw:860
 	CMP
 	CMPI
 	CMPU
@@ -440,7 +440,7 @@ const (
 	NEGI
 	NEGU
 	NEGUI
-//line mmixpipe.gw:733
+//line mmixpipe.gw:861
 	SL
 	SLI
 	SLU
@@ -449,7 +449,7 @@ const (
 	SRI
 	SRU
 	SRUI
-//line mmixpipe.gw:734
+//line mmixpipe.gw:862
 	BN
 	BNB
 	BZ
@@ -458,7 +458,7 @@ const (
 	BPB
 	BOD
 	BODB
-//line mmixpipe.gw:735
+//line mmixpipe.gw:863
 	BNN
 	BNNB
 	BNZ
@@ -467,7 +467,7 @@ const (
 	BNPB
 	BEV
 	BEVB
-//line mmixpipe.gw:736
+//line mmixpipe.gw:864
 	PBN
 	PBNB
 	PBZ
@@ -476,7 +476,7 @@ const (
 	PBPB
 	PBOD
 	PBODB
-//line mmixpipe.gw:737
+//line mmixpipe.gw:865
 	PBNN
 	PBNNB
 	PBNZ
@@ -485,7 +485,7 @@ const (
 	PBNPB
 	PBEV
 	PBEVB
-//line mmixpipe.gw:738
+//line mmixpipe.gw:866
 	CSN
 	CSNI
 	CSZ
@@ -494,7 +494,7 @@ const (
 	CSPI
 	CSOD
 	CSODI
-//line mmixpipe.gw:739
+//line mmixpipe.gw:867
 	CSNN
 	CSNNI
 	CSNZ
@@ -503,7 +503,7 @@ const (
 	CSNPI
 	CSEV
 	CSEVI
-//line mmixpipe.gw:740
+//line mmixpipe.gw:868
 	ZSN
 	ZSNI
 	ZSZ
@@ -512,7 +512,7 @@ const (
 	ZSPI
 	ZSOD
 	ZSODI
-//line mmixpipe.gw:741
+//line mmixpipe.gw:869
 	ZSNN
 	ZSNNI
 	ZSNZ
@@ -521,7 +521,7 @@ const (
 	ZSNPI
 	ZSEV
 	ZSEVI
-//line mmixpipe.gw:742
+//line mmixpipe.gw:870
 	LDB
 	LDBI
 	LDBU
@@ -530,7 +530,7 @@ const (
 	LDWI
 	LDWU
 	LDWUI
-//line mmixpipe.gw:743
+//line mmixpipe.gw:871
 	LDT
 	LDTI
 	LDTU
@@ -539,7 +539,7 @@ const (
 	LDOI
 	LDOU
 	LDOUI
-//line mmixpipe.gw:744
+//line mmixpipe.gw:872
 	LDSF
 	LDSFI
 	LDHT
@@ -548,7 +548,7 @@ const (
 	CSWAPI
 	LDUNC
 	LDUNCI
-//line mmixpipe.gw:745
+//line mmixpipe.gw:873
 	LDVTS
 	LDVTSI
 	PRELD
@@ -557,7 +557,7 @@ const (
 	PREGOI
 	GO
 	GOI
-//line mmixpipe.gw:746
+//line mmixpipe.gw:874
 	STB
 	STBI
 	STBU
@@ -566,7 +566,7 @@ const (
 	STWI
 	STWU
 	STWUI
-//line mmixpipe.gw:747
+//line mmixpipe.gw:875
 	STT
 	STTI
 	STTU
@@ -575,7 +575,7 @@ const (
 	STOI
 	STOU
 	STOUI
-//line mmixpipe.gw:748
+//line mmixpipe.gw:876
 	STSF
 	STSFI
 	STHT
@@ -584,7 +584,7 @@ const (
 	STCOI
 	STUNC
 	STUNCI
-//line mmixpipe.gw:749
+//line mmixpipe.gw:877
 	SYNCD
 	SYNCDI
 	PREST
@@ -593,7 +593,7 @@ const (
 	SYNCIDI
 	PUSHGO
 	PUSHGOI
-//line mmixpipe.gw:750
+//line mmixpipe.gw:878
 	OR
 	ORI
 	ORN
@@ -602,7 +602,7 @@ const (
 	NORI
 	XOR
 	XORI
-//line mmixpipe.gw:751
+//line mmixpipe.gw:879
 	AND
 	ANDI
 	ANDN
@@ -611,7 +611,7 @@ const (
 	NANDI
 	NXOR
 	NXORI
-//line mmixpipe.gw:752
+//line mmixpipe.gw:880
 	BDIF
 	BDIFI
 	WDIF
@@ -620,7 +620,7 @@ const (
 	TDIFI
 	ODIF
 	ODIFI
-//line mmixpipe.gw:753
+//line mmixpipe.gw:881
 	MUX
 	MUXI
 	SADD
@@ -629,7 +629,7 @@ const (
 	MORI
 	MXOR
 	MXORI
-//line mmixpipe.gw:754
+//line mmixpipe.gw:882
 	SETH
 	SETMH
 	SETML
@@ -638,7 +638,7 @@ const (
 	INCMH
 	INCML
 	INCL
-//line mmixpipe.gw:755
+//line mmixpipe.gw:883
 	ORH
 	ORMH
 	ORML
@@ -647,7 +647,7 @@ const (
 	ANDNMH
 	ANDNML
 	ANDNL
-//line mmixpipe.gw:756
+//line mmixpipe.gw:884
 	JMP
 	JMPB
 	PUSHJ
@@ -656,7 +656,7 @@ const (
 	GETAB
 	PUT
 	PUTI
-//line mmixpipe.gw:757
+//line mmixpipe.gw:885
 	POP
 	RESUME
 	SAVE
@@ -666,13 +666,13 @@ const (
 	GET
 	TRIP
 
-//line mmixpipe.gw:758
+//line mmixpipe.gw:886
 )
 
-//line mmixpipe.gw:804
+//line mmixpipe.gw:936
 const (
 
-//line mmixpipe.gw:818
+//line mmixpipe.gw:951
 	mul0  = iota // multiplication by zero
 	mul1         // multiplication by 1--8 bits
 	mul2         // multiplication by 9--16 bits
@@ -696,9 +696,9 @@ const (
 	flot         // \.{[S]FLOT[U][I]}
 	feps         // \.{FCMPE}, \.{FUNE}, \.{FEQLE}
 
-//line mmixpipe.gw:806
+//line mmixpipe.gw:938
 
-//line mmixpipe.gw:844
+//line mmixpipe.gw:978
 	fcmp  // \.{FCMP}
 	funeq // \.{FUN}, \.{FEQL}
 	fsub  // \.{FSUB}
@@ -732,9 +732,9 @@ const (
 	zset  // \.{ZS[N][N,Z,P][I]}, \.{ZSEV[I]}, \.{ZSOD[I]}
 	cset  // \.{CS[N][N,Z,P][I]}, \.{CSEV[I]}, \.{CSOD[I]}
 
-//line mmixpipe.gw:807
+//line mmixpipe.gw:939
 
-//line mmixpipe.gw:880
+//line mmixpipe.gw:1015
 	get      // \.{GET}
 	put      // \.{PUT[I]}
 	ld       // \.{LD[B,W,T,O][U][I]}, \.{LDHT[I]}, \.{LDSF[I]}
@@ -772,17 +772,17 @@ const (
 	unsav    // intermediate stage of \.{UNSAVE}
 	resum    // intermediate stage of \.{RESUME}
 
-//line mmixpipe.gw:808
+//line mmixpipe.gw:940
 )
 
 const (
 	maxPipeOp      = feps
 	maxRealCommand = trip
 
-//line mmixpipe.gw:813
+//line mmixpipe.gw:945
 )
 
-//line mmixpipe.gw:975
+//line mmixpipe.gw:1114
 const (
 	rA  = 21 // arithmetic status register
 	rB  = 0  // bootstrap register (trip)
@@ -818,7 +818,7 @@ const (
 	rZZ = 31 // Z operand (trap)
 )
 
-//line mmixpipe.gw:1019
+//line mmixpipe.gw:1158
 const (
 	pBit       = 1 << 0  // instruction in privileged location
 	sBit       = 1 << 1  // security violation
@@ -842,7 +842,7 @@ const (
 	eBit       = 1 << 18 // external (dynamic) trap bit
 )
 
-//line mmixpipe.gw:1058
+//line mmixpipe.gw:1197
 const (
 	powerFailure      = 1 << 0 // try to shut down calmly and quickly
 	parityError       = 1 << 1 // try to save the file systems
@@ -852,38 +852,38 @@ const (
 	stackOverflow     = 1 << 7 // data has been stored on the rC page
 )
 
-//line mmixpipe.gw:1631
+//line mmixpipe.gw:1862
 const (
 	xIsDestBit   = 0x20
 	relAddrBit   = 0x40
 	ctlChangeBit = 0x80
 
-//line mmixpipe.gw:1635
+//line mmixpipe.gw:1866
 )
 
-//line mmixpipe.gw:1771
+//line mmixpipe.gw:2018
 const (
 	version       = 1 // version of the \MMIX\ architecture that we support
 	subversion    = 0 // secondary byte of version number
 	subsubversion = 2 // further qualification to version number
 )
 
-//line mmixpipe.gw:2520
+//line mmixpipe.gw:2824
 const (
 	lSwitch0 label = iota // state switch of the fetch coroutine
 	lSwitch1              // state switch of the first stage
 	lSwitch2              // state switch of the later stages
 
-//line mmixpipe.gw:2724
+//line mmixpipe.gw:3045
 	lPassit // the original's |passit|
 
-//line mmixpipe.gw:2907
+//line mmixpipe.gw:3243
 	lDie // the original's |die|
 
-//line mmixpipe.gw:4300
+//line mmixpipe.gw:4783
 	lSNonMiss // the original's |S_non_miss|
 
-//line mmixpipe.gw:4459
+//line mmixpipe.gw:4956
 	lDcleanLoop // the original's |Dclean_loop|
 	lDclean     // the original's |Dclean|
 	lDcleanInc  // the original's |Dclean_inc|
@@ -891,28 +891,28 @@ const (
 	lSclean     // the original's |Sclean|
 	lScleanInc  // the original's |Sclean_inc|
 
-//line mmixpipe.gw:5142
+//line mmixpipe.gw:5680
 	lMemDirect // the original's |mem_direct|
 
-//line mmixpipe.gw:5383
+//line mmixpipe.gw:5937
 	lMakeLdReady // the original's |make_ld_ready|
 
-//line mmixpipe.gw:5662
+//line mmixpipe.gw:6233
 	lAvoidD // the original's |avoid_D|
 
-//line mmixpipe.gw:6116
+//line mmixpipe.gw:6716
 	lKnownPhys // the original's |known_phys|
 	lBadFetch  // the original's |bad_fetch|
 	lSwymOne   // the original's |swym_one|
 	lFetchOne  // the original's |fetch_one|
 
-//line mmixpipe.gw:6550
+//line mmixpipe.gw:7169
 	lEmulateVirt // the original's |emulate_virt|
 
-//line mmixpipe.gw:8220
+//line mmixpipe.gw:8923
 	lSyncCheck // the original's |sync_check|
 
-//line mmixpipe.gw:2525
+//line mmixpipe.gw:2829
 )
 
 const (
@@ -928,7 +928,7 @@ const (
 	writeSt    label = 10000 // state |case| of |writeFromWbuf|
 )
 
-//line mmixpipe.gw:2598
+//line mmixpipe.gw:2908
 const (
 	maxStage      = 99 // exceeds all |stage| numbers
 	vanish        = 98 // special coroutine that just goes away
@@ -941,39 +941,39 @@ const (
 	cleanup       = 91 // coroutine for cleaning the caches
 )
 
-//line mmixpipe.gw:2746
+//line mmixpipe.gw:3067
 const (
 	lPassData = stage1St + 2 // the original's |pass_data|
 	lFinEx    = stage1St + 3 // the original's |fin_ex|
 )
 
-//line mmixpipe.gw:2777
+//line mmixpipe.gw:3099
 const pipeLimit = 90
 
-//line mmixpipe.gw:3447
+//line mmixpipe.gw:3861
 const (
 	writeBack  = 1 // use this if not write-through
 	writeAlloc = 2 // use this if not write-around
 )
 
-//line mmixpipe.gw:4467
+//line mmixpipe.gw:4964
 const lSprep = cleanupSt + 9 // the original's |Sprep|
 
-//line mmixpipe.gw:4705
+//line mmixpipe.gw:5210
 const (
 	LDPTP = PREGO // internally this won't cause confusion
 	LDPTE = GO
 
-//line mmixpipe.gw:4708
+//line mmixpipe.gw:5213
 )
 
-//line mmixpipe.gw:5145
+//line mmixpipe.gw:5683
 const lWriteRestart = writeSt + 0 // the original's |write_restart|
 
-//line mmixpipe.gw:5335
+//line mmixpipe.gw:5887
 const ldStLaunch = 7 // |state| when load/store command has its memory address
 
-//line mmixpipe.gw:5429
+//line mmixpipe.gw:5987
 const (
 	dtMiss     = 10 // second stage |state| when DT-cache doesn't hold the key
 	dtHit      = 11 // second stage |state| when physical address is known
@@ -983,7 +983,7 @@ const (
 	prestWin   = 15 // second stage |state| when we can fill a block with zeroes
 )
 
-//line mmixpipe.gw:5649
+//line mmixpipe.gw:6220
 const (
 	dtRetry = 8 // second stage |state| when DT-cache should be searched again
 	gotDT   = 9 // second stage |state| when DT-cache entry has been computed
@@ -996,13 +996,13 @@ const (
 	lFinishStore = stage2St + stReady  // the original's |finish_store|
 )
 
-//line mmixpipe.gw:6110
+//line mmixpipe.gw:6710
 const (
 	lNewFetch   = fetchSt + 0 // the original's |new_fetch|
 	lStartFetch = fetchSt + 1 // the original's |start_fetch|
 )
 
-//line mmixpipe.gw:6171
+//line mmixpipe.gw:6771
 const (
 	gotIT       = 19 // |state| when IT-cache entry has been computed
 	itMiss      = 20 // |state| when IT-cache doesn't hold the key
@@ -1012,16 +1012,16 @@ const (
 	gotOne      = 24 // |state| when a ``preview'' octabyte is ready
 )
 
-//line mmixpipe.gw:6324
+//line mmixpipe.gw:6926
 const lFetchRetry = fetchSt + itHit // the original's |fetch_retry|
 
-//line mmixpipe.gw:6553
+//line mmixpipe.gw:7172
 const (
 	lState4 = stage1St + 4 // the original's |state_4|
 	lState5 = stage1St + 5 // the original's |state_5|
 )
 
-//line mmixpipe.gw:6817
+//line mmixpipe.gw:7454
 const (
 	resumeAgain = 0 // repeat the command in rX as if in location $\rm rW-4$
 	resumeCont  = 1 // same, but substitute rY and rZ for operands
@@ -1029,20 +1029,20 @@ const (
 	resumeTrans = 3 // put $\rm(rY,rZ)$ into the IT-cache or DT-cache, then do |resumeAgain|
 )
 
-//line mmixpipe.gw:7070
+//line mmixpipe.gw:7717
 const (
 	doResumeTrans = 17                       // |state| for performing |resumeTrans| actions
 	lResumeTrans  = stage1St + doResumeTrans // the original's |resume_trans|
 )
 
-//line mmixpipe.gw:8030
+//line mmixpipe.gw:8732
 const (
 	lDoSyncid = stage2St + 30 // the original's |do_syncid|
 	lDoSyncd  = stage2St + 33 // the original's |do_syncd|
 	lNextSync = stage2St + 35 // the original's |next_sync|
 )
 
-//line mmixpipe.gw:8242
+//line mmixpipe.gw:8949
 const (
 	Halt = iota
 	Fopen
@@ -1056,12 +1056,12 @@ const (
 	Fseek
 	Ftell
 
-//line mmixpipe.gw:8254
+//line mmixpipe.gw:8961
 )
 
 const maxSysCall = Ftell
 
-//line mmixpipe.gw:761
+//line mmixpipe.gw:889
 var opcodeName = [256]string{
 	"TRAP", "FCMP", "FUN", "FEQL", "FADD", "FIX", "FSUB", "FIXU",
 	"FLOT", "FLOTI", "FLOTU", "FLOTUI", "SFLOT", "SFLOTI", "SFLOTU", "SFLOTUI",
@@ -1096,7 +1096,7 @@ var opcodeName = [256]string{
 	"JMP", "JMPB", "PUSHJ", "PUSHJB", "GETA", "GETAB", "PUT", "PUTI",
 	"POP", "RESUME", "SAVE", "UNSAVE", "SYNC", "SWYM", "GET", "TRIP"}
 
-//line mmixpipe.gw:918
+//line mmixpipe.gw:1053
 var internalOpName = [...]string{
 	"mul0", "mul1", "mul2", "mul3", "mul4", "mul5", "mul6", "mul7", "mul8",
 	"div", "sh", "mux", "sadd", "mor", "fadd", "fmul", "fdiv", "fsqrt", "fint",
@@ -1109,7 +1109,7 @@ var internalOpName = [...]string{
 	"resume", "save", "unsave", "sync", "jmp", "noop", "trap", "trip",
 	"incgamma", "decgamma", "incrl", "sav", "unsav", "resum"}
 
-//line mmixpipe.gw:933
+//line mmixpipe.gw:1069
 var internalOp = [256]int{
 	trap, fcmp, funeq, funeq, fadd, fix, fsub, fix,
 	flot, flot, flot, flot, flot, flot, flot, flot,
@@ -1144,15 +1144,15 @@ var internalOp = [256]int{
 	jmp, jmp, pushj, pushj, set, set, put, put,
 	pop, resume, save, unsave, sync, noop, get, trip}
 
-//line mmixpipe.gw:1011
+//line mmixpipe.gw:1150
 var specialName = [32]string{"rB", "rD", "rE", "rH", "rJ", "rM", "rR", "rBB",
 	"rC", "rN", "rO", "rS", "rI", "rT", "rTT", "rK", "rQ", "rU", "rV", "rG", "rL",
 	"rA", "rF", "rP", "rW", "rX", "rY", "rZ", "rWW", "rXX", "rYY", "rZZ"}
 
-//line mmixpipe.gw:1043
+//line mmixpipe.gw:1182
 var bitCodeMap = "EFHDVWIOUZXrwxnkbsp"
 
-//line mmixpipe.gw:1638
+//line mmixpipe.gw:1869
 var flags = [256]byte{
 	0x8a, 0x2a, 0x2a, 0x2a, 0x2a, 0x26, 0x2a, 0x26, // \.{TRAP}, \dots
 	0x26, 0x25, 0x26, 0x25, 0x26, 0x25, 0x26, 0x25, // \.{FLOT}, \dots
@@ -1187,7 +1187,7 @@ var flags = [256]byte{
 	0xc0, 0xc0, 0xe0, 0xe0, 0x60, 0x60, 0x02, 0x01, // \.{JMP}, \dots
 	0x80, 0x80, 0x00, 0x02, 0x01, 0x00, 0x20, 0x8a} // \.{POP}, \dots
 
-//line mmixpipe.gw:1987
+//line mmixpipe.gw:2246
 var thirdOperand = [256]byte{
 	0, rA, 0, 0, rA, rA, rA, rA, // \.{TRAP}, \dots
 	rA, rA, rA, rA, rA, rA, rA, rA, // \.{FLOT}, \dots
@@ -1222,37 +1222,37 @@ var thirdOperand = [256]byte{
 	0, 0, 0, 0, 0, 0, 0, 0, // \.{JMP}, \dots
 	rJ, 0, 0, 0, 0, 0, 0, 255} // \.{POP}, \dots
 
-//line mmixpipe.gw:6515
+//line mmixpipe.gw:7120
 var badInstMask = [4]Tetra{0xfffffe, 0xffff, 0xffff00, 0xfffff8}
 
-//line mmixpipe.gw:8306
+//line mmixpipe.gw:9014
 var argCount = [11]int{1, 3, 1, 3, 3, 3, 3, 2, 2, 2, 1}
 
-//line mmixpipe.gw:144
+//line mmixpipe.gw:192
 func (mx *machine) MMIXInit() {
 	var i, j int
 
-//line mmixpipe.gw:366
+//line mmixpipe.gw:458
 	for k := range mx.ring {
 		mx.ring[k].next = &mx.ring[k]
 	}
 
-//line mmixpipe.gw:1225
+//line mmixpipe.gw:1423
 	mx.hot, mx.cool = mx.reorderTop, mx.reorderTop
 	mx.deissues = 0
 
-//line mmixpipe.gw:1372
+//line mmixpipe.gw:1587
 	mx.head, mx.tail = mx.fetchTop, mx.fetchTop
 	mx.instPtr.p = &mx.unknownSpec
 
-//line mmixpipe.gw:1531
+//line mmixpipe.gw:1758
 	for k := 0; k <= mx.funitCount; k++ {
 		for i = 0; i < 8; i++ {
 			mx.support[i] |= mx.funit[k].ops[i]
 		}
 	}
 
-//line mmixpipe.gw:1778
+//line mmixpipe.gw:2025
 	mx.renameRegs = mx.maxRenameRegs
 	mx.memSlots = mx.maxMemSlots
 	mx.lringMask = mx.lringSize - 1
@@ -1270,11 +1270,11 @@ func (mx *machine) MMIXInit() {
 		mx.l[j].up, mx.l[j].down = &mx.l[j], &mx.l[j]
 	}
 
-//line mmixpipe.gw:2168
+//line mmixpipe.gw:2433
 	mx.mem.addr = negOne
 	mx.mem.up, mx.mem.down = &mx.mem, &mx.mem
 
-//line mmixpipe.gw:2571
+//line mmixpipe.gw:2880
 	mx.memLocker.name = "Locker"
 	mx.memLocker.ctl = &mx.vanishCtl
 	mx.memLocker.stage = vanish
@@ -1299,7 +1299,7 @@ func (mx *machine) MMIXInit() {
 		}
 	}
 
-//line mmixpipe.gw:3223
+//line mmixpipe.gw:3594
 	mx.bpAmask = ((1 << mx.bpA) - 1) << 2            // least $a$ bits of instruction address
 	mx.bpCmask = ((1 << mx.bpC) - 1) << (mx.bpA + 2) // the next $c$ address bits
 	mx.bpBcmask = (1 << (mx.bpB + mx.bpC)) - 1       // least $b+c$ bits of history info
@@ -1308,13 +1308,13 @@ func (mx *machine) MMIXInit() {
 		mx.bpNpower = 1 << (mx.bpN - 1) // $2^{n-1}$, the sign bit of an $n$-bit number
 	}
 
-//line mmixpipe.gw:4444
+//line mmixpipe.gw:4939
 	mx.cleanCo.ctl = &mx.cleanCtl
 	mx.cleanCo.name = "Clean"
 	mx.cleanCo.stage = cleanup
 	mx.cleanCtl.goLoc.o = 4
 
-//line mmixpipe.gw:4718
+//line mmixpipe.gw:5224
 	for j = 0; j < 5; j++ {
 		mx.DPTco[2*j].ctl = &mx.DPTctl[j]
 		mx.IPTco[2*j].ctl = &mx.IPTctl[j]
@@ -1344,10 +1344,10 @@ func (mx *machine) MMIXInit() {
 	mx.ITcache.fillerCtl.ptrC = mx.IPTco[:]
 	mx.DTcache.fillerCtl.ptrC = mx.DPTco[:]
 
-//line mmixpipe.gw:4805
+//line mmixpipe.gw:5314
 	mx.pageBad = true
 
-//line mmixpipe.gw:4965
+//line mmixpipe.gw:5487
 	mx.writeCo.ctl = &mx.writeCtl
 	mx.writeCo.name = "Write"
 	mx.writeCo.stage = writeFromWbuf
@@ -1356,15 +1356,16 @@ func (mx *machine) MMIXInit() {
 	mx.startup(&mx.writeCo, 1)
 	mx.writeHead, mx.writeTail = mx.wbufTop, mx.wbufTop
 
-//line mmixpipe.gw:6074
+//line mmixpipe.gw:6671
 	mx.fetchCo.ctl = &mx.fetchCtl
 	mx.fetchCo.name = "Fetch"
 	mx.fetchCtl.goLoc.o = 4
 	mx.startup(&mx.fetchCo, 1)
 
-//line mmixpipe.gw:147
+//line mmixpipe.gw:195
 }
 
+//line mmixpipe.gw:198
 func (mx *machine) MMIXSilent() int {
 	mx.breakpointHit, mx.halted = false, false
 	mx.breakpoint = negOne
@@ -1402,7 +1403,7 @@ func (mx *machine) MMIXRun(cycs int, breakpoint Octa) {
 	}
 }
 
-//line mmixpipe.gw:204
+//line mmixpipe.gw:257
 func (mx *machine) panic(msg string) {
 	mx.errprintf("Panic: %s!\n", msg)
 	mx.expire()
@@ -1423,7 +1424,7 @@ func (mx *machine) expire() { // the last gasp before dying
 	panic(exitSignal(-2))
 }
 
-//line mmixpipe.gw:228
+//line mmixpipe.gw:283
 func (mx *machine) printf(format string, a ...any) {
 	fmt.Fprintf(mx.out, format, a...)
 }
@@ -1432,12 +1433,12 @@ func (mx *machine) errprintf(format string, a ...any) {
 	fmt.Fprintf(mx.stderr, format, a...)
 }
 
-//line mmixpipe.gw:276
+//line mmixpipe.gw:349
 func (mx *machine) printOcta(o Octa) {
 	mx.printf("%x", o)
 }
 
-//line mmixpipe.gw:340
+//line mmixpipe.gw:427
 func (mx *machine) printCoroutineID(c *coroutine) {
 	mx.printf("%s", coroutineID(c))
 }
@@ -1450,7 +1451,7 @@ func coroutineID(c *coroutine) string {
 
 }
 
-//line mmixpipe.gw:379
+//line mmixpipe.gw:473
 func (mx *machine) schedule(c *coroutine, d, s int) {
 	tt := (mx.curTime + d) % mx.ringSize
 	if d <= 0 || d >= mx.ringSize { // do a sanity check
@@ -1470,13 +1471,13 @@ func (mx *machine) schedule(c *coroutine, d, s int) {
 	}
 }
 
-//line mmixpipe.gw:408
+//line mmixpipe.gw:504
 func (mx *machine) startup(c *coroutine, d int) {
 	c.ctl.state = 0
 	mx.schedule(c, d, 0)
 }
 
-//line mmixpipe.gw:420
+//line mmixpipe.gw:518
 func (mx *machine) unschedule(c *coroutine) {
 	if c.next != nil {
 		p := c
@@ -1493,7 +1494,7 @@ func (mx *machine) unschedule(c *coroutine) {
 	}
 }
 
-//line mmixpipe.gw:441
+//line mmixpipe.gw:541
 func (mx *machine) queuelist(t int) *coroutine {
 	q := &mx.sentinel
 	var r *coroutine
@@ -1507,7 +1508,7 @@ func (mx *machine) queuelist(t int) *coroutine {
 	return q
 }
 
-//line mmixpipe.gw:474
+//line mmixpipe.gw:579
 func setLock(c *coroutine, l *lockvar) {
 	*l = c
 	c.lockloc = l
@@ -1518,7 +1519,7 @@ func releaseLock(c *coroutine, l *lockvar) {
 	c.lockloc = nil
 }
 
-//line mmixpipe.gw:485
+//line mmixpipe.gw:590
 func (mx *machine) printLocks() {
 	mx.printCacheLocks(mx.ITcache)
 	mx.printCacheLocks(mx.DTcache)
@@ -1545,7 +1546,7 @@ func (mx *machine) printLocks() {
 	}
 }
 
-//line mmixpipe.gw:544
+//line mmixpipe.gw:656
 func (mx *machine) printSpec(s spec) {
 	if s.p == nil {
 		mx.printOcta(s.o)
@@ -1568,12 +1569,12 @@ func (mx *machine) printSpecnode(s *specnode) {
 	mx.printSpecnodeID(s.addr)
 }
 
-//line mmixpipe.gw:636
+//line mmixpipe.gw:764
 func (c *control) link() {
 	c.x.ctl, c.a.ctl, c.goLoc.ctl, c.rl.ctl = c, c, c, c
 }
 
-//line mmixpipe.gw:641
+//line mmixpipe.gw:769
 func (mx *machine) printControlBlock(c *control) {
 	if c.loc != 0 || c.op != 0 || c.xx != 0 || c.yy != 0 || c.zz != 0 || c.owner != nil {
 		mx.printOcta(c.loc)
@@ -1587,7 +1588,7 @@ func (mx *machine) printControlBlock(c *control) {
 		mx.printf("+")
 	}
 
-//line mmixpipe.gw:680
+//line mmixpipe.gw:808
 	if c.y.o != 0 || c.y.p != nil {
 		mx.printf(" y=")
 		mx.printSpec(c.y)
@@ -1608,9 +1609,9 @@ func (mx *machine) printControlBlock(c *control) {
 		mx.printSpec(c.ra)
 	}
 
-//line mmixpipe.gw:654
+//line mmixpipe.gw:782
 
-//line mmixpipe.gw:701
+//line mmixpipe.gw:829
 	if c.renX || c.memX {
 		mx.printf(" x=")
 		mx.printSpecnode(&c.x)
@@ -1632,7 +1633,7 @@ func (mx *machine) printControlBlock(c *control) {
 		mx.printSpecnode(&c.rl)
 	}
 
-//line mmixpipe.gw:655
+//line mmixpipe.gw:783
 	if c.interrupt != 0 {
 		mx.printf(" int=")
 		mx.printBits(int(c.interrupt))
@@ -1657,7 +1658,7 @@ func (mx *machine) printControlBlock(c *control) {
 	mx.printf(" state=%d", c.state)
 }
 
-//line mmixpipe.gw:1046
+//line mmixpipe.gw:1185
 func (mx *machine) printBits(x int) {
 	for j, b := 0, eBit; x&(b+b-1) != 0 && b != 0; j, b = j+1, b>>1 {
 		if x&b != 0 {
@@ -1666,7 +1667,7 @@ func (mx *machine) printBits(x int) {
 	}
 }
 
-//line mmixpipe.gw:1210
+//line mmixpipe.gw:1408
 func (mx *machine) prevCtl(c *control) *control {
 	if c == mx.reorderBot {
 		return mx.reorderTop
@@ -1681,7 +1682,7 @@ func (mx *machine) nextCtl(c *control) *control {
 	return &mx.reorder[c.idx+1]
 }
 
-//line mmixpipe.gw:1229
+//line mmixpipe.gw:1427
 func (mx *machine) printReorderBuffer() {
 	mx.printf("Reorder buffer")
 	if mx.hot == mx.cool {
@@ -1714,11 +1715,11 @@ func plural(n int) string {
 	return ""
 }
 
-//line mmixpipe.gw:1267
+//line mmixpipe.gw:1467
 func (mx *machine) cycle() {
 	var i, j, m int
 
-//line mmixpipe.gw:6712
+//line mmixpipe.gw:7339
 	mx.g[rI].o--
 	if mx.g[rI].o == 0 {
 		mx.g[rQ].o |= intervalTimeout
@@ -1741,14 +1742,14 @@ func (mx *machine) cycle() {
 		} else {
 			mx.hot.interrupt |= eBit
 
-//line mmixpipe.gw:6750
+//line mmixpipe.gw:7380
 			i = mx.issuedBetween(mx.hot, mx.cool)
 			if i >= mx.deissues {
 				mx.deissues = i
 				mx.tail = mx.head // clear the fetch buffer
 				mx.resuming = 0
 
-//line mmixpipe.gw:6080
+//line mmixpipe.gw:6677
 				if mx.fetchCo.lockloc != nil {
 					*mx.fetchCo.lockloc = nil
 					mx.fetchCo.lockloc = nil
@@ -1756,31 +1757,31 @@ func (mx *machine) cycle() {
 				mx.unschedule(&mx.fetchCo)
 				mx.startup(&mx.fetchCo, 1)
 
-//line mmixpipe.gw:6756
+//line mmixpipe.gw:7386
 				if isLoadStore(mx.hot.i) {
 					mx.nullifying = true
 				}
 			}
 
-//line mmixpipe.gw:6734
+//line mmixpipe.gw:7361
 			mx.instPtr = spec{o: mx.g[rTT].o}
 		}
 	}
 
-//line mmixpipe.gw:1270
+//line mmixpipe.gw:1470
 	mx.dispatchCount = 0
 	mx.oldHot = mx.hot   // remember the hot seat position at beginning of cycle
 	mx.oldTail = mx.tail // remember the fetch buffer contents at beginning of cycle
 	mx.suppressDispatch = mx.deissues != 0 || mx.dispatchLock != nil
 	if mx.doingInterrupt != 0 {
 
-//line mmixpipe.gw:6781
+//line mmixpipe.gw:7418
 		d := mx.doingInterrupt
 		mx.doingInterrupt--
 		switch d {
 		case 3:
 
-//line mmixpipe.gw:6794
+//line mmixpipe.gw:7431
 			j = int(mx.hot.interrupt & hBit)
 			if j != 0 {
 				mx.g[rB].o = mx.g[255].o
@@ -1801,10 +1802,10 @@ func (mx *machine) cycle() {
 				mx.printf("\n")
 			}
 
-//line mmixpipe.gw:6786
+//line mmixpipe.gw:7423
 		case 2:
 
-//line mmixpipe.gw:6830
+//line mmixpipe.gw:7467
 			{
 				hot := mx.hot
 				j = int(packBytes(hot.op, int(hot.xx), int(hot.yy), int(hot.zz)))
@@ -1822,7 +1823,7 @@ func (mx *machine) cycle() {
 					mx.g[rWW].o = hot.goLoc.o
 					mx.g[rXX].o = mx.g[rXX].o&^0xffffffff | Octa(Tetra(j))
 
-//line mmixpipe.gw:6859
+//line mmixpipe.gw:7496
 					if hot.interrupt&fBit != 0 { // forced
 						if hot.i != trap {
 							j = resumeTrans // emulate page translation
@@ -1847,7 +1848,7 @@ func (mx *machine) cycle() {
 						}
 					}
 
-//line mmixpipe.gw:6847
+//line mmixpipe.gw:7484
 					mx.g[rXX].o = mx.g[rXX].o&0xffffffff | Octa(Tetra(j<<24)+hot.interrupt&0xff)<<32
 					if mx.verbose&issueBit != 0 {
 						mx.printf(" setting rWW=")
@@ -1859,10 +1860,10 @@ func (mx *machine) cycle() {
 				}
 			}
 
-//line mmixpipe.gw:6788
+//line mmixpipe.gw:7425
 		case 1:
 
-//line mmixpipe.gw:6884
+//line mmixpipe.gw:7521
 			{
 				hot := mx.hot
 				j = int(hot.interrupt & hBit)
@@ -1897,17 +1898,17 @@ func (mx *machine) cycle() {
 				}
 			}
 
-//line mmixpipe.gw:6790
+//line mmixpipe.gw:7427
 			mx.hot = mx.prevCtl(mx.hot)
 		}
 
-//line mmixpipe.gw:1276
+//line mmixpipe.gw:1476
 	} else {
 
-//line mmixpipe.gw:1299
+//line mmixpipe.gw:1500
 		for m = mx.commitMax; m > 0 && mx.deissues > 0; m-- {
 
-//line mmixpipe.gw:2943
+//line mmixpipe.gw:3284
 			mx.cool = mx.nextCtl(mx.cool)
 			cool := mx.cool
 			if mx.verbose&issueBit != 0 {
@@ -1920,7 +1921,7 @@ func (mx *machine) cycle() {
 				mx.printf("\n")
 			}
 
-//line mmixpipe.gw:2968
+//line mmixpipe.gw:3309
 			if cool.renX {
 				mx.renameRegs++
 				specRem(&cool.x)
@@ -1937,7 +1938,7 @@ func (mx *machine) cycle() {
 				specRem(&cool.rl)
 			}
 
-//line mmixpipe.gw:2955
+//line mmixpipe.gw:3296
 			if cool.owner != nil {
 				if cool.owner.lockloc != nil {
 					*cool.owner.lockloc = nil
@@ -1950,7 +1951,7 @@ func (mx *machine) cycle() {
 			mx.coolO, mx.coolS = cool.curO, cool.curS
 			mx.deissues--
 
-//line mmixpipe.gw:1301
+//line mmixpipe.gw:1502
 		}
 	commit:
 		for ; m > 0; m-- {
@@ -1959,7 +1960,7 @@ func (mx *machine) cycle() {
 			}
 			if !mx.securityDisabled {
 
-//line mmixpipe.gw:3093
+//line mmixpipe.gw:3444
 				if mx.hot.loc&signBit != 0 {
 					if mx.g[rK].o&(pBit<<32) != 0 && mx.hot.interrupt&pBit == 0 {
 						mx.hot.interrupt |= pBit
@@ -1987,17 +1988,17 @@ func (mx *machine) cycle() {
 					break
 				}
 
-//line mmixpipe.gw:1309
+//line mmixpipe.gw:1510
 			}
 			if mx.hot.owner != nil {
 				break // hot seat instruction isn't finished
 			}
 
-//line mmixpipe.gw:2985
+//line mmixpipe.gw:3326
 			hot := mx.hot
 			if mx.nullifying {
 
-//line mmixpipe.gw:3051
+//line mmixpipe.gw:3396
 				if mx.verbose&issueBit != 0 {
 					mx.printf("Nullifying ")
 					mx.printControlBlock(hot)
@@ -2021,7 +2022,7 @@ func (mx *machine) cycle() {
 				mx.coolO, mx.coolS = hot.curO, hot.curS
 				mx.nullifying = false
 
-//line mmixpipe.gw:2988
+//line mmixpipe.gw:3329
 			} else {
 				if hot.i == get && hot.zz == rQ {
 					mx.newQ = mx.g[rQ].o &^ hot.x.o
@@ -2030,12 +2031,12 @@ func (mx *machine) cycle() {
 				}
 				if hot.memX {
 
-//line mmixpipe.gw:5083
+//line mmixpipe.gw:5619
 					if hot.interrupt&(fBit+0xff) == 0 {
 						q := mx.writeTail
 						if hot.x.addr>>32&0xffff0000 != 0 {
 
-//line mmixpipe.gw:5109
+//line mmixpipe.gw:5645
 							if hot.op >= STB && hot.op < STSF {
 								q.size = (hot.op & 0xf) >> 2
 							} else if hot.op >= STSF && hot.op < STCO {
@@ -2044,12 +2045,12 @@ func (mx *machine) cycle() {
 								q.size = 3
 							}
 
-//line mmixpipe.gw:5087
+//line mmixpipe.gw:5623
 						}
 						found := false
 						if hot.i != sync {
 
-//line mmixpipe.gw:5118
+//line mmixpipe.gw:5654
 							for q != mx.writeHead {
 								q = mx.nextWrite(q)
 								if q.i == sync {
@@ -2061,7 +2062,7 @@ func (mx *machine) cycle() {
 								}
 							}
 
-//line mmixpipe.gw:5091
+//line mmixpipe.gw:5627
 						}
 						if !found {
 							p := mx.prevWrite(mx.writeTail)
@@ -2079,7 +2080,7 @@ func (mx *machine) cycle() {
 					specRem(&hot.x)
 					mx.memSlots++
 
-//line mmixpipe.gw:2996
+//line mmixpipe.gw:3337
 				}
 				if hot.stackAlert {
 					mx.stackOverflowed = true
@@ -2099,7 +2100,7 @@ func (mx *machine) cycle() {
 					mx.printf("\n")
 				}
 
-//line mmixpipe.gw:3024
+//line mmixpipe.gw:3365
 				if hot.renX {
 					mx.renameRegs++
 					hot.x.up.o = hot.x.o
@@ -2122,11 +2123,11 @@ func (mx *machine) cycle() {
 					mx.g[rU].o = mx.g[rU].o&^count | (mx.g[rU].o+1)&count
 				}
 
-//line mmixpipe.gw:3015
+//line mmixpipe.gw:3356
 			}
 			if hot.interrupt >= hBit {
 
-//line mmixpipe.gw:6765
+//line mmixpipe.gw:7402
 				if hot.interrupt&hBit == 0 {
 					mx.g[rK].o = 0 // trap
 				}
@@ -2139,10 +2140,10 @@ func (mx *machine) cycle() {
 				}
 				break
 
-//line mmixpipe.gw:3018
+//line mmixpipe.gw:3359
 			}
 
-//line mmixpipe.gw:1314
+//line mmixpipe.gw:1515
 			i = mx.hot.i
 			mx.hot = mx.prevCtl(mx.hot)
 			if i == resum {
@@ -2150,10 +2151,10 @@ func (mx *machine) cycle() {
 			}
 		}
 
-//line mmixpipe.gw:1278
+//line mmixpipe.gw:1478
 	}
 
-//line mmixpipe.gw:2450
+//line mmixpipe.gw:2751
 	mx.curTime++
 	if mx.curTime == mx.ringSize {
 		mx.curTime = 0
@@ -2176,10 +2177,10 @@ func (mx *machine) cycle() {
 		}
 	}
 
-//line mmixpipe.gw:1280
+//line mmixpipe.gw:1480
 	if !mx.suppressDispatch {
 
-//line mmixpipe.gw:1436
+//line mmixpipe.gw:1657
 		trueHead := mx.head
 		if mx.head == mx.oldTail && mx.head != mx.tail {
 			mx.oldTail = mx.prevFetch(mx.head)
@@ -2187,7 +2188,7 @@ func (mx *machine) cycle() {
 		mx.peekHist = mx.coolHist
 		for j = 0; j < mx.dispatchMax+mx.peekahead; j++ {
 
-//line mmixpipe.gw:1452
+//line mmixpipe.gw:1675
 			if mx.head == mx.oldTail {
 				break // fetch buffer empty
 			}
@@ -2199,7 +2200,7 @@ func (mx *machine) cycle() {
 			var u *funcUnit
 			cool := mx.cool
 
-//line mmixpipe.gw:1538
+//line mmixpipe.gw:1765
 			if mx.support[op>>5]&(sign32>>(op&31)) == 0 {
 				// oops, this opcode isn't supported by any functional unit
 				f, i = int(flags[TRAP]), trap
@@ -2210,7 +2211,7 @@ func (mx *machine) cycle() {
 				f, i = 0, noop
 			}
 
-//line mmixpipe.gw:1872
+//line mmixpipe.gw:2129
 			cool.op, cool.i = op, i
 			cool.xx = byte(mx.head.inst >> 16)
 			cool.yy = byte(mx.head.inst >> 8)
@@ -2238,10 +2239,10 @@ func (mx *machine) cycle() {
 			cool.goLoc.addr = cool.goLoc.addr&0xffffffff | 0xffffffff<<32
 			cool.interim, cool.stackAlert = false, false
 
-//line mmixpipe.gw:1472
+//line mmixpipe.gw:1695
 			if f&relAddrBit != 0 {
 
-//line mmixpipe.gw:1676
+//line mmixpipe.gw:1908
 				if i == jmp {
 					yz = int(mx.head.inst & 0xffffff)
 				}
@@ -2255,18 +2256,18 @@ func (mx *machine) cycle() {
 				cool.y = spec{o: mx.head.loc + 4}
 				cool.z = spec{o: mx.head.loc + Octa(yz<<2)}
 
-//line mmixpipe.gw:1474
+//line mmixpipe.gw:1697
 			}
 			if mx.head.noted {
 				mx.peekHist = mx.head.hist
 			} else {
 
-//line mmixpipe.gw:1693
+//line mmixpipe.gw:1926
 				{
 					predicted := 0
 					if op&0xe0 == 0x40 {
 
-//line mmixpipe.gw:3156
+//line mmixpipe.gw:3522
 						predicted = op & 0x10 // start with the instruction's recommendation
 						if mx.bpTable != nil {
 							m = mx.bpIndex(mx.head.loc)
@@ -2280,14 +2281,14 @@ func (mx *machine) cycle() {
 							mx.peekHist <<= 1
 						}
 
-//line mmixpipe.gw:1697
+//line mmixpipe.gw:1930
 					}
 					mx.head.noted = true
 					mx.head.hist = mx.peekHist
 					if predicted != 0 || f&ctlChangeBit != 0 || (i == syncid && cool.loc&signBit == 0) {
 						mx.oldTail, mx.tail = newHead, newHead // discard all remaining fetches
 
-//line mmixpipe.gw:6080
+//line mmixpipe.gw:6677
 						if mx.fetchCo.lockloc != nil {
 							*mx.fetchCo.lockloc = nil
 							mx.fetchCo.lockloc = nil
@@ -2295,7 +2296,7 @@ func (mx *machine) cycle() {
 						mx.unschedule(&mx.fetchCo)
 						mx.startup(&mx.fetchCo, 1)
 
-//line mmixpipe.gw:1703
+//line mmixpipe.gw:1936
 						switch i {
 						case jmp, br, pbr, pushj:
 							mx.instPtr = cool.z
@@ -2314,27 +2315,27 @@ func (mx *machine) cycle() {
 					}
 				}
 
-//line mmixpipe.gw:1479
+//line mmixpipe.gw:1702
 			}
 
-//line mmixpipe.gw:1463
+//line mmixpipe.gw:1686
 			if j >= mx.dispatchMax || mx.dispatchLock != nil || mx.nullifying {
 				mx.head = newHead
 				continue // can't dispatch, but can peek ahead
 			}
 
-//line mmixpipe.gw:1482
+//line mmixpipe.gw:1705
 			mx.newCool = mx.prevCtl(cool)
 			stalled := true
 		stall:
 			for once := true; once; once = false {
 
-//line mmixpipe.gw:1905
+//line mmixpipe.gw:2164
 				if mx.newCool == mx.hot {
 					break stall // reorder buffer is full
 				}
 
-//line mmixpipe.gw:1926
+//line mmixpipe.gw:2185
 				if !mx.g[rL].up.known {
 					break stall
 				}
@@ -2344,10 +2345,10 @@ func (mx *machine) cycle() {
 				}
 				mx.coolG = int(Tetra(mx.g[rG].up.o))
 
-//line mmixpipe.gw:1936
+//line mmixpipe.gw:2195
 				if mx.resuming != 0 {
 
-//line mmixpipe.gw:7055
+//line mmixpipe.gw:7701
 					if mx.resuming&1 != 0 {
 						cool.y = mx.specval(&mx.g[rY])
 						cool.z = mx.specval(&mx.g[rZ])
@@ -2360,11 +2361,11 @@ func (mx *machine) cycle() {
 					}
 					cool.usage = false
 
-//line mmixpipe.gw:1938
+//line mmixpipe.gw:2197
 				} else {
 					if f&0x10 != 0 {
 
-//line mmixpipe.gw:1974
+//line mmixpipe.gw:2233
 						if int(cool.xx) >= mx.coolG {
 							cool.b = mx.specval(&mx.g[cool.xx])
 						} else if int(cool.xx) < mx.coolL {
@@ -2374,11 +2375,11 @@ func (mx *machine) cycle() {
 							cool.needB = true // |br|, |pbr|
 						}
 
-//line mmixpipe.gw:1941
+//line mmixpipe.gw:2200
 					}
 					if thirdOperand[op] != 0 && cool.i != trap {
 
-//line mmixpipe.gw:2025
+//line mmixpipe.gw:2284
 						if to := thirdOperand[op]; to == rA || to == rE {
 							cool.needRA = true
 							cool.ra = mx.specval(&mx.g[rA])
@@ -2388,52 +2389,52 @@ func (mx *machine) cycle() {
 							cool.b = mx.specval(&mx.g[to])
 						}
 
-//line mmixpipe.gw:1944
+//line mmixpipe.gw:2203
 					}
 					if f&0x1 != 0 {
 						cool.z.o = Octa(cool.zz)
 					} else if f&0x2 != 0 {
 
-//line mmixpipe.gw:1960
+//line mmixpipe.gw:2219
 						if int(cool.zz) >= mx.coolG {
 							cool.z = mx.specval(&mx.g[cool.zz])
 						} else if int(cool.zz) < mx.coolL {
 							cool.z = mx.specval(mx.lr(Tetra(mx.coolO) + Tetra(cool.zz)))
 						}
 
-//line mmixpipe.gw:1949
+//line mmixpipe.gw:2208
 					} else if op&0xf0 == 0xe0 {
 
-//line mmixpipe.gw:2038
+//line mmixpipe.gw:2298
 						cool.z.o = Octa(yz) << (48 - 16*(op&3))
 						if i != set { // register X should also be the Y operand
 							cool.y = cool.b
 							cool.b = spec{}
 						}
 
-//line mmixpipe.gw:1951
+//line mmixpipe.gw:2210
 					}
 					if f&0x4 != 0 {
 						cool.y.o = Octa(cool.yy)
 					} else if f&0x8 != 0 {
 
-//line mmixpipe.gw:1967
+//line mmixpipe.gw:2226
 						if int(cool.yy) >= mx.coolG {
 							cool.y = mx.specval(&mx.g[cool.yy])
 						} else if int(cool.yy) < mx.coolL {
 							cool.y = mx.specval(mx.lr(Tetra(mx.coolO) + Tetra(cool.yy)))
 						}
 
-//line mmixpipe.gw:1956
+//line mmixpipe.gw:2215
 					}
 				}
 
-//line mmixpipe.gw:1910
+//line mmixpipe.gw:2169
 			dispatchDone:
 				for once := true; once; once = false {
 					if f&xIsDestBit != 0 {
 
-//line mmixpipe.gw:2051
+//line mmixpipe.gw:2312
 						if int(cool.xx) >= mx.coolG {
 							if i != pushgo && i != pushj && i != cswap {
 								cool.renX = true
@@ -2446,10 +2447,10 @@ func (mx *machine) cycle() {
 							}
 						} else { // we need to increase L before issuing |head.inst|
 
-//line mmixpipe.gw:2066
+//line mmixpipe.gw:2327
 							if (Tetra(mx.coolS)-Tetra(mx.coolO)-Tetra(mx.coolL)-1)&Tetra(mx.lringMask) == 0 {
 
-//line mmixpipe.gw:2115
+//line mmixpipe.gw:2377
 								cool.needB, cool.needRA = false, false
 								cool.i = incgamma
 								mx.newS = mx.coolS + 1
@@ -2463,10 +2464,10 @@ func (mx *machine) cycle() {
 								cool.stackAlert = cool.y.o&signBit == 0
 								break dispatchDone
 
-//line mmixpipe.gw:2068
+//line mmixpipe.gw:2329
 							} else {
 
-//line mmixpipe.gw:2099
+//line mmixpipe.gw:2361
 								cool.i = incrl
 								mx.specInstall(mx.lr(Tetra(mx.coolO)+Tetra(mx.coolL)), &cool.x)
 								cool.needB, cool.needRA = false, false
@@ -2479,18 +2480,18 @@ func (mx *machine) cycle() {
 								cool.interim = true
 								break dispatchDone
 
-//line mmixpipe.gw:2070
+//line mmixpipe.gw:2331
 							}
 
-//line mmixpipe.gw:2063
+//line mmixpipe.gw:2324
 						}
 
-//line mmixpipe.gw:1914
+//line mmixpipe.gw:2173
 					}
 				special:
 					switch i {
 
-//line mmixpipe.gw:2175
+//line mmixpipe.gw:2441
 					case cswap:
 						cool.renA = true
 						if int(cool.xx) >= mx.coolG {
@@ -2511,35 +2512,35 @@ func (mx *machine) cycle() {
 					case ld, ldunc:
 						cool.ptrA = mx.mem.up
 
-//line mmixpipe.gw:2203
+//line mmixpipe.gw:2472
 					case put:
 						if cool.yy != 0 || cool.xx >= 32 {
 
-//line mmixpipe.gw:2238
+//line mmixpipe.gw:2507
 							cool.interrupt |= bBit
 							cool.i = noop
 							break special
 
-//line mmixpipe.gw:2206
+//line mmixpipe.gw:2475
 						}
 						if cool.xx >= 8 {
 							if cool.xx <= 11 && cool.xx != 8 {
 
-//line mmixpipe.gw:2238
+//line mmixpipe.gw:2507
 								cool.interrupt |= bBit
 								cool.i = noop
 								break special
 
-//line mmixpipe.gw:2210
+//line mmixpipe.gw:2479
 							}
 							if cool.xx <= 18 && cool.loc&signBit == 0 {
 
-//line mmixpipe.gw:2243
+//line mmixpipe.gw:2512
 								cool.interrupt |= kBit
 								cool.i = noop
 								break special
 
-//line mmixpipe.gw:2213
+//line mmixpipe.gw:2482
 							}
 						}
 						if cool.xx == 8 || (cool.xx >= 15 && cool.xx <= 20) {
@@ -2550,12 +2551,12 @@ func (mx *machine) cycle() {
 					case get:
 						if cool.yy != 0 || cool.zz >= 32 {
 
-//line mmixpipe.gw:2238
+//line mmixpipe.gw:2507
 							cool.interrupt |= bBit
 							cool.i = noop
 							break special
 
-//line mmixpipe.gw:2223
+//line mmixpipe.gw:2492
 						}
 						if cool.zz == rO {
 							cool.z.o = mx.coolO << 3
@@ -2569,12 +2570,12 @@ func (mx *machine) cycle() {
 							break
 						}
 
-//line mmixpipe.gw:2243
+//line mmixpipe.gw:2512
 						cool.interrupt |= kBit
 						cool.i = noop
 						break special
 
-//line mmixpipe.gw:2252
+//line mmixpipe.gw:2523
 					case pushgo:
 						mx.instPtr.p = &cool.goLoc
 						fallthrough
@@ -2583,7 +2584,7 @@ func (mx *machine) cycle() {
 						if x >= mx.coolG {
 							if (Tetra(mx.coolS)-Tetra(mx.coolO)-Tetra(mx.coolL)-1)&Tetra(mx.lringMask) == 0 {
 
-//line mmixpipe.gw:2115
+//line mmixpipe.gw:2377
 								cool.needB, cool.needRA = false, false
 								cool.i = incgamma
 								mx.newS = mx.coolS + 1
@@ -2597,7 +2598,7 @@ func (mx *machine) cycle() {
 								cool.stackAlert = cool.y.o&signBit == 0
 								break dispatchDone
 
-//line mmixpipe.gw:2260
+//line mmixpipe.gw:2531
 							}
 							x = mx.coolL
 							mx.coolL++
@@ -2620,16 +2621,16 @@ func (mx *machine) cycle() {
 					case goOp:
 						mx.instPtr.p = &cool.goLoc
 
-//line mmixpipe.gw:2292
+//line mmixpipe.gw:2566
 					case pop:
 						if cool.xx != 0 && mx.coolL >= int(cool.xx) {
 							cool.y = mx.specval(mx.lr(Tetra(mx.coolO) + Tetra(cool.xx) - 1))
 						}
 
-//line mmixpipe.gw:2299
+//line mmixpipe.gw:2573
 						if Tetra(mx.coolS) == Tetra(mx.coolO) {
 
-//line mmixpipe.gw:2132
+//line mmixpipe.gw:2395
 							if Tetra(mx.coolO)+Tetra(mx.coolL) == Tetra(mx.coolS)+Tetra(mx.lringSize) {
 								// don't let $\gamma$ pass $\beta$
 								if cool.i == pop && int(cool.xx) == mx.coolL && mx.coolL > 1 {
@@ -2656,7 +2657,7 @@ func (mx *machine) cycle() {
 							cool.renX, cool.interim = true, true
 							break dispatchDone
 
-//line mmixpipe.gw:2301
+//line mmixpipe.gw:2575
 						}
 						{
 							var x Tetra
@@ -2667,7 +2668,7 @@ func (mx *machine) cycle() {
 							}
 							if Tetra(mx.coolO)-Tetra(mx.coolS) <= x {
 
-//line mmixpipe.gw:2132
+//line mmixpipe.gw:2395
 								if Tetra(mx.coolO)+Tetra(mx.coolL) == Tetra(mx.coolS)+Tetra(mx.lringSize) {
 									// don't let $\gamma$ pass $\beta$
 									if cool.i == pop && int(cool.xx) == mx.coolL && mx.coolL > 1 {
@@ -2694,7 +2695,7 @@ func (mx *machine) cycle() {
 								cool.renX, cool.interim = true, true
 								break dispatchDone
 
-//line mmixpipe.gw:2311
+//line mmixpipe.gw:2585
 							}
 							mx.newO = mx.coolO - Octa(x) - 1
 							var newL int
@@ -2726,7 +2727,7 @@ func (mx *machine) cycle() {
 							break special
 						}
 
-//line mmixpipe.gw:2343
+//line mmixpipe.gw:2617
 					case mulu:
 						cool.renA = true
 						mx.specInstall(&mx.g[rH], &cool.a)
@@ -2734,14 +2735,14 @@ func (mx *machine) cycle() {
 						cool.renA = true
 						mx.specInstall(&mx.g[rR], &cool.a)
 
-//line mmixpipe.gw:2363
+//line mmixpipe.gw:2642
 					case noop:
 						if cool.interrupt&fBit != 0 {
 							cool.goLoc.o, cool.y.o = cool.loc, cool.loc
 							mx.instPtr = mx.specval(&mx.g[rT])
 						}
 
-//line mmixpipe.gw:4393
+//line mmixpipe.gw:4879
 					case preld, prest:
 						if mx.Dcache == nil {
 							cool.i = noop
@@ -2761,14 +2762,14 @@ func (mx *machine) cycle() {
 						}
 						cool.ptrA = mx.mem.up
 
-//line mmixpipe.gw:6669
+//line mmixpipe.gw:7294
 					case trap:
 						if flags[op]&xIsDestBit != 0 && int(cool.xx) < mx.coolG && int(cool.xx) >= mx.coolL {
 
-//line mmixpipe.gw:2066
+//line mmixpipe.gw:2327
 							if (Tetra(mx.coolS)-Tetra(mx.coolO)-Tetra(mx.coolL)-1)&Tetra(mx.lringMask) == 0 {
 
-//line mmixpipe.gw:2115
+//line mmixpipe.gw:2377
 								cool.needB, cool.needRA = false, false
 								cool.i = incgamma
 								mx.newS = mx.coolS + 1
@@ -2782,10 +2783,10 @@ func (mx *machine) cycle() {
 								cool.stackAlert = cool.y.o&signBit == 0
 								break dispatchDone
 
-//line mmixpipe.gw:2068
+//line mmixpipe.gw:2329
 							} else {
 
-//line mmixpipe.gw:2099
+//line mmixpipe.gw:2361
 								cool.i = incrl
 								mx.specInstall(mx.lr(Tetra(mx.coolO)+Tetra(mx.coolL)), &cool.x)
 								cool.needB, cool.needRA = false, false
@@ -2798,10 +2799,10 @@ func (mx *machine) cycle() {
 								cool.interim = true
 								break dispatchDone
 
-//line mmixpipe.gw:2070
+//line mmixpipe.gw:2331
 							}
 
-//line mmixpipe.gw:6672
+//line mmixpipe.gw:7297
 						}
 						if !mx.g[rT].up.known || !mx.g[rJ].up.known {
 							break stall
@@ -2826,7 +2827,7 @@ func (mx *machine) cycle() {
 							mx.specInstall(&mx.g[rB], &cool.a)
 						}
 
-//line mmixpipe.gw:6924
+//line mmixpipe.gw:7563
 					case resume:
 						if cool != mx.oldHot {
 							break stall
@@ -2850,13 +2851,13 @@ func (mx *machine) cycle() {
 							cool.goLoc.o = mx.instPtr.o
 							if cool.zz != 0 {
 
-//line mmixpipe.gw:8262
+//line mmixpipe.gw:8970
 								if cool.loc == mx.g[rT].o {
 									if xl := Tetra(mx.g[rXX].o); xl&0xffff0000 == 0 && byte(xl>>8) <= maxSysCall {
 										yy, zz := byte(xl>>8), byte(xl)
 										var ma, mb Octa
 
-//line mmixpipe.gw:8397
+//line mmixpipe.gw:9114
 										if argCount[yy] == 3 {
 											if argLoc := mx.g[rBB].o; argLoc>>32&0x9fffffff == 0 {
 												mb = mx.magicRead(magicAddr(argLoc))
@@ -2866,11 +2867,11 @@ func (mx *machine) cycle() {
 											}
 										}
 
-//line mmixpipe.gw:8267
+//line mmixpipe.gw:8975
 										switch yy {
 										case Halt:
 
-//line mmixpipe.gw:8296
+//line mmixpipe.gw:9004
 											if zz == 0 {
 												mx.halted = true
 											} else if zz == 1 {
@@ -2880,7 +2881,7 @@ func (mx *machine) cycle() {
 												}
 											}
 
-//line mmixpipe.gw:8270
+//line mmixpipe.gw:8978
 										case Fopen:
 											mx.g[rBB].o = mx.io.Fopen(zz, mb, ma)
 										case Fclose:
@@ -2906,7 +2907,7 @@ func (mx *machine) cycle() {
 									mx.g[255].o = negOne // this will enable interrupts
 								}
 
-//line mmixpipe.gw:6947
+//line mmixpipe.gw:7586
 								cool.renA = true
 								mx.specInstall(&mx.g[rK], &cool.a)
 								cool.a.known, cool.a.o = true, mx.g[255].o
@@ -2921,7 +2922,7 @@ func (mx *machine) cycle() {
 							}
 							if cool.b.o&signBit == 0 {
 
-//line mmixpipe.gw:6978
+//line mmixpipe.gw:7623
 								cool.xx = byte(cool.b.o >> 56)
 								cool.i = resum
 								mx.head.loc = mx.instPtr.o - 4
@@ -2937,7 +2938,7 @@ func (mx *machine) cycle() {
 										mx.resuming += 1 + int(cool.zz)
 										if (Tetra(cool.b.o)>>24)&0xfa != 0xb8 { // not |syncd| or |syncid|
 
-//line mmixpipe.gw:7031
+//line mmixpipe.gw:7677
 											m = int(Tetra(cool.b.o) >> 28)
 											if (1<<m)&0x8f30 != 0 {
 												bad = true
@@ -2949,14 +2950,14 @@ func (mx *machine) cycle() {
 												break
 											}
 
-//line mmixpipe.gw:6993
+//line mmixpipe.gw:7638
 										}
 										again = true
 									case resumeAgain:
 										again = true
 									case resumeTrans:
 
-//line mmixpipe.gw:7019
+//line mmixpipe.gw:7665
 										if cool.zz != 0 {
 											cool.y, cool.z = mx.specval(&mx.g[rYY]), mx.specval(&mx.g[rZZ])
 											if Tetra(cool.b.o)>>24 != SWYM {
@@ -2968,15 +2969,15 @@ func (mx *machine) cycle() {
 										}
 										bad = true
 
-//line mmixpipe.gw:6999
+//line mmixpipe.gw:7644
 									default:
 										bad = true
 									}
 
-//line mmixpipe.gw:7006
+//line mmixpipe.gw:7651
 									if again {
 
-//line mmixpipe.gw:7043
+//line mmixpipe.gw:7689
 										mx.head.inst = Tetra(cool.b.o)
 										m = int(mx.head.inst >> 24)
 										if m == RESUME {
@@ -2988,7 +2989,7 @@ func (mx *machine) cycle() {
 											mx.head.noted = false
 										}
 
-//line mmixpipe.gw:7008
+//line mmixpipe.gw:7653
 									}
 									if bad {
 										cool.interrupt |= bBit
@@ -2996,14 +2997,14 @@ func (mx *machine) cycle() {
 										mx.resuming = 0
 									}
 
-//line mmixpipe.gw:7003
+//line mmixpipe.gw:7648
 								}
 
-//line mmixpipe.gw:6961
+//line mmixpipe.gw:7600
 							}
 						}
 
-//line mmixpipe.gw:7265
+//line mmixpipe.gw:7928
 					case unsave:
 						if cool.interrupt&bBit != 0 {
 							cool.i = noop
@@ -3017,7 +3018,7 @@ func (mx *machine) cycle() {
 									break stall
 								}
 
-//line mmixpipe.gw:7298
+//line mmixpipe.gw:7961
 								cool.renX = true
 								mx.specInstall(&mx.g[rG], &cool.x)
 								cool.renA = true
@@ -3028,10 +3029,10 @@ func (mx *machine) cycle() {
 								mx.specInstall(&mx.g[rL], &cool.rl)
 								cool.ptrA = mx.mem.up
 
-//line mmixpipe.gw:7278
+//line mmixpipe.gw:7941
 							case 1, 2:
 
-//line mmixpipe.gw:7290
+//line mmixpipe.gw:7953
 								cool.renX = true
 								mx.specInstall(&mx.g[cool.yy], &cool.x)
 								mx.newO = mx.coolO - 1
@@ -3039,14 +3040,14 @@ func (mx *machine) cycle() {
 								cool.z.o = mx.newO << 3
 								cool.ptrA = mx.mem.up
 
-//line mmixpipe.gw:7280
+//line mmixpipe.gw:7943
 							case 3:
 								cool.i, cool.interim, op = unsave, false, UNSAVE
 
-//line mmixpipe.gw:2299
+//line mmixpipe.gw:2573
 								if Tetra(mx.coolS) == Tetra(mx.coolO) {
 
-//line mmixpipe.gw:2132
+//line mmixpipe.gw:2395
 									if Tetra(mx.coolO)+Tetra(mx.coolL) == Tetra(mx.coolS)+Tetra(mx.lringSize) {
 										// don't let $\gamma$ pass $\beta$
 										if cool.i == pop && int(cool.xx) == mx.coolL && mx.coolL > 1 {
@@ -3073,7 +3074,7 @@ func (mx *machine) cycle() {
 									cool.renX, cool.interim = true, true
 									break dispatchDone
 
-//line mmixpipe.gw:2301
+//line mmixpipe.gw:2575
 								}
 								{
 									var x Tetra
@@ -3084,7 +3085,7 @@ func (mx *machine) cycle() {
 									}
 									if Tetra(mx.coolO)-Tetra(mx.coolS) <= x {
 
-//line mmixpipe.gw:2132
+//line mmixpipe.gw:2395
 										if Tetra(mx.coolO)+Tetra(mx.coolL) == Tetra(mx.coolS)+Tetra(mx.lringSize) {
 											// don't let $\gamma$ pass $\beta$
 											if cool.i == pop && int(cool.xx) == mx.coolL && mx.coolL > 1 {
@@ -3111,7 +3112,7 @@ func (mx *machine) cycle() {
 										cool.renX, cool.interim = true, true
 										break dispatchDone
 
-//line mmixpipe.gw:2311
+//line mmixpipe.gw:2585
 									}
 									mx.newO = mx.coolO - Octa(x) - 1
 									var newL int
@@ -3143,14 +3144,14 @@ func (mx *machine) cycle() {
 									break special
 								}
 
-//line mmixpipe.gw:7283
+//line mmixpipe.gw:7946
 							default:
 								cool.interim, cool.i = false, noop
 								cool.interrupt |= bBit
 							}
 						} // this takes us to |dispatchDone|
 
-//line mmixpipe.gw:7345
+//line mmixpipe.gw:8008
 					case save:
 						if int(cool.xx) < mx.coolG {
 							cool.interrupt |= bBit
@@ -3159,7 +3160,7 @@ func (mx *machine) cycle() {
 							cool.i = noop
 						} else if (Tetra(mx.coolS)-Tetra(mx.coolO)-Tetra(mx.coolL)-1)&Tetra(mx.lringMask) == 0 {
 
-//line mmixpipe.gw:2115
+//line mmixpipe.gw:2377
 							cool.needB, cool.needRA = false, false
 							cool.i = incgamma
 							mx.newS = mx.coolS + 1
@@ -3173,14 +3174,14 @@ func (mx *machine) cycle() {
 							cool.stackAlert = cool.y.o&signBit == 0
 							break dispatchDone
 
-//line mmixpipe.gw:7353
+//line mmixpipe.gw:8016
 						} else {
 							cool.interim = true
 							cool.i = sav
 							switch cool.zz {
 							case 0:
 
-//line mmixpipe.gw:7379
+//line mmixpipe.gw:8043
 								cool.zz = 1
 								cool.renX = true
 								mx.specInstall(mx.lr(Tetra(mx.coolO)+Tetra(mx.coolL)), &cool.x)
@@ -3189,11 +3190,11 @@ func (mx *machine) cycle() {
 								mx.specInstall(&mx.g[rL], &cool.rl)
 								mx.newO = mx.coolO + Octa(mx.coolL+1)
 
-//line mmixpipe.gw:7359
+//line mmixpipe.gw:8022
 							case 1:
 								if Tetra(mx.coolO) != Tetra(mx.coolS) {
 
-//line mmixpipe.gw:2115
+//line mmixpipe.gw:2377
 									cool.needB, cool.needRA = false, false
 									cool.i = incgamma
 									mx.newS = mx.coolS + 1
@@ -3207,14 +3208,14 @@ func (mx *machine) cycle() {
 									cool.stackAlert = cool.y.o&signBit == 0
 									break dispatchDone
 
-//line mmixpipe.gw:7362
+//line mmixpipe.gw:8025
 								}
 								cool.zz = 2
 								cool.yy = byte(mx.coolG)
 								fallthrough
 							case 2, 3:
 
-//line mmixpipe.gw:7388
+//line mmixpipe.gw:8052
 								op = STOU // this instruction needs to be handled by load/store unit
 								cool.memX = true
 								mx.specInstall(&mx.mem, &cool.x)
@@ -3223,47 +3224,47 @@ func (mx *machine) cycle() {
 								mx.newS = mx.newO
 								if cool.zz == 3 && cool.yy > rZ {
 
-//line mmixpipe.gw:7403
+//line mmixpipe.gw:8068
 									cool.i = save
 									cool.interim = false
 									cool.renA = true
 									mx.specInstall(&mx.g[cool.xx], &cool.a)
 
-//line mmixpipe.gw:7396
+//line mmixpipe.gw:8060
 								} else {
 									cool.b = mx.specval(&mx.g[cool.yy])
 								}
 
-//line mmixpipe.gw:7368
+//line mmixpipe.gw:8031
 							default:
 								cool.interim, cool.i = false, noop
 								cool.interrupt |= bBit
 							}
 						}
 
-//line mmixpipe.gw:7636
+//line mmixpipe.gw:8318
 					case fsqrt, fint, fix, flot:
 						if Tetra(cool.y.o) > 4 {
 
-//line mmixpipe.gw:2238
+//line mmixpipe.gw:2507
 							cool.interrupt |= bBit
 							cool.i = noop
 							break special
 
-//line mmixpipe.gw:7639
+//line mmixpipe.gw:8321
 						}
 
-//line mmixpipe.gw:7815
+//line mmixpipe.gw:8507
 					case sync:
 						if cool.zz > 3 {
 							if cool.loc&signBit == 0 {
 
-//line mmixpipe.gw:2243
+//line mmixpipe.gw:2512
 								cool.interrupt |= kBit
 								cool.i = noop
 								break special
 
-//line mmixpipe.gw:7819
+//line mmixpipe.gw:8511
 							}
 							if cool.zz == 4 {
 								freezeDispatch = true
@@ -3278,13 +3279,13 @@ func (mx *machine) cycle() {
 							}
 						}
 
-//line mmixpipe.gw:1918
+//line mmixpipe.gw:2177
 					}
 				}
 
-//line mmixpipe.gw:1487
+//line mmixpipe.gw:1710
 
-//line mmixpipe.gw:1595
+//line mmixpipe.gw:1824
 				{
 					t, b := op>>5, Tetra(sign32)>>(op&31)
 					found := false
@@ -3315,9 +3316,9 @@ func (mx *machine) cycle() {
 					}
 				}
 
-//line mmixpipe.gw:1488
+//line mmixpipe.gw:1711
 
-//line mmixpipe.gw:2073
+//line mmixpipe.gw:2334
 				if mx.renameRegs < b2i(cool.renX)+b2i(cool.renA) {
 					break stall
 				}
@@ -3330,10 +3331,10 @@ func (mx *machine) cycle() {
 				}
 				mx.renameRegs -= b2i(cool.renX) + b2i(cool.renA)
 
-//line mmixpipe.gw:1489
+//line mmixpipe.gw:1712
 				if op&0xe0 == 0x40 {
 
-//line mmixpipe.gw:3182
+//line mmixpipe.gw:3552
 					if mx.bpTable != nil {
 						reversed := op & 0x10
 						if mx.peekHist&1 != 0 {
@@ -3372,17 +3373,17 @@ func (mx *machine) cycle() {
 						cool.x.o |= Octa(Tetra(m)) << 32
 					}
 
-//line mmixpipe.gw:1491
+//line mmixpipe.gw:1714
 				}
 
-//line mmixpipe.gw:1549
+//line mmixpipe.gw:1776
 				if cool.interim {
 					cool.usage = false
 					if cool.op == POP && cool.i == or {
 						mx.head.inst -= 0x10000 // decrease X field of \.{POP}
 					} else if cool.op == SAVE {
 
-//line mmixpipe.gw:7409
+//line mmixpipe.gw:8074
 						switch cool.zz {
 						case 1:
 							mx.head.inst = packBytes(SAVE, int(cool.xx), 0, 1)
@@ -3400,10 +3401,10 @@ func (mx *machine) cycle() {
 							}
 						}
 
-//line mmixpipe.gw:1555
+//line mmixpipe.gw:1782
 					} else if cool.op == UNSAVE {
 
-//line mmixpipe.gw:7309
+//line mmixpipe.gw:7972
 						switch cool.xx {
 						case 0:
 							mx.head.inst = packBytes(UNSAVE, 1, rZ, 0)
@@ -3423,19 +3424,19 @@ func (mx *machine) cycle() {
 							}
 						}
 
-//line mmixpipe.gw:1557
+//line mmixpipe.gw:1784
 					} else if cool.i == preld || cool.i == prest {
 
-//line mmixpipe.gw:4420
+//line mmixpipe.gw:4909
 						mx.head.inst = (mx.head.inst &^ (Tetra(mx.Dcache.bb-1) << 16)) - 0x10000
 
-//line mmixpipe.gw:1559
+//line mmixpipe.gw:1786
 					} else if cool.i == prego {
 
-//line mmixpipe.gw:4423
+//line mmixpipe.gw:4912
 						mx.head.inst = (mx.head.inst &^ (Tetra(mx.Icache.bb-1) << 16)) - 0x10000
 
-//line mmixpipe.gw:1561
+//line mmixpipe.gw:1788
 					}
 				} else if cool.i <= maxRealCommand {
 					if flags[cool.op]&ctlChangeBit != 0 || cool.i == pbr {
@@ -3462,12 +3463,12 @@ func (mx *machine) cycle() {
 				}
 				mx.dispatchCount++
 
-//line mmixpipe.gw:1493
+//line mmixpipe.gw:1716
 				stalled = false
 			}
 			if stalled {
 
-//line mmixpipe.gw:2370
+//line mmixpipe.gw:2649
 				if cool.renX || cool.memX {
 					specRem(&cool.x)
 				}
@@ -3482,23 +3483,23 @@ func (mx *machine) cycle() {
 				}
 				break
 
-//line mmixpipe.gw:1497
+//line mmixpipe.gw:1720
 			}
 			mx.cool = mx.newCool
 			mx.coolO, mx.coolS = mx.newO, mx.newS
 			mx.coolHist = mx.peekHist
 
-//line mmixpipe.gw:1443
+//line mmixpipe.gw:1664
 		}
 		mx.head = trueHead
 
-//line mmixpipe.gw:1282
+//line mmixpipe.gw:1482
 	}
 	mx.ticks++ // and the beat moves on
 	mx.dispatchStat[mx.dispatchCount]++
 }
 
-//line mmixpipe.gw:1361
+//line mmixpipe.gw:1575
 func (mx *machine) prevFetch(p *fetch) *fetch {
 	if p == mx.fetchBot {
 		return mx.fetchTop
@@ -3506,7 +3507,7 @@ func (mx *machine) prevFetch(p *fetch) *fetch {
 	return &mx.fetchBuf[p.idx-1]
 }
 
-//line mmixpipe.gw:1382
+//line mmixpipe.gw:1598
 func (mx *machine) printFetchBuffer() {
 	mx.printf("Fetch buffer")
 	if mx.head == mx.tail {
@@ -3544,7 +3545,7 @@ func (mx *machine) printFetchBuffer() {
 	mx.printf("\n")
 }
 
-//line mmixpipe.gw:1796
+//line mmixpipe.gw:2043
 func (mx *machine) printSpecnodeID(a Octa) {
 	if a>>32 == sign32 {
 		switch l := Tetra(a); {
@@ -3562,7 +3563,7 @@ func (mx *machine) printSpecnodeID(a Octa) {
 	}
 }
 
-//line mmixpipe.gw:1820
+//line mmixpipe.gw:2068
 func (mx *machine) specval(r *specnode) spec {
 	if r.up.known {
 		return spec{o: r.up.o}
@@ -3570,7 +3571,7 @@ func (mx *machine) specval(r *specnode) spec {
 	return spec{p: r.up}
 }
 
-//line mmixpipe.gw:1830
+//line mmixpipe.gw:2079
 func (mx *machine) specInstall(r, t *specnode) { // insert |t| into list |r|
 	t.up = r.up
 	t.up.down = t
@@ -3579,19 +3580,19 @@ func (mx *machine) specInstall(r, t *specnode) { // insert |t| into list |r|
 	t.addr = r.addr
 }
 
-//line mmixpipe.gw:1841
+//line mmixpipe.gw:2090
 func specRem(t *specnode) { // remove |t| from its list
 	u, d := t.up, t.down
 	u.down = d
 	d.up = u
 }
 
-//line mmixpipe.gw:1867
+//line mmixpipe.gw:2124
 func (mx *machine) lr(t Tetra) *specnode {
 	return &mx.l[int(t)&mx.lringMask]
 }
 
-//line mmixpipe.gw:2088
+//line mmixpipe.gw:2349
 func b2i(b bool) int {
 	if b {
 		return 1
@@ -3599,7 +3600,7 @@ func b2i(b bool) int {
 	return 0
 }
 
-//line mmixpipe.gw:2431
+//line mmixpipe.gw:2732
 func (mx *machine) wait(self *coroutine, t int) bool {
 	mx.schedule(self, t, self.ctl.state)
 	return false
@@ -3618,7 +3619,7 @@ func (mx *machine) awaken(c *coroutine, t int) {
 	mx.schedule(c, t, c.ctl.state)
 }
 
-//line mmixpipe.gw:2479
+//line mmixpipe.gw:2782
 func (mx *machine) step(self *coroutine) bool {
 	data := self.ctl
 	var (
@@ -3629,10 +3630,10 @@ func (mx *machine) step(self *coroutine) bool {
 		co   []coroutine
 		pc   label
 
-//line mmixpipe.gw:4111
+//line mmixpipe.gw:4583
 		blockDiff int // bytes still to be read in |flushToS|
 
-//line mmixpipe.gw:2489
+//line mmixpipe.gw:2792
 	)
 	switch self.stage {
 	case 0:
@@ -3642,65 +3643,65 @@ func (mx *machine) step(self *coroutine) bool {
 	default:
 		pc = lSwitch2
 
-//line mmixpipe.gw:2562
+//line mmixpipe.gw:2871
 	case vanish:
 		return true
 
-//line mmixpipe.gw:4039
+//line mmixpipe.gw:4506
 	case flushToMem:
 		c = data.ptrA.(*cache)
 		pc = flushMemSt + label(data.state)
 
-//line mmixpipe.gw:4104
+//line mmixpipe.gw:4576
 	case flushToS:
 		c = data.ptrA.(*cache)
 		blockDiff = mx.Scache.bb - c.outbuf.rank
 		p, _ = data.ptrB.(*cacheblock)
 		pc = flushSSt + label(data.state)
 
-//line mmixpipe.gw:4237
+//line mmixpipe.gw:4717
 	case fillFromMem:
 		c = data.ptrA.(*cache)
 		cc = c.fillLock
 		pc = fillMemSt + label(data.state)
 
-//line mmixpipe.gw:4293
+//line mmixpipe.gw:4776
 	case fillFromS:
 		c = data.ptrA.(*cache)
 		cc = c.fillLock
 		p, _ = data.ptrC.(*cacheblock)
 		pc = fillSSt + label(data.state)
 
-//line mmixpipe.gw:4454
+//line mmixpipe.gw:4951
 	case cleanup:
 		p, _ = data.ptrB.(*cacheblock)
 		pc = cleanupSt + label(data.state)
 
-//line mmixpipe.gw:4758
+//line mmixpipe.gw:5266
 	case fillFromVirt:
 		c = data.ptrA.(*cache)
 		cc = c.fillLock
 		co = data.ptrC.([]coroutine) // |IPTco| or |DPTco|
 		pc = fillVirtSt + label(data.state)
 
-//line mmixpipe.gw:5137
+//line mmixpipe.gw:5675
 	case writeFromWbuf:
 		p, _ = data.ptrB.(*cacheblock)
 		pc = writeSt + label(data.state)
 
-//line mmixpipe.gw:2498
+//line mmixpipe.gw:2801
 	}
 	for {
 		switch pc {
 
-//line mmixpipe.gw:6122
+//line mmixpipe.gw:6722
 		case lSwitch0:
 			pc = fetchSt + label(data.state)
 			continue
 		case lNewFetch:
 			data.state = 0
 
-//line mmixpipe.gw:6163
+//line mmixpipe.gw:6763
 			if mx.instPtr.p != nil {
 				if mx.instPtr.p != &mx.unknownSpec && mx.instPtr.p.known {
 					mx.instPtr.o, mx.instPtr.p = mx.instPtr.p.o, nil
@@ -3708,7 +3709,7 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, 1)
 			}
 
-//line mmixpipe.gw:6128
+//line mmixpipe.gw:6728
 			data.y.o = mx.instPtr.o
 			data.state = 1
 			data.interrupt = 0
@@ -3717,7 +3718,7 @@ func (mx *machine) step(self *coroutine) bool {
 		case lStartFetch:
 			if data.y.o&signBit != 0 {
 
-//line mmixpipe.gw:6261
+//line mmixpipe.gw:6863
 				if data.i == prego && data.loc&signBit == 0 {
 					pc = lFinEx
 					continue
@@ -3726,7 +3727,7 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lKnownPhys
 				continue
 
-//line mmixpipe.gw:6136
+//line mmixpipe.gw:6736
 			}
 			if mx.pageBad {
 				pc = lBadFetch
@@ -3740,21 +3741,21 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			mx.startup(&mx.ITcache.reader[j], mx.ITcache.accessTime)
 
-//line mmixpipe.gw:6181
+//line mmixpipe.gw:6781
 			p = mx.cacheSearch(mx.ITcache, mx.transKey(data.y.o))
 			if mx.Icache == nil || mx.Icache.lock != nil {
 
-//line mmixpipe.gw:6244
+//line mmixpipe.gw:6846
 				if p != nil {
 
-//line mmixpipe.gw:6226
+//line mmixpipe.gw:6828
 					p = mx.useAndFix(mx.ITcache, p)
 					if Tetra(p.data[0])&(pxBit>>protOffset) == 0 {
 						pc = lBadFetch
 						continue
 					}
 
-//line mmixpipe.gw:6246
+//line mmixpipe.gw:6848
 					data.z.o = mx.physAddr(data.y.o, p.data[0])
 					data.state = itHit
 				} else {
@@ -3766,21 +3767,21 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 				return false
 
-//line mmixpipe.gw:6184
+//line mmixpipe.gw:6784
 			}
 			if j = getReader(mx.Icache); j < 0 {
 
-//line mmixpipe.gw:6244
+//line mmixpipe.gw:6846
 				if p != nil {
 
-//line mmixpipe.gw:6226
+//line mmixpipe.gw:6828
 					p = mx.useAndFix(mx.ITcache, p)
 					if Tetra(p.data[0])&(pxBit>>protOffset) == 0 {
 						pc = lBadFetch
 						continue
 					}
 
-//line mmixpipe.gw:6246
+//line mmixpipe.gw:6848
 					data.z.o = mx.physAddr(data.y.o, p.data[0])
 					data.state = itHit
 				} else {
@@ -3792,31 +3793,31 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 				return false
 
-//line mmixpipe.gw:6187
+//line mmixpipe.gw:6787
 			}
 			mx.startup(&mx.Icache.reader[j], mx.Icache.accessTime)
 			if p != nil {
 
-//line mmixpipe.gw:6226
+//line mmixpipe.gw:6828
 				p = mx.useAndFix(mx.ITcache, p)
 				if Tetra(p.data[0])&(pxBit>>protOffset) == 0 {
 					pc = lBadFetch
 					continue
 				}
 
-//line mmixpipe.gw:6202
+//line mmixpipe.gw:6804
 				data.z.o = mx.physAddr(data.y.o, p.data[0])
 				if mx.Icache.b+mx.Icache.c > mx.pageS &&
 					(Tetra(data.y.o)^Tetra(data.z.o))&Tetra((mx.Icache.bb<<mx.Icache.c)-(1<<mx.pageS)) != 0 {
 					data.state = itHit // spurious I-cache lookup
 				} else {
 
-//line mmixpipe.gw:6216
+//line mmixpipe.gw:6818
 					q = mx.cacheSearch(mx.Icache, data.z.o)
 					if q != nil {
 						q = mx.useAndFix(mx.Icache, q)
 
-//line mmixpipe.gw:6235
+//line mmixpipe.gw:6837
 						if data.i != prego {
 							for j = 0; j < mx.Icache.bb>>3; j++ {
 								mx.fetched[j] = q.data[j]
@@ -3825,13 +3826,13 @@ func (mx *machine) step(self *coroutine) bool {
 							mx.fetchHi = mx.Icache.bb >> 3
 						}
 
-//line mmixpipe.gw:6220
+//line mmixpipe.gw:6822
 						data.state = fetchReady
 					} else {
 						data.state = iHitAndMiss
 					}
 
-//line mmixpipe.gw:6208
+//line mmixpipe.gw:6810
 				}
 				if mx.waitOrPass(self, max(mx.ITcache.accessTime, mx.Icache.accessTime)) {
 					pc = lPassit
@@ -3839,19 +3840,19 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 				return false
 
-//line mmixpipe.gw:6191
+//line mmixpipe.gw:6791
 			} else {
 				data.state = itMiss
 			}
 
-//line mmixpipe.gw:6149
+//line mmixpipe.gw:6749
 			if mx.waitOrPass(self, mx.ITcache.accessTime) {
 				pc = lPassit
 				continue
 			}
 			return false
 
-//line mmixpipe.gw:6270
+//line mmixpipe.gw:6872
 		case lKnownPhys:
 			if data.z.o>>32&0xffff0000 != 0 {
 				pc = lBadFetch
@@ -3859,7 +3860,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			if mx.Icache == nil {
 
-//line mmixpipe.gw:6303
+//line mmixpipe.gw:6905
 				if mx.memLock != nil {
 					return mx.wait(self, 1)
 				}
@@ -3877,7 +3878,7 @@ func (mx *machine) step(self *coroutine) bool {
 				data.state = fetchReady
 				return mx.wait(self, mx.memAddrTime+mx.memReadTime)
 
-//line mmixpipe.gw:6277
+//line mmixpipe.gw:6879
 			}
 			if mx.Icache.lock != nil {
 				data.state = itHit
@@ -3897,12 +3898,12 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			mx.startup(&mx.Icache.reader[j], mx.Icache.accessTime)
 
-//line mmixpipe.gw:6216
+//line mmixpipe.gw:6818
 			q = mx.cacheSearch(mx.Icache, data.z.o)
 			if q != nil {
 				q = mx.useAndFix(mx.Icache, q)
 
-//line mmixpipe.gw:6235
+//line mmixpipe.gw:6837
 				if data.i != prego {
 					for j = 0; j < mx.Icache.bb>>3; j++ {
 						mx.fetched[j] = q.data[j]
@@ -3911,20 +3912,20 @@ func (mx *machine) step(self *coroutine) bool {
 					mx.fetchHi = mx.Icache.bb >> 3
 				}
 
-//line mmixpipe.gw:6220
+//line mmixpipe.gw:6822
 				data.state = fetchReady
 			} else {
 				data.state = iHitAndMiss
 			}
 
-//line mmixpipe.gw:6296
+//line mmixpipe.gw:6898
 			if mx.waitOrPass(self, mx.Icache.accessTime) {
 				pc = lPassit
 				continue
 			}
 			return false
 
-//line mmixpipe.gw:6327
+//line mmixpipe.gw:6929
 		case fetchSt + itMiss:
 			if mx.ITcache.filler.next != nil {
 				if data.i == prego {
@@ -3935,7 +3936,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			if mx.noHardwarePT || mx.pageF != 0 {
 
-//line mmixpipe.gw:6476
+//line mmixpipe.gw:7080
 				if mx.cacheSearch(mx.ITcache, mx.transKey(mx.instPtr.o)) != nil {
 					pc = lNewFetch
 					continue
@@ -3945,7 +3946,7 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lSwymOne
 				continue
 
-//line mmixpipe.gw:6337
+//line mmixpipe.gw:6939
 			}
 			p = mx.allocSlot(mx.ITcache, mx.transKey(data.y.o))
 			if p == nil { // hey, it was present after all
@@ -3967,7 +3968,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			return mx.sleep(self)
 
-//line mmixpipe.gw:6359
+//line mmixpipe.gw:6961
 		case fetchSt + gotIT:
 			releaseLock(self, &mx.ITcache.fillLock)
 			if Tetra(data.z.o)&(pxBit>>protOffset) == 0 {
@@ -3986,7 +3987,7 @@ func (mx *machine) step(self *coroutine) bool {
 			continue
 		case fetchSt + iHitAndMiss:
 
-//line mmixpipe.gw:6384
+//line mmixpipe.gw:6986
 			if mx.Icache.filler.next != nil ||
 				(mx.Scache != nil && mx.Scache.lock != nil) || (mx.Scache == nil && mx.memLock != nil) {
 				pc = lFetchRetry
@@ -4017,7 +4018,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			return mx.sleep(self)
 
-//line mmixpipe.gw:6421
+//line mmixpipe.gw:7025
 		case lBadFetch:
 			if data.i == prego {
 				pc = lFinEx
@@ -4046,7 +4047,7 @@ func (mx *machine) step(self *coroutine) bool {
 				continue
 			}
 
-//line mmixpipe.gw:6452
+//line mmixpipe.gw:7056
 			newFetch := false
 			for j = 0; j < mx.fetchMax; j++ {
 				newTail := mx.prevFetch(mx.tail)
@@ -4054,7 +4055,7 @@ func (mx *machine) step(self *coroutine) bool {
 					break // fetch buffer is full
 				}
 
-//line mmixpipe.gw:6492
+//line mmixpipe.gw:7097
 				mx.tail.loc = mx.instPtr.o
 				if mx.instPtr.o&4 != 0 {
 					mx.tail.inst = Tetra(mx.fetched[mx.fetchLo])
@@ -4063,7 +4064,7 @@ func (mx *machine) step(self *coroutine) bool {
 					mx.tail.inst = Tetra(mx.fetched[mx.fetchLo] >> 32)
 				}
 
-//line mmixpipe.gw:6501
+//line mmixpipe.gw:7106
 				mx.tail.interrupt = data.interrupt
 				i = int(mx.tail.inst >> 24)
 				if i >= RESUME && i <= SYNC && mx.tail.inst&badInstMask[i-RESUME] != 0 {
@@ -4074,7 +4075,7 @@ func (mx *machine) step(self *coroutine) bool {
 					mx.breakpointHit = true
 				}
 
-//line mmixpipe.gw:6459
+//line mmixpipe.gw:7063
 				mx.tail = newTail
 				if mx.sleepy {
 					mx.sleepy = false
@@ -4091,18 +4092,18 @@ func (mx *machine) step(self *coroutine) bool {
 				continue
 			}
 
-//line mmixpipe.gw:6449
+//line mmixpipe.gw:7053
 			return mx.wait(self, 1)
 
-//line mmixpipe.gw:2502
+//line mmixpipe.gw:2805
 
-//line mmixpipe.gw:2614
+//line mmixpipe.gw:2925
 		case lSwitch1:
 			pc = stage1St + label(data.state)
 			continue
 		case stage1St + 0:
 
-//line mmixpipe.gw:2632
+//line mmixpipe.gw:2944
 			j = 0
 			if data.y.p != nil {
 				j++
@@ -4121,7 +4122,7 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 			}
 
-//line mmixpipe.gw:2658
+//line mmixpipe.gw:2970
 			if data.b.p != nil {
 				if data.needB {
 					j++
@@ -4143,7 +4144,7 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 			}
 
-//line mmixpipe.gw:2650
+//line mmixpipe.gw:2962
 			if j < 10 {
 				data.state = 1
 			}
@@ -4151,18 +4152,18 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, 1) // otherwise we fall through to |case 1|
 			}
 
-//line mmixpipe.gw:2619
+//line mmixpipe.gw:2930
 			fallthrough
 		case stage1St + 1:
 
-//line mmixpipe.gw:2687
+//line mmixpipe.gw:3002
 			switch data.i {
 
-//line mmixpipe.gw:2787
+//line mmixpipe.gw:3110
 			case set:
 				data.x.o = data.z.o
 
-//line mmixpipe.gw:2793
+//line mmixpipe.gw:3117
 			case or:
 				data.x.o = data.y.o | data.z.o
 			case orn:
@@ -4180,7 +4181,7 @@ func (mx *machine) step(self *coroutine) bool {
 			case nxor:
 				data.x.o = data.y.o ^ ^data.z.o
 
-//line mmixpipe.gw:2815
+//line mmixpipe.gw:3141
 			case addu:
 				if data.op&0xf8 == 0x28 {
 					data.x.o = data.y.o<<(1+((data.op>>1)&0x3)) + data.z.o
@@ -4190,7 +4191,7 @@ func (mx *machine) step(self *coroutine) bool {
 			case subu:
 				data.x.o = data.y.o - data.z.o
 
-//line mmixpipe.gw:2830
+//line mmixpipe.gw:3157
 			case add:
 				data.x.o = data.y.o + data.z.o
 				if (data.y.o^data.z.o)&signBit == 0 && (data.y.o^data.x.o)&signBit != 0 {
@@ -4202,7 +4203,7 @@ func (mx *machine) step(self *coroutine) bool {
 					data.interrupt |= vBit
 				}
 
-//line mmixpipe.gw:2849
+//line mmixpipe.gw:3179
 			case shlu:
 				data.x.o = data.y.o << shiftAmt(data.z.o)
 				data.i = sh
@@ -4219,11 +4220,11 @@ func (mx *machine) step(self *coroutine) bool {
 				data.x.o = mmixarith.ShiftRight(data.y.o, shiftAmt(data.z.o), false)
 				data.i = sh
 
-//line mmixpipe.gw:2879
+//line mmixpipe.gw:3211
 			case mux:
 				data.x.o = data.y.o&data.b.o | data.z.o&^data.b.o
 
-//line mmixpipe.gw:2887
+//line mmixpipe.gw:3221
 			case cmp:
 				if int64(data.y.o) < int64(data.z.o) {
 					data.x.o = negOne
@@ -4237,11 +4238,11 @@ func (mx *machine) step(self *coroutine) bool {
 					data.x.o = 1
 				}
 
-//line mmixpipe.gw:7446
+//line mmixpipe.gw:8116
 			case mulu:
 				data.a.o, data.x.o = bits.Mul64(data.y.o, data.z.o)
 
-//line mmixpipe.gw:7476
+//line mmixpipe.gw:8146
 				{
 					aux := data.z.o
 					for j = mul0; aux != 0; j++ {
@@ -4250,7 +4251,7 @@ func (mx *machine) step(self *coroutine) bool {
 					data.i = j // |j| is |mul0| or |mul1| or \dots~or |mul8|
 				}
 
-//line mmixpipe.gw:7449
+//line mmixpipe.gw:8119
 			case mul:
 				{
 					x, overflow := mmixarith.SignedMult(data.y.o, data.z.o)
@@ -4260,7 +4261,7 @@ func (mx *machine) step(self *coroutine) bool {
 					}
 				}
 
-//line mmixpipe.gw:7476
+//line mmixpipe.gw:8146
 				{
 					aux := data.z.o
 					for j = mul0; aux != 0; j++ {
@@ -4269,7 +4270,7 @@ func (mx *machine) step(self *coroutine) bool {
 					data.i = j // |j| is |mul0| or |mul1| or \dots~or |mul8|
 				}
 
-//line mmixpipe.gw:7458
+//line mmixpipe.gw:8128
 			case divu:
 				data.x.o, data.a.o = mmixarith.Div(data.b.o, data.y.o, data.z.o)
 				data.i = div
@@ -4287,7 +4288,7 @@ func (mx *machine) step(self *coroutine) bool {
 					data.a.o = r
 				}
 
-//line mmixpipe.gw:7490
+//line mmixpipe.gw:8161
 			case sadd:
 				data.x.o = Octa(bits.OnesCount64(data.y.o &^ data.z.o))
 			case mor:
@@ -4308,7 +4309,7 @@ func (mx *machine) step(self *coroutine) bool {
 					data.x.o = data.y.o - data.z.o
 				}
 
-//line mmixpipe.gw:7522
+//line mmixpipe.gw:8196
 			case zset:
 				if registerTruth(data.y.o, data.op) != 0 {
 					data.x.o = data.z.o
@@ -4327,13 +4328,13 @@ func (mx *machine) step(self *coroutine) bool {
 					continue
 				}
 
-//line mmixpipe.gw:7578
+//line mmixpipe.gw:8260
 			case fadd, fsub, fmul, fdiv, fsqrt, fint, fix:
 				entry := 0 // 0 for |fin_bflot|, 1 for |fin_uflot|, 2 for |fin_flot|
 				mx.setRound(data)
 				switch data.i {
 
-//line mmixpipe.gw:7609
+//line mmixpipe.gw:8291
 				case fadd:
 					data.x.o, mx.exceptions = mmixarith.FPlus(data.y.o, data.z.o, mx.curRound)
 				case fsub:
@@ -4360,7 +4361,7 @@ func (mx *machine) step(self *coroutine) bool {
 					}
 					entry = 2
 
-//line mmixpipe.gw:7583
+//line mmixpipe.gw:8265
 				}
 				if entry <= 0 && isSubnormal(data.y.o) {
 					data.denin = mx.deninPenalty
@@ -4386,7 +4387,7 @@ func (mx *machine) step(self *coroutine) bool {
 					data.op&0x2 != 0, data.op&0x4 != 0)
 				data.interrupt |= Tetra(mx.exceptions)
 
-//line mmixpipe.gw:7647
+//line mmixpipe.gw:8331
 			case feps:
 				j = mmixarith.FEpsComp(data.y.o, data.z.o, data.b.o, data.op != FEQLE)
 				if j == 2 {
@@ -4401,57 +4402,57 @@ func (mx *machine) step(self *coroutine) bool {
 					}
 				case data.op == FEQLE:
 
-//line mmixpipe.gw:7688
+//line mmixpipe.gw:8372
 					if j == 1 {
 						data.x.o = 1
 					} else if j == 2 {
 						data.interrupt |= iBit
 					}
 
-//line mmixpipe.gw:7661
+//line mmixpipe.gw:8345
 				case data.op == FCMPE && j != 0:
 					if j == 2 {
 						data.interrupt |= iBit
 					}
 				default:
 
-//line mmixpipe.gw:7680
+//line mmixpipe.gw:8364
 					j = mmixarith.FComp(data.y.o, data.z.o)
 					if j < 0 {
 						data.x.o = negOne
 					} else {
 
-//line mmixpipe.gw:7688
+//line mmixpipe.gw:8372
 						if j == 1 {
 							data.x.o = 1
 						} else if j == 2 {
 							data.interrupt |= iBit
 						}
 
-//line mmixpipe.gw:7685
+//line mmixpipe.gw:8369
 					}
 
-//line mmixpipe.gw:7667
+//line mmixpipe.gw:8351
 				}
 			case fcmp:
 
-//line mmixpipe.gw:7680
+//line mmixpipe.gw:8364
 				j = mmixarith.FComp(data.y.o, data.z.o)
 				if j < 0 {
 					data.x.o = negOne
 				} else {
 
-//line mmixpipe.gw:7688
+//line mmixpipe.gw:8372
 					if j == 1 {
 						data.x.o = 1
 					} else if j == 2 {
 						data.interrupt |= iBit
 					}
 
-//line mmixpipe.gw:7685
+//line mmixpipe.gw:8369
 				}
 
-//line mmixpipe.gw:7670
+//line mmixpipe.gw:8354
 			case funeq:
 				want := 0
 				if data.op == FUN {
@@ -4461,7 +4462,7 @@ func (mx *machine) step(self *coroutine) bool {
 					data.x.o = 1
 				}
 
-//line mmixpipe.gw:7701
+//line mmixpipe.gw:8386
 			case frem:
 				if isTrivial(data.y.o) || isTrivial(data.z.o) {
 					data.x.o, mx.exceptions = mmixarith.FRemStep(data.y.o, data.z.o, 2500)
@@ -4481,7 +4482,7 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lPassit
 				continue
 
-//line mmixpipe.gw:5338
+//line mmixpipe.gw:5890
 			case preld, prest, prego:
 				{
 					bb := mx.Dcache.bb
@@ -4493,29 +4494,29 @@ func (mx *machine) step(self *coroutine) bool {
 				fallthrough
 			case ld, ldunc, ldvts, st, pst, syncd, syncid:
 
-//line mmixpipe.gw:5358
+//line mmixpipe.gw:5910
 				data.y.o += data.z.o
 				data.state = ldStLaunch
 				pc = lSwitch1
 				continue
 
-//line mmixpipe.gw:5349
+//line mmixpipe.gw:5901
 			case ldptp, ldpte:
 				if data.y.o>>32 != 0 {
 
-//line mmixpipe.gw:5358
+//line mmixpipe.gw:5910
 					data.y.o += data.z.o
 					data.state = ldStLaunch
 					pc = lSwitch1
 					continue
 
-//line mmixpipe.gw:5352
+//line mmixpipe.gw:5904
 				}
 				data.x.o, data.x.known = 0, true
 				pc = lDie // page table fault
 				continue
 
-//line mmixpipe.gw:3242
+//line mmixpipe.gw:3616
 			case br, pbr:
 				j = registerTruth(data.b.o, data.op)
 				if j != 0 {
@@ -4528,7 +4529,7 @@ func (mx *machine) step(self *coroutine) bool {
 				} else { // oops, misprediction
 					mx.bpBadStat++
 
-//line mmixpipe.gw:3301
+//line mmixpipe.gw:3681
 					i = mx.issuedBetween(data, mx.cool)
 					if i < mx.deissues {
 						pc = lDie
@@ -4538,7 +4539,7 @@ func (mx *machine) step(self *coroutine) bool {
 					mx.oldTail, mx.tail = mx.head, mx.head // clear the fetch buffer
 					mx.resuming = 0
 
-//line mmixpipe.gw:6080
+//line mmixpipe.gw:6677
 					if mx.fetchCo.lockloc != nil {
 						*mx.fetchCo.lockloc = nil
 						mx.fetchCo.lockloc = nil
@@ -4546,7 +4547,7 @@ func (mx *machine) step(self *coroutine) bool {
 					mx.unschedule(&mx.fetchCo)
 					mx.startup(&mx.fetchCo, 1)
 
-//line mmixpipe.gw:3310
+//line mmixpipe.gw:3690
 					mx.instPtr = spec{o: data.goLoc.o}
 					if data.loc&signBit == 0 {
 						if mx.instPtr.o&signBit != 0 {
@@ -4571,12 +4572,12 @@ func (mx *machine) step(self *coroutine) bool {
 						mx.coolHist = data.hist << 1
 					}
 
-//line mmixpipe.gw:3254
+//line mmixpipe.gw:3628
 				}
 				pc = lFinEx
 				continue
 
-//line mmixpipe.gw:6697
+//line mmixpipe.gw:7322
 			case trap:
 				data.interrupt |= fBit
 				data.a.o = data.b.o
@@ -4588,7 +4589,7 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lFinEx
 				continue
 
-//line mmixpipe.gw:7076
+//line mmixpipe.gw:7723
 			case resume, resum:
 				if data.xx != resumeTrans {
 					pc = lFinEx
@@ -4605,7 +4606,7 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lResumeTrans
 				continue
 
-//line mmixpipe.gw:7117
+//line mmixpipe.gw:7767
 			case noop:
 				if data.interrupt&fBit != 0 {
 					pc = lEmulateVirt
@@ -4634,7 +4635,7 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lSwitch1
 				continue
 
-//line mmixpipe.gw:7153
+//line mmixpipe.gw:7805
 			case get:
 				if data.zz >= 21 || data.zz == rK || data.zz == rQ {
 					if data != mx.oldHot {
@@ -4646,7 +4647,7 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lFinEx
 				continue
 
-//line mmixpipe.gw:7168
+//line mmixpipe.gw:7822
 			case put:
 				if data.xx == 8 || (data.xx >= 15 && data.xx <= 20) {
 					if data != mx.oldHot {
@@ -4655,7 +4656,7 @@ func (mx *machine) step(self *coroutine) bool {
 					switch data.xx {
 					case rV:
 
-//line mmixpipe.gw:4808
+//line mmixpipe.gw:5317
 						{
 							rv := data.z.o
 							mx.pageF = int(rv & 7)
@@ -4676,7 +4677,7 @@ func (mx *machine) step(self *coroutine) bool {
 							mx.pageB[1] = int(rv>>20) & 0xf
 						}
 
-//line mmixpipe.gw:7176
+//line mmixpipe.gw:7830
 					case rQ:
 						mx.newQ |= data.z.o &^ mx.g[rQ].o
 						data.z.o |= mx.newQ
@@ -4688,7 +4689,7 @@ func (mx *machine) step(self *coroutine) bool {
 						}
 					case rG:
 
-//line mmixpipe.gw:7202
+//line mmixpipe.gw:7858
 						if data.z.o>>32 != 0 || Tetra(data.z.o) >= 256 ||
 							Tetra(data.z.o) < Tetra(mx.g[rL].o) || Tetra(data.z.o) < 32 {
 							data.interrupt |= bBit
@@ -4711,7 +4712,7 @@ func (mx *machine) step(self *coroutine) bool {
 							}
 						}
 
-//line mmixpipe.gw:7187
+//line mmixpipe.gw:7841
 					}
 				} else if data.xx == rA && (data.z.o>>32 != 0 || Tetra(data.z.o) >= 0x40000) {
 					data.interrupt |= bBit
@@ -4721,11 +4722,11 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lFinEx
 				continue
 
-//line mmixpipe.gw:7230
+//line mmixpipe.gw:7887
 			case goOp:
 				data.x.o = data.goLoc.o
 
-//line mmixpipe.gw:7241
+//line mmixpipe.gw:7898
 				data.goLoc.o = data.y.o + data.z.o
 				if data.goLoc.o&signBit != 0 && data.loc&signBit == 0 {
 					data.interrupt |= pBit
@@ -4734,14 +4735,14 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lFinEx
 				continue
 
-//line mmixpipe.gw:7233
+//line mmixpipe.gw:7890
 			case pop:
 				data.x.o = data.y.o
 				data.y.o = data.b.o // move rJ to |y| field
 				fallthrough
 			case pushgo:
 
-//line mmixpipe.gw:7241
+//line mmixpipe.gw:7898
 				data.goLoc.o = data.y.o + data.z.o
 				if data.goLoc.o&signBit != 0 && data.loc&signBit == 0 {
 					data.interrupt |= pBit
@@ -4750,7 +4751,7 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lFinEx
 				continue
 
-//line mmixpipe.gw:7836
+//line mmixpipe.gw:8529
 			case sync:
 				switch data.zz {
 				case 0, 4:
@@ -4762,7 +4763,7 @@ func (mx *machine) step(self *coroutine) bool {
 					continue
 				case 2, 3:
 
-//line mmixpipe.gw:7871
+//line mmixpipe.gw:8564
 					for k := data; k != mx.hot; {
 						k = mx.nextCtl(k)
 						if k.owner != nil && (k.i == ld || k.i == ldunc || k.i == pst) {
@@ -4770,7 +4771,7 @@ func (mx *machine) step(self *coroutine) bool {
 						}
 					}
 
-//line mmixpipe.gw:7847
+//line mmixpipe.gw:8540
 					releaseLock(self, &mx.dispatchLock)
 					fallthrough
 				case 1:
@@ -4782,13 +4783,13 @@ func (mx *machine) step(self *coroutine) bool {
 						return mx.wait(self, 1)
 					}
 
-//line mmixpipe.gw:7973
+//line mmixpipe.gw:8666
 					if self.lockloc != nil {
 						*self.lockloc = nil
 						self.lockloc = nil
 					}
 
-//line mmixpipe.gw:7991
+//line mmixpipe.gw:8684
 					if mx.writeHead != mx.writeTail {
 						if mx.speedLock == nil {
 							setLock(self, &mx.speedLock)
@@ -4796,7 +4797,7 @@ func (mx *machine) step(self *coroutine) bool {
 						return mx.wait(self, 1)
 					}
 
-//line mmixpipe.gw:7978
+//line mmixpipe.gw:8671
 					if mx.cleanCo.next != nil || mx.cleanLock != nil {
 						return mx.wait(self, 1)
 					}
@@ -4809,13 +4810,13 @@ func (mx *machine) step(self *coroutine) bool {
 					data.interim = true
 					return mx.wait(self, 1)
 
-//line mmixpipe.gw:7858
+//line mmixpipe.gw:8551
 				case 6:
 					if data != mx.oldHot {
 						return mx.wait(self, 1)
 					}
 
-//line mmixpipe.gw:7881
+//line mmixpipe.gw:8574
 					if mx.DTcache.lock != nil {
 						return mx.wait(self, 1)
 					}
@@ -4828,13 +4829,13 @@ func (mx *machine) step(self *coroutine) bool {
 					data.state = 10
 					return mx.wait(self, mx.DTcache.accessTime)
 
-//line mmixpipe.gw:7863
+//line mmixpipe.gw:8556
 				case 7:
 					if data != mx.oldHot {
 						return mx.wait(self, 1)
 					}
 
-//line mmixpipe.gw:7894
+//line mmixpipe.gw:8587
 					if mx.Icache == nil {
 						data.state = 11
 						pc = lSwitch1
@@ -4852,13 +4853,13 @@ func (mx *machine) step(self *coroutine) bool {
 					data.state = 11
 					return mx.wait(self, mx.Icache.accessTime)
 
-//line mmixpipe.gw:7868
+//line mmixpipe.gw:8561
 				}
 
-//line mmixpipe.gw:2691
+//line mmixpipe.gw:3006
 			}
 
-//line mmixpipe.gw:2705
+//line mmixpipe.gw:3025
 			data.state = 3
 			if data.i <= maxPipeOp {
 				s := &mx.pipeSeq[data.i]
@@ -4875,10 +4876,10 @@ func (mx *machine) step(self *coroutine) bool {
 			pc = lSwitch1
 			continue
 
-//line mmixpipe.gw:2622
+//line mmixpipe.gw:2933
 		case lPassData:
 
-//line mmixpipe.gw:2727
+//line mmixpipe.gw:3048
 			if self.succ.next != nil {
 				return mx.wait(self, 1) // stall if the next stage is occupied
 			}
@@ -4897,10 +4898,10 @@ func (mx *machine) step(self *coroutine) bool {
 			data.owner = self.succ
 			return false
 
-//line mmixpipe.gw:2624
+//line mmixpipe.gw:2935
 		case lFinEx:
 
-//line mmixpipe.gw:2910
+//line mmixpipe.gw:3246
 			if data.renX {
 				data.x.known = true
 			} else if data.memX {
@@ -4917,7 +4918,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			if data.interrupt&0xffff != 0 {
 
-//line mmixpipe.gw:6559
+//line mmixpipe.gw:7178
 				if data.interrupt&0xff != 0 && isLoadStore(data.i) {
 					pc = lState5
 					continue
@@ -4930,7 +4931,7 @@ func (mx *machine) step(self *coroutine) bool {
 				data.arithExc = (Tetra(j) &^ Tetra(data.ra.o)) >> 8
 				if Tetra(j)&Tetra(data.ra.o) != 0 {
 
-//line mmixpipe.gw:6583
+//line mmixpipe.gw:7204
 					i = mx.issuedBetween(data, mx.cool)
 					if i < mx.deissues {
 						pc = lDie
@@ -4940,7 +4941,7 @@ func (mx *machine) step(self *coroutine) bool {
 					mx.oldTail, mx.tail = mx.head, mx.head // clear the fetch buffer
 					mx.resuming = 0
 
-//line mmixpipe.gw:6080
+//line mmixpipe.gw:6677
 					if mx.fetchCo.lockloc != nil {
 						*mx.fetchCo.lockloc = nil
 						mx.fetchCo.lockloc = nil
@@ -4948,7 +4949,7 @@ func (mx *machine) step(self *coroutine) bool {
 					mx.unschedule(&mx.fetchCo)
 					mx.startup(&mx.fetchCo, 1)
 
-//line mmixpipe.gw:6592
+//line mmixpipe.gw:7213
 					mx.coolHist = data.hist
 					m := 16
 					for i = j & int(Tetra(data.ra.o)); i&dBit == 0; i <<= 1 {
@@ -4961,36 +4962,36 @@ func (mx *machine) step(self *coroutine) bool {
 					pc = lState4
 					continue
 
-//line mmixpipe.gw:6571
+//line mmixpipe.gw:7190
 				}
 				if data.interrupt&0xff != 0 {
 					pc = lState5
 					continue
 				}
 
-//line mmixpipe.gw:2926
+//line mmixpipe.gw:3262
 			}
 			fallthrough
 		case lDie:
 			data.owner = nil
 			return true // this coroutine now fades away
 
-//line mmixpipe.gw:5386
+//line mmixpipe.gw:5940
 		case stage1St + ldStLaunch:
 			if self.succ.next != nil {
 				return mx.wait(self, 1) // second stage must be clear
 			}
 
-//line mmixpipe.gw:6157
+//line mmixpipe.gw:6757
 			if data.i == prego {
 				pc = lStartFetch
 				continue
 			}
 
-//line mmixpipe.gw:7751
+//line mmixpipe.gw:8440
 			if data.i == ldvts {
 
-//line mmixpipe.gw:7756
+//line mmixpipe.gw:8445
 				if data != mx.oldHot {
 					return mx.wait(self, 1)
 				}
@@ -5007,7 +5008,7 @@ func (mx *machine) step(self *coroutine) bool {
 					data.x.o = data.x.o&^0xffffffff | 2
 					c = mx.DTcache
 
-//line mmixpipe.gw:7781
+//line mmixpipe.gw:8470
 					if Tetra(data.z.o) != 0 {
 						p = mx.useAndFix(c, p)
 						p.data[0] = p.data[0]&^0xffffffff | Octa(Tetra(p.data[0])&^7+Tetra(data.z.o))
@@ -5016,19 +5017,19 @@ func (mx *machine) step(self *coroutine) bool {
 						p.tag |= signBit // invalidate the tag
 					}
 
-//line mmixpipe.gw:7772
+//line mmixpipe.gw:8461
 				}
 				mx.passAfter(self, mx.DTcache.accessTime)
 				pc = lPassit
 				continue
 
-//line mmixpipe.gw:7753
+//line mmixpipe.gw:8442
 			}
 
-//line mmixpipe.gw:5391
+//line mmixpipe.gw:5945
 			if data.y.o&signBit != 0 {
 
-//line mmixpipe.gw:5546
+//line mmixpipe.gw:6112
 				if data.loc&signBit == 0 {
 					if data.i == syncd || data.i == syncid {
 						pc = lSyncCheck
@@ -5043,7 +5044,7 @@ func (mx *machine) step(self *coroutine) bool {
 				data.z.o = data.y.o - signBit
 				if data.z.o>>32&0xffff0000 != 0 {
 
-//line mmixpipe.gw:5569
+//line mmixpipe.gw:6135
 					switch data.i {
 					case ldvts, preld, prest, prego, syncd, syncid:
 						pc = lFinEx
@@ -5077,7 +5078,7 @@ func (mx *machine) step(self *coroutine) bool {
 						continue
 					}
 
-//line mmixpipe.gw:5560
+//line mmixpipe.gw:6126
 				} else if data.i >= st && data.i <= syncid {
 					data.state = stReady
 					mx.passAfter(self, 1)
@@ -5085,7 +5086,7 @@ func (mx *machine) step(self *coroutine) bool {
 					continue
 				}
 
-//line mmixpipe.gw:5603
+//line mmixpipe.gw:6169
 				if m := mx.writeSearch(data, data.z.o); m != nil {
 					if m == &mx.dunno {
 						data.state = dtHit
@@ -5117,7 +5118,7 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 				mx.startup(&mx.Dcache.reader[j], mx.Dcache.accessTime)
 
-//line mmixpipe.gw:5482
+//line mmixpipe.gw:6045
 				q = mx.cacheSearch(mx.Dcache, data.z.o)
 				if q != nil {
 					if data.i == ldunc {
@@ -5131,12 +5132,12 @@ func (mx *machine) step(self *coroutine) bool {
 					data.state = hitAndMiss
 				}
 
-//line mmixpipe.gw:5634
+//line mmixpipe.gw:6200
 				mx.passAfter(self, mx.Dcache.accessTime)
 				pc = lPassit
 				continue
 
-//line mmixpipe.gw:5393
+//line mmixpipe.gw:5947
 			}
 			if mx.pageBad {
 				if data.i < preld || data.i == st || data.i == pst {
@@ -5153,16 +5154,16 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			mx.startup(&mx.DTcache.reader[j], mx.DTcache.accessTime)
 
-//line mmixpipe.gw:5439
+//line mmixpipe.gw:5997
 			p = mx.cacheSearch(mx.DTcache, mx.transKey(data.y.o))
 			if mx.Dcache == nil || mx.Dcache.lock != nil || data.i >= st && data.i <= syncid {
 
-//line mmixpipe.gw:5523
+//line mmixpipe.gw:6087
 				if p != nil {
 					p = mx.useAndFix(mx.DTcache, p)
 					data.z.o = p.data[0]
 
-//line mmixpipe.gw:5500
+//line mmixpipe.gw:6064
 					if data.stackAlert {
 						if Tetra(data.z.o)&(pwBit>>protOffset) != 0 {
 							data.stackAlert = false
@@ -5185,7 +5186,7 @@ func (mx *machine) step(self *coroutine) bool {
 					}
 					data.z.o = mx.physAddr(data.y.o, data.z.o)
 
-//line mmixpipe.gw:5527
+//line mmixpipe.gw:6091
 					if data.i >= st && data.i <= syncid {
 						data.state = stReady
 					} else if m := mx.writeSearch(data, data.z.o); m != nil && m != &mx.dunno {
@@ -5200,16 +5201,16 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lPassit
 				continue
 
-//line mmixpipe.gw:5442
+//line mmixpipe.gw:6000
 			}
 			if j = getReader(mx.Dcache); j < 0 {
 
-//line mmixpipe.gw:5523
+//line mmixpipe.gw:6087
 				if p != nil {
 					p = mx.useAndFix(mx.DTcache, p)
 					data.z.o = p.data[0]
 
-//line mmixpipe.gw:5500
+//line mmixpipe.gw:6064
 					if data.stackAlert {
 						if Tetra(data.z.o)&(pwBit>>protOffset) != 0 {
 							data.stackAlert = false
@@ -5232,7 +5233,7 @@ func (mx *machine) step(self *coroutine) bool {
 					}
 					data.z.o = mx.physAddr(data.y.o, data.z.o)
 
-//line mmixpipe.gw:5527
+//line mmixpipe.gw:6091
 					if data.i >= st && data.i <= syncid {
 						data.state = stReady
 					} else if m := mx.writeSearch(data, data.z.o); m != nil && m != &mx.dunno {
@@ -5247,16 +5248,16 @@ func (mx *machine) step(self *coroutine) bool {
 				pc = lPassit
 				continue
 
-//line mmixpipe.gw:5445
+//line mmixpipe.gw:6003
 			}
 			mx.startup(&mx.Dcache.reader[j], mx.Dcache.accessTime)
 			if p != nil {
 
-//line mmixpipe.gw:5464
+//line mmixpipe.gw:6027
 				p = mx.useAndFix(mx.DTcache, p)
 				data.z.o = p.data[0]
 
-//line mmixpipe.gw:5500
+//line mmixpipe.gw:6064
 				if data.stackAlert {
 					if Tetra(data.z.o)&(pwBit>>protOffset) != 0 {
 						data.stackAlert = false
@@ -5279,7 +5280,7 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 				data.z.o = mx.physAddr(data.y.o, data.z.o)
 
-//line mmixpipe.gw:5467
+//line mmixpipe.gw:6030
 				if m := mx.writeSearch(data, data.z.o); m == &mx.dunno {
 					data.state = dtHit
 				} else if m != nil {
@@ -5289,7 +5290,7 @@ func (mx *machine) step(self *coroutine) bool {
 					data.state = dtHit // spurious D-cache lookup
 				} else {
 
-//line mmixpipe.gw:5482
+//line mmixpipe.gw:6045
 					q = mx.cacheSearch(mx.Dcache, data.z.o)
 					if q != nil {
 						if data.i == ldunc {
@@ -5303,18 +5304,18 @@ func (mx *machine) step(self *coroutine) bool {
 						data.state = hitAndMiss
 					}
 
-//line mmixpipe.gw:5476
+//line mmixpipe.gw:6039
 				}
 				mx.passAfter(self, max(mx.DTcache.accessTime, mx.Dcache.accessTime))
 				pc = lPassit
 				continue
 
-//line mmixpipe.gw:5449
+//line mmixpipe.gw:6007
 			} else {
 				data.state = dtMiss
 			}
 
-//line mmixpipe.gw:5409
+//line mmixpipe.gw:5963
 			mx.passAfter(self, mx.DTcache.accessTime)
 			pc = lPassit
 			continue
@@ -5326,10 +5327,10 @@ func (mx *machine) step(self *coroutine) bool {
 			pc = lPassit
 			continue
 
-//line mmixpipe.gw:6622
+//line mmixpipe.gw:7245
 		case lEmulateVirt:
 
-//line mmixpipe.gw:6605
+//line mmixpipe.gw:7226
 			i = mx.issuedBetween(data, mx.cool)
 			if i < mx.deissues {
 				pc = lDie
@@ -5339,7 +5340,7 @@ func (mx *machine) step(self *coroutine) bool {
 			mx.oldTail, mx.tail = mx.head, mx.head // clear the fetch buffer
 			mx.resuming = 0
 
-//line mmixpipe.gw:6080
+//line mmixpipe.gw:6677
 			if mx.fetchCo.lockloc != nil {
 				*mx.fetchCo.lockloc = nil
 				mx.fetchCo.lockloc = nil
@@ -5347,12 +5348,12 @@ func (mx *machine) step(self *coroutine) bool {
 			mx.unschedule(&mx.fetchCo)
 			mx.startup(&mx.fetchCo, 1)
 
-//line mmixpipe.gw:6614
+//line mmixpipe.gw:7235
 			mx.coolHist = data.hist
 			mx.instPtr.p = &mx.unknownSpec
 			data.interrupt |= fBit
 
-//line mmixpipe.gw:6624
+//line mmixpipe.gw:7247
 			fallthrough
 		case lState4:
 			data.state = 4
@@ -5384,7 +5385,7 @@ func (mx *machine) step(self *coroutine) bool {
 			pc = lDie
 			continue
 
-//line mmixpipe.gw:7093
+//line mmixpipe.gw:7740
 		case lResumeTrans:
 			c = data.ptrA.(*cache)
 			if c.lock != nil {
@@ -5404,7 +5405,7 @@ func (mx *machine) step(self *coroutine) bool {
 			pc = lFinEx
 			continue
 
-//line mmixpipe.gw:7912
+//line mmixpipe.gw:8605
 		case stage1St + 10:
 			if self.lockloc != nil {
 				*self.lockloc = nil
@@ -5447,7 +5448,7 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = 12
 			return mx.wait(self, mx.Dcache.accessTime)
 
-//line mmixpipe.gw:7955
+//line mmixpipe.gw:8648
 		case stage1St + 12:
 			if self.lockloc != nil {
 				*self.lockloc = nil
@@ -5465,7 +5466,7 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = 3
 			return mx.wait(self, mx.Scache.accessTime)
 
-//line mmixpipe.gw:8002
+//line mmixpipe.gw:8696
 		case stage1St + 13:
 			if mx.cleanCo.next == nil {
 				data.interim = false
@@ -5478,9 +5479,9 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			return mx.wait(self, 1)
 
-//line mmixpipe.gw:2503
+//line mmixpipe.gw:2806
 
-//line mmixpipe.gw:2752
+//line mmixpipe.gw:3073
 		case lSwitch2:
 			if data.b.p != nil && data.b.p.known {
 				data.b.o, data.b.p = data.b.p.o, nil
@@ -5491,7 +5492,7 @@ func (mx *machine) step(self *coroutine) bool {
 			mx.panic(confusion("switch2"))
 		case stage2St + 1:
 
-//line mmixpipe.gw:7721
+//line mmixpipe.gw:8406
 			j = 1
 			if data.i == frem {
 				data.x.o, mx.exceptions = mmixarith.FRemStep(data.y.o, data.z.o, mx.fremMax)
@@ -5512,7 +5513,7 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, j)
 			}
 
-//line mmixpipe.gw:2762
+//line mmixpipe.gw:3083
 			fallthrough
 		case stage2St + 2:
 			pc = lPassData
@@ -5521,7 +5522,7 @@ func (mx *machine) step(self *coroutine) bool {
 			pc = lFinEx
 			continue
 
-//line mmixpipe.gw:5665
+//line mmixpipe.gw:6236
 		case lSquareOne:
 			data.state = dtRetry
 			if mx.DTcache.lock != nil {
@@ -5536,7 +5537,7 @@ func (mx *machine) step(self *coroutine) bool {
 				p = mx.useAndFix(mx.DTcache, p)
 				data.z.o = p.data[0]
 
-//line mmixpipe.gw:5500
+//line mmixpipe.gw:6064
 				if data.stackAlert {
 					if Tetra(data.z.o)&(pwBit>>protOffset) != 0 {
 						data.stackAlert = false
@@ -5559,7 +5560,7 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 				data.z.o = mx.physAddr(data.y.o, data.z.o)
 
-//line mmixpipe.gw:5679
+//line mmixpipe.gw:6250
 				if data.i >= st && data.i <= syncid {
 					data.state = stReady
 				} else {
@@ -5571,7 +5572,7 @@ func (mx *machine) step(self *coroutine) bool {
 			return mx.wait(self, mx.DTcache.accessTime)
 		case stage2St + dtMiss:
 
-//line mmixpipe.gw:5700
+//line mmixpipe.gw:6271
 			if mx.DTcache.filler.next != nil {
 				if data.i == preld || data.i == prest {
 					pc = lFinEx
@@ -5604,11 +5605,11 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			return mx.sleep(self)
 
-//line mmixpipe.gw:5690
+//line mmixpipe.gw:6261
 		case stage2St + gotDT:
 			releaseLock(self, &mx.DTcache.fillLock)
 
-//line mmixpipe.gw:5500
+//line mmixpipe.gw:6064
 			if data.stackAlert {
 				if Tetra(data.z.o)&(pwBit>>protOffset) != 0 {
 					data.stackAlert = false
@@ -5631,14 +5632,14 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			data.z.o = mx.physAddr(data.y.o, data.z.o)
 
-//line mmixpipe.gw:5693
+//line mmixpipe.gw:6264
 			if data.i >= st && data.i <= syncid {
 				pc = lFinishStore
 				continue
 			}
 			fallthrough // otherwise we fall through to |ld_retry| below
 
-//line mmixpipe.gw:5740
+//line mmixpipe.gw:6314
 		case lLdRetry:
 			data.state = dtHit
 			if data.i == preld || data.i == prest {
@@ -5646,7 +5647,7 @@ func (mx *machine) step(self *coroutine) bool {
 				continue
 			}
 
-//line mmixpipe.gw:5847
+//line mmixpipe.gw:6424
 			if m := mx.writeSearch(data, data.z.o); m == &mx.dunno {
 				return mx.wait(self, 1)
 			} else if m != nil {
@@ -5655,7 +5656,7 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, 1)
 			}
 
-//line mmixpipe.gw:5747
+//line mmixpipe.gw:6321
 			if data.z.o>>32&0xffff0000 != 0 || mx.Dcache == nil {
 				pc = lAvoidD
 				continue
@@ -5668,7 +5669,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			mx.startup(&mx.Dcache.reader[j], mx.Dcache.accessTime)
 
-//line mmixpipe.gw:5482
+//line mmixpipe.gw:6045
 			q = mx.cacheSearch(mx.Dcache, data.z.o)
 			if q != nil {
 				if data.i == ldunc {
@@ -5682,7 +5683,7 @@ func (mx *machine) step(self *coroutine) bool {
 				data.state = hitAndMiss
 			}
 
-//line mmixpipe.gw:5759
+//line mmixpipe.gw:6333
 			return mx.wait(self, mx.Dcache.accessTime)
 		case stage2St + hitAndMiss:
 			if data.i == ldunc {
@@ -5690,7 +5691,7 @@ func (mx *machine) step(self *coroutine) bool {
 				continue
 			}
 
-//line mmixpipe.gw:5807
+//line mmixpipe.gw:6384
 			if data.i == prest {
 				bb, yl := mx.Dcache.bb, Tetra(data.y.o)
 				if (int(data.xx) >= bb || yl&Tetra(bb-1) == 0) &&
@@ -5700,7 +5701,7 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 			}
 
-//line mmixpipe.gw:5771
+//line mmixpipe.gw:6345
 			if mx.Dcache.filler.next != nil ||
 				(mx.Scache != nil && mx.Scache.lock != nil) || (mx.Scache == nil && mx.memLock != nil) {
 				pc = lLdRetry
@@ -5731,10 +5732,10 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			return mx.sleep(self)
 
-//line mmixpipe.gw:5766
+//line mmixpipe.gw:6340
 		case lAvoidD:
 
-//line mmixpipe.gw:5837
+//line mmixpipe.gw:6414
 			if mx.memLock != nil {
 				return mx.wait(self, 1)
 			}
@@ -5744,7 +5745,7 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = ldReady
 			return mx.wait(self, mx.memAddrTime+mx.memReadTime)
 
-//line mmixpipe.gw:5817
+//line mmixpipe.gw:6394
 		case lPrestSpan:
 			data.state = prestWin
 			if data != mx.oldHot || mx.dLocker.next != nil {
@@ -5764,7 +5765,7 @@ func (mx *machine) step(self *coroutine) bool {
 			pc = lFinEx
 			continue
 
-//line mmixpipe.gw:5863
+//line mmixpipe.gw:6443
 		case stage2St + ldReady:
 			if self.lockloc != nil {
 				*self.lockloc = nil
@@ -5785,7 +5786,7 @@ func (mx *machine) step(self *coroutine) bool {
 				j, i = int(Tetra(data.z.o)&0x4)<<3, 32
 				data.x.o = mmixarith.ShiftRight(data.x.o<<j, i, data.op&0x2 != 0)
 
-//line mmixpipe.gw:5891
+//line mmixpipe.gw:6471
 			case LDHT >> 1:
 				if data.z.o&4 != 0 {
 					data.x.o <<= 32
@@ -5816,7 +5817,7 @@ func (mx *machine) step(self *coroutine) bool {
 				data.x.o &= 0xffff<<32 | 0xffffffff
 			case UNSAVE >> 1:
 
-//line mmixpipe.gw:7329
+//line mmixpipe.gw:7992
 				if data.xx == 0 {
 					data.a.o = data.x.o & (0xffffff<<32 | 0xffffffff) // unsaved rA
 					data.x.o >>= 56                                   // unsaved rG
@@ -5830,18 +5831,18 @@ func (mx *machine) step(self *coroutine) bool {
 					}
 				}
 
-//line mmixpipe.gw:5883
+//line mmixpipe.gw:6463
 			}
 			pc = lFinEx
 			continue
 
-//line mmixpipe.gw:5926
+//line mmixpipe.gw:6507
 		case lFinishStore:
 			data.state = stReady
 			switch data.i {
 			case st, pst:
 
-//line mmixpipe.gw:5961
+//line mmixpipe.gw:6545
 				data.x.addr = data.z.o
 				if data.b.p != nil {
 					return mx.wait(self, 1)
@@ -5862,32 +5863,32 @@ func (mx *machine) step(self *coroutine) bool {
 					data.interrupt |= Tetra(mx.exceptions)
 					if h := Tetra(data.b.o >> 32); h&0x7f800000 == 0 && h&0x7fffff != 0 {
 
-//line mmixpipe.gw:6003
+//line mmixpipe.gw:6587
 						if data.z.o&4 != 0 {
 							data.x.o = data.x.o&^0xffffffff | data.b.o>>32
 						} else {
 							data.x.o = data.x.o&0xffffffff | data.b.o&^0xffffffff
 						}
 
-//line mmixpipe.gw:5981
+//line mmixpipe.gw:6565
 						data.state = 3
 						return mx.wait(self, mx.denoutPenalty)
 					}
 					fallthrough
 				case STHT >> 1:
 
-//line mmixpipe.gw:6003
+//line mmixpipe.gw:6587
 					if data.z.o&4 != 0 {
 						data.x.o = data.x.o&^0xffffffff | data.b.o>>32
 					} else {
 						data.x.o = data.x.o&0xffffffff | data.b.o&^0xffffffff
 					}
 
-//line mmixpipe.gw:5987
+//line mmixpipe.gw:6571
 				case STB >> 1, STBU >> 1:
 					j, i = int(Tetra(data.z.o)&0x7)<<3, 56
 
-//line mmixpipe.gw:6010
+//line mmixpipe.gw:6597
 					if data.op&2 == 0 {
 						before := data.b.o
 						after := mmixarith.ShiftRight(data.b.o<<i, i, false)
@@ -5901,11 +5902,11 @@ func (mx *machine) step(self *coroutine) bool {
 						data.x.o ^= mask & (data.x.o ^ data.b.o)
 					}
 
-//line mmixpipe.gw:5990
+//line mmixpipe.gw:6574
 				case STW >> 1, STWU >> 1:
 					j, i = int(Tetra(data.z.o)&0x6)<<3, 48
 
-//line mmixpipe.gw:6010
+//line mmixpipe.gw:6597
 					if data.op&2 == 0 {
 						before := data.b.o
 						after := mmixarith.ShiftRight(data.b.o<<i, i, false)
@@ -5919,11 +5920,11 @@ func (mx *machine) step(self *coroutine) bool {
 						data.x.o ^= mask & (data.x.o ^ data.b.o)
 					}
 
-//line mmixpipe.gw:5993
+//line mmixpipe.gw:6577
 				case STT >> 1, STTU >> 1:
 					j, i = int(Tetra(data.z.o)&0x4)<<3, 32
 
-//line mmixpipe.gw:6010
+//line mmixpipe.gw:6597
 					if data.op&2 == 0 {
 						before := data.b.o
 						after := mmixarith.ShiftRight(data.b.o<<i, i, false)
@@ -5937,10 +5938,10 @@ func (mx *machine) step(self *coroutine) bool {
 						data.x.o ^= mask & (data.x.o ^ data.b.o)
 					}
 
-//line mmixpipe.gw:5996
+//line mmixpipe.gw:6580
 				case CSWAP >> 1:
 
-//line mmixpipe.gw:6028
+//line mmixpipe.gw:6616
 					if data != mx.oldHot {
 						return mx.wait(self, 1)
 					}
@@ -5957,10 +5958,10 @@ func (mx *machine) step(self *coroutine) bool {
 					}
 					data.i = cswap // cosmetic change, affects the trace output only
 
-//line mmixpipe.gw:5998
+//line mmixpipe.gw:6582
 				case SAVE >> 1:
 
-//line mmixpipe.gw:7427
+//line mmixpipe.gw:8092
 					if data.interim {
 						data.x.o = data.b.o
 					} else {
@@ -5971,10 +5972,10 @@ func (mx *machine) step(self *coroutine) bool {
 						data.a.o = data.y.o
 					}
 
-//line mmixpipe.gw:6000
+//line mmixpipe.gw:6584
 				}
 
-//line mmixpipe.gw:5931
+//line mmixpipe.gw:6512
 				pc = lFinEx
 				continue
 			case syncd:
@@ -5999,12 +6000,12 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			return true // the original breaks out of the |switch| and reaches |terminate|
 
-//line mmixpipe.gw:6379
+//line mmixpipe.gw:6981
 		case stage2St + itMiss, stage2St + iHitAndMiss, stage2St + itHit, stage2St + fetchReady:
 			pc = lSwitch0
 			continue
 
-//line mmixpipe.gw:6658
+//line mmixpipe.gw:7282
 		case stage2St + 4:
 			pc = lState4
 			continue
@@ -6012,7 +6013,7 @@ func (mx *machine) step(self *coroutine) bool {
 			pc = lState5
 			continue
 
-//line mmixpipe.gw:7790
+//line mmixpipe.gw:8479
 		case stage2St + ldStLaunch:
 			if mx.ITcache.lock != nil {
 				return mx.wait(self, 1)
@@ -6026,7 +6027,7 @@ func (mx *machine) step(self *coroutine) bool {
 				data.x.o |= 1
 				c = mx.ITcache
 
-//line mmixpipe.gw:7781
+//line mmixpipe.gw:8470
 				if Tetra(data.z.o) != 0 {
 					p = mx.useAndFix(c, p)
 					p.data[0] = p.data[0]&^0xffffffff | Octa(Tetra(p.data[0])&^7+Tetra(data.z.o))
@@ -6035,12 +6036,12 @@ func (mx *machine) step(self *coroutine) bool {
 					p.tag |= signBit // invalidate the tag
 				}
 
-//line mmixpipe.gw:7803
+//line mmixpipe.gw:8492
 			}
 			data.state = 3
 			return mx.wait(self, mx.ITcache.accessTime)
 
-//line mmixpipe.gw:8037
+//line mmixpipe.gw:8739
 		case lDoSyncid:
 			data.state = 30
 			if data != mx.oldHot {
@@ -6052,7 +6053,7 @@ func (mx *machine) step(self *coroutine) bool {
 				continue
 			}
 
-//line mmixpipe.gw:8143
+//line mmixpipe.gw:8846
 			if mx.Icache.lock != nil {
 				return mx.wait(self, 1)
 			}
@@ -6067,7 +6068,7 @@ func (mx *machine) step(self *coroutine) bool {
 				cleanBlock(mx.Icache, p)
 			}
 
-//line mmixpipe.gw:8048
+//line mmixpipe.gw:8750
 			data.state = syncidNext(data)
 			return mx.wait(self, mx.Icache.accessTime)
 		case stage2St + 31:
@@ -6076,7 +6077,7 @@ func (mx *machine) step(self *coroutine) bool {
 				self.lockloc = nil
 			}
 
-//line mmixpipe.gw:7991
+//line mmixpipe.gw:8684
 			if mx.writeHead != mx.writeTail {
 				if mx.speedLock == nil {
 					setLock(self, &mx.speedLock)
@@ -6084,7 +6085,7 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, 1)
 			}
 
-//line mmixpipe.gw:8056
+//line mmixpipe.gw:8758
 			if (Tetra(data.b.o)-1)&^Tetra(data.y.o) < Tetra(data.xx) {
 				data.interim = true
 			}
@@ -6093,7 +6094,7 @@ func (mx *machine) step(self *coroutine) bool {
 				continue
 			}
 
-//line mmixpipe.gw:8158
+//line mmixpipe.gw:8861
 			if mx.Dcache.lock != nil {
 				return mx.wait(self, 1)
 			}
@@ -6108,7 +6109,7 @@ func (mx *machine) step(self *coroutine) bool {
 				cleanBlock(mx.Dcache, p)
 			}
 
-//line mmixpipe.gw:8064
+//line mmixpipe.gw:8766
 			data.state = 32
 			return mx.wait(self, mx.Dcache.accessTime)
 		case stage2St + 32:
@@ -6121,7 +6122,7 @@ func (mx *machine) step(self *coroutine) bool {
 				continue
 			}
 
-//line mmixpipe.gw:8173
+//line mmixpipe.gw:8876
 			if mx.Scache.lock != nil {
 				return mx.wait(self, 1)
 			}
@@ -6132,11 +6133,11 @@ func (mx *machine) step(self *coroutine) bool {
 				cleanBlock(mx.Scache, p)
 			}
 
-//line mmixpipe.gw:8076
+//line mmixpipe.gw:8778
 			data.state = 35
 			return mx.wait(self, mx.Scache.accessTime)
 
-//line mmixpipe.gw:8092
+//line mmixpipe.gw:8795
 		case lDoSyncd:
 			data.state = 33
 			if data != mx.oldHot {
@@ -6147,7 +6148,7 @@ func (mx *machine) step(self *coroutine) bool {
 				self.lockloc = nil
 			}
 
-//line mmixpipe.gw:7991
+//line mmixpipe.gw:8684
 			if mx.writeHead != mx.writeTail {
 				if mx.speedLock == nil {
 					setLock(self, &mx.speedLock)
@@ -6155,7 +6156,7 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, 1)
 			}
 
-//line mmixpipe.gw:8102
+//line mmixpipe.gw:8805
 			if (Tetra(data.b.o)-1)&^Tetra(data.y.o) < Tetra(data.xx) {
 				data.interim = true
 			}
@@ -6168,7 +6169,7 @@ func (mx *machine) step(self *coroutine) bool {
 				continue
 			}
 
-//line mmixpipe.gw:8184
+//line mmixpipe.gw:8887
 			if mx.cleanCo.next != nil || mx.cleanLock != nil {
 				return mx.wait(self, 1)
 			}
@@ -6179,7 +6180,7 @@ func (mx *machine) step(self *coroutine) bool {
 			mx.cleanCtl.z.o = data.z.o
 			mx.schedule(&mx.cleanCo, 1, 4)
 
-//line mmixpipe.gw:8114
+//line mmixpipe.gw:8817
 			data.state = 34
 			fallthrough
 		case stage2St + 34:
@@ -6194,7 +6195,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			return mx.wait(self, 1)
 
-//line mmixpipe.gw:8129
+//line mmixpipe.gw:8832
 		case lNextSync:
 			data.state = 35
 			if self.lockloc != nil {
@@ -6203,7 +6204,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			if data.interim {
 
-//line mmixpipe.gw:8197
+//line mmixpipe.gw:8900
 				{
 					bl := Tetra(data.b.o)
 					data.interim = false
@@ -6223,13 +6224,13 @@ func (mx *machine) step(self *coroutine) bool {
 					continue
 				}
 
-//line mmixpipe.gw:8137
+//line mmixpipe.gw:8840
 			}
 			data.goLoc.known = true
 			pc = lFinEx
 			continue
 
-//line mmixpipe.gw:8223
+//line mmixpipe.gw:8926
 		case lSyncCheck:
 			if yl := Tetra(data.y.o); yl^(yl+Tetra(data.xx)) >= 8192 {
 				data.xx -= byte((8191 &^ yl) + 1)
@@ -6241,9 +6242,9 @@ func (mx *machine) step(self *coroutine) bool {
 			pc = lFinEx
 			continue
 
-//line mmixpipe.gw:2504
+//line mmixpipe.gw:2807
 
-//line mmixpipe.gw:4044
+//line mmixpipe.gw:4511
 		case flushMemSt + 0:
 			if mx.memLock != nil {
 				return mx.wait(self, 1)
@@ -6254,7 +6255,7 @@ func (mx *machine) step(self *coroutine) bool {
 			setLock(self, &mx.memLock)
 			data.state = 2
 
-//line mmixpipe.gw:4058
+//line mmixpipe.gw:4525
 			{
 				del := c.gg >> 3 // octabytes per granule
 				addr := c.outbuf.tag
@@ -6289,11 +6290,11 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, mx.memAddrTime+count*mx.memWriteTime)
 			}
 
-//line mmixpipe.gw:4054
+//line mmixpipe.gw:4521
 		case flushMemSt + 2:
 			return true // this frees |memLock| and |c.outbuf|
 
-//line mmixpipe.gw:4114
+//line mmixpipe.gw:4586
 		case flushSSt + 0:
 			if mx.Scache.lock != nil {
 				return mx.wait(self, 1)
@@ -6318,7 +6319,7 @@ func (mx *machine) step(self *coroutine) bool {
 			return mx.wait(self, mx.Scache.accessTime)
 		case flushSSt + 2:
 
-//line mmixpipe.gw:4184
+//line mmixpipe.gw:4657
 			{
 				count := blockDiff >> 3
 				if mx.memLock != nil {
@@ -6340,10 +6341,10 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, delay)
 			}
 
-//line mmixpipe.gw:4140
+//line mmixpipe.gw:4612
 		case flushSSt + 3:
 
-//line mmixpipe.gw:4171
+//line mmixpipe.gw:4643
 			if mx.Scache.filler.next != nil {
 				return mx.wait(self, 1) // perhaps an unnecessary precaution?
 			}
@@ -6354,13 +6355,13 @@ func (mx *machine) step(self *coroutine) bool {
 			data.ptrB = p
 			p.tag = c.outbuf.tag&^0xffffffff | Octa(Tetra(c.outbuf.tag)&Tetra(-mx.Scache.bb))
 
-//line mmixpipe.gw:4142
+//line mmixpipe.gw:4614
 			if blockDiff != 0 {
 
-//line mmixpipe.gw:4206
+//line mmixpipe.gw:4679
 				p.data, mx.Scache.inbuf.data = mx.Scache.inbuf.data, p.data
 
-//line mmixpipe.gw:4144
+//line mmixpipe.gw:4616
 			} else {
 				for j = 0; j < mx.Scache.bb>>3; j++ {
 					p.data[j] = c.outbuf.data[j]
@@ -6386,7 +6387,7 @@ func (mx *machine) step(self *coroutine) bool {
 			return true
 		case flushSSt + 6:
 
-//line mmixpipe.gw:4211
+//line mmixpipe.gw:4684
 			if mx.Scache.flusher.next != nil {
 				return mx.wait(self, 1)
 			}
@@ -6399,7 +6400,7 @@ func (mx *machine) step(self *coroutine) bool {
 			mx.startup(&mx.Scache.flusher, mx.Scache.copyOutTime)
 			return true
 
-//line mmixpipe.gw:4243
+//line mmixpipe.gw:4723
 		case fillMemSt + 0:
 			data.x.o = mx.memRead(data.z.o)
 			if cc != nil {
@@ -6408,7 +6409,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			data.state = 1
 
-//line mmixpipe.gw:4275
+//line mmixpipe.gw:4755
 			{
 				c.inbuf.tag = data.z.o&^0xffffffff | Octa(Tetra(data.z.o)&Tetra(-c.bb))
 				count, off := c.bb>>3, int(Tetra(c.inbuf.tag)&0xffff)>>3
@@ -6421,7 +6422,7 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, count/mx.busWords*mx.memReadTime)
 			}
 
-//line mmixpipe.gw:4251
+//line mmixpipe.gw:4731
 		case fillMemSt + 1:
 			releaseLock(self, &mx.memLock)
 			data.state = 2
@@ -6442,7 +6443,7 @@ func (mx *machine) step(self *coroutine) bool {
 		case fillMemSt + 3:
 			return true
 
-//line mmixpipe.gw:4303
+//line mmixpipe.gw:4786
 		case fillSSt + 0:
 			p = mx.cacheSearch(mx.Scache, data.z.o)
 			if p != nil {
@@ -6453,7 +6454,7 @@ func (mx *machine) step(self *coroutine) bool {
 			fallthrough
 		case fillSSt + 1:
 
-//line mmixpipe.gw:4358
+//line mmixpipe.gw:4842
 			if mx.Scache.filler.next != nil || mx.memLock != nil {
 				return mx.wait(self, 1)
 			}
@@ -6468,7 +6469,7 @@ func (mx *machine) step(self *coroutine) bool {
 			mx.Scache.fillerCtl.z.o = data.z.o
 			mx.startup(&mx.Scache.filler, mx.memAddrTime)
 
-//line mmixpipe.gw:4313
+//line mmixpipe.gw:4796
 			data.state = 2
 			return mx.sleep(self)
 		case fillSSt + 2:
@@ -6479,7 +6480,7 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = 3
 			return mx.sleep(self) // when we awake, the S-cache will have our data
 
-//line mmixpipe.gw:4324
+//line mmixpipe.gw:4807
 		case lSNonMiss:
 			if cc != nil {
 				cc.ctl.x.o = p.data[(Tetra(data.z.o)&Tetra(mx.Scache.bb-1))>>3]
@@ -6488,7 +6489,7 @@ func (mx *machine) step(self *coroutine) bool {
 			fallthrough
 		case fillSSt + 3:
 
-//line mmixpipe.gw:4376
+//line mmixpipe.gw:4860
 			{
 				c.inbuf.tag = data.z.o&^0xffffffff | Octa(Tetra(data.z.o)&Tetra(-c.bb))
 				off := int(Tetra(c.inbuf.tag)&Tetra(mx.Scache.bb-1)) >> 3
@@ -6499,7 +6500,7 @@ func (mx *machine) step(self *coroutine) bool {
 				setLock(self, &mx.Scache.lock)
 			}
 
-//line mmixpipe.gw:4332
+//line mmixpipe.gw:4815
 			data.state = 4
 			return mx.wait(self, mx.Scache.accessTime)
 		case fillSSt + 4:
@@ -6520,7 +6521,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			return true
 
-//line mmixpipe.gw:4476
+//line mmixpipe.gw:4973
 		case cleanupSt + 0:
 			if mx.Dcache.lock != nil {
 				return mx.wait(self, 1)
@@ -6550,7 +6551,7 @@ func (mx *machine) step(self *coroutine) bool {
 			data.y.o = Octa(Tetra(i))<<32 | Octa(Tetra(j))
 			fallthrough
 
-//line mmixpipe.gw:4506
+//line mmixpipe.gw:5003
 		case lDclean:
 			data.state = 1
 			data.ptrB = p
@@ -6578,7 +6579,7 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = 3
 			fallthrough
 
-//line mmixpipe.gw:4534
+//line mmixpipe.gw:5031
 		case cleanupSt + 3:
 			if mx.Dcache.lock != nil {
 				return mx.wait(self, 1)
@@ -6621,7 +6622,7 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = 9
 			return mx.wait(self, mx.Dcache.accessTime)
 
-//line mmixpipe.gw:4577
+//line mmixpipe.gw:5074
 		case cleanupSt + 5:
 			if self.lockloc != nil {
 				*self.lockloc = nil
@@ -6654,7 +6655,7 @@ func (mx *machine) step(self *coroutine) bool {
 			data.y.o = Octa(Tetra(i))<<32 | Octa(Tetra(j))
 			fallthrough
 
-//line mmixpipe.gw:4610
+//line mmixpipe.gw:5107
 		case lSclean:
 			data.state = 6
 			data.ptrB = p
@@ -6681,7 +6682,7 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = 8
 			fallthrough
 
-//line mmixpipe.gw:4637
+//line mmixpipe.gw:5134
 		case cleanupSt + 8:
 			if mx.Scache.lock != nil {
 				return mx.wait(self, 1)
@@ -6723,14 +6724,14 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = 10
 			return mx.wait(self, mx.Scache.accessTime)
 
-//line mmixpipe.gw:4472
+//line mmixpipe.gw:4969
 		case cleanupSt + 10:
 			return true
 
-//line mmixpipe.gw:4765
+//line mmixpipe.gw:5273
 		case fillVirtSt + 0:
 
-//line mmixpipe.gw:4857
+//line mmixpipe.gw:5371
 			aaaaa := data.y.o
 			i = int(aaaaa >> 61) // the segment number
 			aaaaa &= 1<<61 - 1   // the address within segment~$i$
@@ -6742,15 +6743,15 @@ func (mx *machine) step(self *coroutine) bool {
 			if mx.pageB[i+1] < mx.pageB[i]+j { // address too large
 				// nothing needs to be done, since |data.b.o| is zero
 				//
-//line mmixpipe.gw:4866
-//line mmixpipe.gw:4867
+//line mmixpipe.gw:5380
+//line mmixpipe.gw:5381
 			} else {
 				if j == 0 {
 					j = 1
 					co[0].ctl.z.o = 0
 				}
 
-//line mmixpipe.gw:4882
+//line mmixpipe.gw:5397
 				j--
 				aaaaa = Octa(Tetra(mx.pageR + mx.pageB[i] + j))
 				co[2*j].ctl.y = spec{o: aaaaa<<13 + signBit}
@@ -6765,10 +6766,10 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 				data.b.p = &co[0].ctl.x
 
-//line mmixpipe.gw:4873
+//line mmixpipe.gw:5387
 			}
 
-//line mmixpipe.gw:4767
+//line mmixpipe.gw:5275
 			data.state = 1
 			fallthrough
 		case fillVirtSt + 1:
@@ -6780,7 +6781,7 @@ func (mx *machine) step(self *coroutine) bool {
 				}
 			}
 
-//line mmixpipe.gw:4903
+//line mmixpipe.gw:5420
 			c.inbuf.tag = mx.transKey(data.y.o)
 			c.inbuf.data[0] = data.b.o
 			if cc != nil {
@@ -6788,7 +6789,7 @@ func (mx *machine) step(self *coroutine) bool {
 				mx.awaken(cc, 1)
 			}
 
-//line mmixpipe.gw:4778
+//line mmixpipe.gw:5286
 			data.state = 2
 			fallthrough
 		case fillVirtSt + 2:
@@ -6803,10 +6804,10 @@ func (mx *machine) step(self *coroutine) bool {
 			data.b.o = 0
 			return true
 
-//line mmixpipe.gw:5148
+//line mmixpipe.gw:5686
 		case writeSt + 4:
 
-//line mmixpipe.gw:5299
+//line mmixpipe.gw:5842
 			if mx.Dcache.mode&writeBack == 0 { // write-through
 				if mx.Dcache.flusher.next != nil {
 					return mx.wait(self, 1)
@@ -6814,7 +6815,7 @@ func (mx *machine) step(self *coroutine) bool {
 				mx.flushCache(mx.Dcache, p, true)
 			}
 
-//line mmixpipe.gw:5150
+//line mmixpipe.gw:5688
 			data.state = 5
 			fallthrough
 		case writeSt + 5:
@@ -6823,7 +6824,7 @@ func (mx *machine) step(self *coroutine) bool {
 		case lWriteRestart:
 			data.state = 0
 
-//line mmixpipe.gw:5173
+//line mmixpipe.gw:5712
 			if self.lockloc != nil {
 				*self.lockloc = nil
 				self.lockloc = nil
@@ -6833,12 +6834,12 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			if mx.writeHead.i == sync {
 
-//line mmixpipe.gw:5307
+//line mmixpipe.gw:5850
 				setLock(self, &mx.wbufLock)
 				data.state = 5
 				return mx.wait(self, 1)
 
-//line mmixpipe.gw:5182
+//line mmixpipe.gw:5721
 			}
 			if mx.writeHead.addr>>32&0xffff0000 != 0 {
 				pc = lMemDirect
@@ -6859,7 +6860,7 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			mx.startup(&mx.Dcache.reader[j], mx.Dcache.accessTime)
 
-//line mmixpipe.gw:5286
+//line mmixpipe.gw:5829
 			p = mx.cacheSearch(mx.Dcache, mx.writeHead.addr)
 			if p != nil {
 				p = mx.useAndFix(mx.Dcache, p)
@@ -6872,7 +6873,7 @@ func (mx *machine) step(self *coroutine) bool {
 				return mx.wait(self, mx.Dcache.accessTime)
 			}
 
-//line mmixpipe.gw:5202
+//line mmixpipe.gw:5741
 			if mx.Dcache.mode&writeAlloc != 0 && mx.writeHead.i != stunc {
 				data.state = 1
 			} else {
@@ -6880,10 +6881,10 @@ func (mx *machine) step(self *coroutine) bool {
 			}
 			return mx.wait(self, mx.Dcache.accessTime)
 
-//line mmixpipe.gw:5158
+//line mmixpipe.gw:5696
 		case writeSt + 1:
 
-//line mmixpipe.gw:5257
+//line mmixpipe.gw:5798
 			if mx.Dcache.filler.next != nil ||
 				(mx.Scache != nil && mx.Scache.lock != nil) || (mx.Scache == nil && mx.memLock != nil) {
 				pc = lWriteRestart
@@ -6908,7 +6909,7 @@ func (mx *machine) step(self *coroutine) bool {
 				mx.startup(&mx.Dcache.filler, mx.memAddrTime)
 			}
 
-//line mmixpipe.gw:5160
+//line mmixpipe.gw:5698
 			data.state = 2
 			return mx.sleep(self)
 		case writeSt + 2:
@@ -6916,7 +6917,7 @@ func (mx *machine) step(self *coroutine) bool {
 			return mx.sleep(self) // wake up when the D-cache has the block
 		case writeSt + 3:
 
-//line mmixpipe.gw:5213
+//line mmixpipe.gw:5753
 			if mx.Dcache.filler.next != nil ||
 				(mx.Scache != nil && mx.Scache.lock != nil) || (mx.Scache == nil && mx.memLock != nil) {
 				pc = lWriteRestart
@@ -6941,10 +6942,10 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = 5
 			return mx.wait(self, mx.Dcache.copyOutTime)
 
-//line mmixpipe.gw:5167
+//line mmixpipe.gw:5705
 		case lMemDirect:
 
-//line mmixpipe.gw:5238
+//line mmixpipe.gw:5778
 			if mx.memLock != nil {
 				return mx.wait(self, 1)
 			}
@@ -6959,10 +6960,10 @@ func (mx *machine) step(self *coroutine) bool {
 			data.state = 5
 			return mx.wait(self, mx.memAddrTime+mx.memWriteTime)
 
-//line mmixpipe.gw:2505
+//line mmixpipe.gw:2808
 		default:
 
-//line mmixpipe.gw:2548
+//line mmixpipe.gw:2856
 			switch {
 			case pc >= fetchSt && pc < stage1St:
 				pc = lSwitch1
@@ -6974,13 +6975,13 @@ func (mx *machine) step(self *coroutine) bool {
 				return true
 			}
 
-//line mmixpipe.gw:2507
+//line mmixpipe.gw:2810
 		}
 		mx.panic(confusion(fmt.Sprintf("label %d", pc)))
 	}
 }
 
-//line mmixpipe.gw:2866
+//line mmixpipe.gw:3196
 func shiftAmt(z Octa) int {
 	if z >= 64 {
 		return 64
@@ -6988,14 +6989,14 @@ func shiftAmt(z Octa) int {
 	return int(z)
 }
 
-//line mmixpipe.gw:3172
+//line mmixpipe.gw:3539
 func (mx *machine) bpIndex(loc Octa) int {
 	l := Tetra(loc)
 	m := (l&Tetra(mx.bpCmask))<<mx.bpB + l&Tetra(mx.bpAmask)
 	return int((mx.coolHist&Tetra(mx.bpBcmask))<<mx.bpA ^ m>>2)
 }
 
-//line mmixpipe.gw:3262
+//line mmixpipe.gw:3637
 func registerTruth(o Octa, op int) int {
 	var b int
 	switch (op >> 1) & 0x3 {
@@ -7014,7 +7015,7 @@ func registerTruth(o Octa, op int) int {
 	return b
 }
 
-//line mmixpipe.gw:3284
+//line mmixpipe.gw:3660
 func (mx *machine) issuedBetween(c, cc *control) int {
 	if c.idx > cc.idx {
 		return c.idx - 1 - cc.idx
@@ -7022,7 +7023,7 @@ func (mx *machine) issuedBetween(c, cc *control) int {
 	return c.idx + (mx.reorderTop.idx - cc.idx)
 }
 
-//line mmixpipe.gw:3335
+//line mmixpipe.gw:3715
 func (mx *machine) printStats() {
 	if mx.bpTable != nil {
 		mx.printf("Predictions: %d in agreement, %d in opposition; %d good, %d bad\n",
@@ -7036,7 +7037,7 @@ func (mx *machine) printStats() {
 	}
 }
 
-//line mmixpipe.gw:3503
+//line mmixpipe.gw:3921
 func isDirty(c *cache, p *cacheblock) bool {
 	for j, d := 0, 0; j < c.bb; j, d = j+c.gg, d+1 {
 		if p.dirty[d] {
@@ -7046,7 +7047,7 @@ func isDirty(c *cache, p *cacheblock) bool {
 	return false
 }
 
-//line mmixpipe.gw:3515
+//line mmixpipe.gw:3933
 func (mx *machine) printCacheBlock(p *cacheblock, c *cache) {
 	b, g := c.bb>>3, c.gg>>3
 	mx.printf("%016x: ", p.tag)
@@ -7064,7 +7065,7 @@ func (mx *machine) printCacheBlock(p *cacheblock, c *cache) {
 	mx.printf(" (%d)\n", p.rank)
 }
 
-//line mmixpipe.gw:3533
+//line mmixpipe.gw:3951
 func (mx *machine) printCacheLocks(c *cache) {
 	if c != nil {
 		if c.lock != nil {
@@ -7076,7 +7077,7 @@ func (mx *machine) printCacheLocks(c *cache) {
 	}
 }
 
-//line mmixpipe.gw:3549
+//line mmixpipe.gw:3968
 func (mx *machine) printCache(c *cache, dirtyOnly bool) {
 	if c != nil {
 		what := "Contents"
@@ -7100,7 +7101,7 @@ func (mx *machine) printCache(c *cache, dirtyOnly bool) {
 		}
 		mx.printf("\n")
 
-//line mmixpipe.gw:3578
+//line mmixpipe.gw:3998
 		for i := 0; i < c.cc; i++ {
 			for j := 0; j < c.aa; j++ {
 				if (c.set[i][j].tag&signBit == 0 || mx.verbose&showWholecacheBit != 0) &&
@@ -7118,11 +7119,11 @@ func (mx *machine) printCache(c *cache, dirtyOnly bool) {
 			}
 		}
 
-//line mmixpipe.gw:3572
+//line mmixpipe.gw:3991
 	}
 }
 
-//line mmixpipe.gw:3598
+//line mmixpipe.gw:4018
 func cleanBlock(c *cache, p *cacheblock) {
 	p.tag = sign32 << 32
 	for j := 0; j < c.bb>>3; j++ {
@@ -7133,7 +7134,7 @@ func cleanBlock(c *cache, p *cacheblock) {
 	}
 }
 
-//line mmixpipe.gw:3613
+//line mmixpipe.gw:4035
 func zapCache(c *cache) {
 	for i := 0; i < c.cc; i++ {
 		for j := 0; j < c.aa; j++ {
@@ -7145,7 +7146,7 @@ func zapCache(c *cache) {
 	}
 }
 
-//line mmixpipe.gw:3628
+//line mmixpipe.gw:4051
 func getReader(c *cache) int {
 	for j := 0; j < c.ports; j++ {
 		if c.reader[j].next == nil {
@@ -7155,7 +7156,7 @@ func getReader(c *cache) int {
 	return -1
 }
 
-//line mmixpipe.gw:3642
+//line mmixpipe.gw:4067
 func (mx *machine) copyBlock(c *cache, p *cacheblock, cc *cache, pp *cacheblock) {
 	off := int(Tetra(p.tag) & Tetra(cc.bb-1))
 	if c.g != cc.g || p.tag>>32 != pp.tag>>32 || Tetra(p.tag)-Tetra(off) != Tetra(pp.tag) {
@@ -7171,7 +7172,7 @@ func (mx *machine) copyBlock(c *cache, p *cacheblock, cc *cache, pp *cacheblock)
 	}
 }
 
-//line mmixpipe.gw:3664
+//line mmixpipe.gw:4091
 func (mx *machine) chooseVictim(s cacheset, aa int, policy replacePolicy) *cacheblock {
 	switch policy {
 	case random:
@@ -7197,7 +7198,7 @@ func (mx *machine) chooseVictim(s cacheset, aa int, policy replacePolicy) *cache
 	return nil
 }
 
-//line mmixpipe.gw:3693
+//line mmixpipe.gw:4120
 func noteUsage(l *cacheblock, s cacheset, aa int, policy replacePolicy) {
 	if aa == 1 || policy <= serial {
 		return
@@ -7224,7 +7225,7 @@ func noteUsage(l *cacheblock, s cacheset, aa int, policy replacePolicy) {
 	}
 }
 
-//line mmixpipe.gw:3723
+//line mmixpipe.gw:4150
 func demoteUsage(l *cacheblock, s cacheset, aa int, policy replacePolicy) {
 	if aa == 1 || policy <= serial {
 		return
@@ -7251,7 +7252,7 @@ func demoteUsage(l *cacheblock, s cacheset, aa int, policy replacePolicy) {
 	}
 }
 
-//line mmixpipe.gw:3756
+//line mmixpipe.gw:4185
 func (c *cache) cacheAddr(alf Octa) cacheset {
 	return c.set[(Tetra(alf)&^Tetra(c.tagmask))>>c.b]
 }
@@ -7277,12 +7278,12 @@ func (mx *machine) cacheSearch(c *cache, alf Octa) *cacheblock {
 	return nil // double miss
 }
 
-//line mmixpipe.gw:3788
+//line mmixpipe.gw:4217
 func sameSet(a, b cacheset) bool {
 	return len(a) > 0 && len(b) > 0 && &a[0] == &b[0]
 }
 
-//line mmixpipe.gw:3797
+//line mmixpipe.gw:4228
 func (mx *machine) useAndFix(c *cache, p *cacheblock) *cacheblock {
 	if !sameSet(mx.hitSet, c.victim) {
 		noteUsage(p, mx.hitSet, c.aa, c.repl)
@@ -7299,14 +7300,14 @@ func (mx *machine) useAndFix(c *cache, p *cacheblock) *cacheblock {
 	return p
 }
 
-//line mmixpipe.gw:3817
+//line mmixpipe.gw:4249
 func swapBlocks(p, q *cacheblock) {
 	p.tag, q.tag = q.tag, p.tag
 	p.dirty, q.dirty = q.dirty, p.dirty
 	p.data, q.data = q.data, p.data
 }
 
-//line mmixpipe.gw:3827
+//line mmixpipe.gw:4259
 func (mx *machine) demoteAndFix(c *cache, p *cacheblock) *cacheblock {
 	if !sameSet(mx.hitSet, c.victim) {
 		demoteUsage(p, mx.hitSet, c.aa, c.repl)
@@ -7316,7 +7317,7 @@ func (mx *machine) demoteAndFix(c *cache, p *cacheblock) *cacheblock {
 	return p
 }
 
-//line mmixpipe.gw:3840
+//line mmixpipe.gw:4273
 func (mx *machine) loadCache(c *cache, p *cacheblock) {
 	for i := 0; i < c.bb>>c.g; i++ {
 		p.dirty[i] = false
@@ -7327,7 +7328,7 @@ func (mx *machine) loadCache(c *cache, p *cacheblock) {
 	mx.useAndFix(c, p) // |p| not moved
 }
 
-//line mmixpipe.gw:3855
+//line mmixpipe.gw:4291
 func (mx *machine) flushCache(c *cache, p *cacheblock, keep bool) {
 	c.outbuf.tag = p.tag
 	if keep { // should we preserve the data in |p|?
@@ -7343,7 +7344,7 @@ func (mx *machine) flushCache(c *cache, p *cacheblock, keep bool) {
 	mx.startup(&c.flusher, c.copyOutTime) // will not be aborted
 }
 
-//line mmixpipe.gw:3888
+//line mmixpipe.gw:4332
 func (mx *machine) allocSlot(c *cache, alf Octa) *cacheblock {
 	if mx.cacheSearch(c, alf) != nil {
 		return nil
@@ -7375,7 +7376,7 @@ func (mx *machine) allocSlot(c *cache, alf Octa) *cacheblock {
 	return p
 }
 
-//line mmixpipe.gw:3972
+//line mmixpipe.gw:4432
 func (mx *machine) memRead(addr Octa) Octa {
 	off := (Tetra(addr) & 0xffff) >> 3
 	key := Tetra(addr)&0xffff0000 + Tetra(addr>>32)
@@ -7397,7 +7398,7 @@ func (mx *machine) memRead(addr Octa) Octa {
 	return mx.memHash[h].chunk[off]
 }
 
-//line mmixpipe.gw:3997
+//line mmixpipe.gw:4457
 func (mx *machine) memWrite(addr, val Octa) {
 	off := (Tetra(addr) & 0xffff) >> 3
 	key := Tetra(addr)&0xffff0000 + Tetra(addr>>32)
@@ -7422,7 +7423,7 @@ func (mx *machine) memWrite(addr, val Octa) {
 	mx.memHash[h].chunk[off] = val
 }
 
-//line mmixpipe.gw:4832
+//line mmixpipe.gw:5342
 func (mx *machine) transKey(addr Octa) Octa {
 	return addr&^mx.pageMask + Octa(mx.pageN)
 }
@@ -7432,7 +7433,7 @@ func (mx *machine) physAddr(virt, trans Octa) Octa {
 	return t + virt&mx.pageMask
 }
 
-//line mmixpipe.gw:4946
+//line mmixpipe.gw:5468
 func (mx *machine) prevWrite(p *writeNode) *writeNode {
 	if p == mx.wbufBot {
 		return mx.wbufTop
@@ -7447,7 +7448,7 @@ func (mx *machine) nextWrite(q *writeNode) *writeNode {
 	return &mx.wbuf[q.idx+1]
 }
 
-//line mmixpipe.gw:4976
+//line mmixpipe.gw:5499
 func (mx *machine) printWriteBuffer() {
 	mx.printf("Write buffer")
 	if mx.writeHead == mx.writeTail {
@@ -7469,14 +7470,14 @@ func (mx *machine) printWriteBuffer() {
 	}
 }
 
-//line mmixpipe.gw:5002
+//line mmixpipe.gw:5526
 func (mx *machine) printPipe() {
 	mx.printWriteBuffer()
 	mx.printReorderBuffer()
 	mx.printFetchBuffer()
 }
 
-//line mmixpipe.gw:5032
+//line mmixpipe.gw:5564
 func (mx *machine) writeSearch(ctl *control, addr Octa) *Octa {
 	var p *specnode
 	if ctl.memX {
@@ -7513,7 +7514,7 @@ func (mx *machine) writeSearch(ctl *control, addr Octa) *Octa {
 	}
 }
 
-//line mmixpipe.gw:5367
+//line mmixpipe.gw:5920
 func prwBits(data *control) Tetra {
 	switch {
 	case data.i < st:
@@ -7526,7 +7527,7 @@ func prwBits(data *control) Tetra {
 	return pwBit
 }
 
-//line mmixpipe.gw:6096
+//line mmixpipe.gw:6694
 func (mx *machine) waitOrPass(self *coroutine, t int) bool {
 	if self.ctl.i == prego {
 		mx.passAfter(self, t)
@@ -7536,17 +7537,17 @@ func (mx *machine) waitOrPass(self *coroutine, t int) bool {
 	return false
 }
 
-//line mmixpipe.gw:6545
+//line mmixpipe.gw:7164
 func isLoadStore(i int) bool {
 	return i >= ld && i <= cswap
 }
 
-//line mmixpipe.gw:6825
+//line mmixpipe.gw:7462
 func packBytes(a, b, c, d int) Tetra {
 	return Tetra(a)<<24 + Tetra(b)<<16 + Tetra(c)<<8 + Tetra(d)
 }
 
-//line mmixpipe.gw:7550
+//line mmixpipe.gw:8229
 func isSubnormal(x Octa) bool {
 	return (x>>32)&0x7ff00000 == 0 && x&(0xfffff<<32|0xffffffff) != 0
 }
@@ -7570,7 +7571,7 @@ func (mx *machine) roundMode(y Octa) mmixarith.Round {
 	return mmixarith.Round(Tetra(y))
 }
 
-//line mmixpipe.gw:8084
+//line mmixpipe.gw:8787
 func syncidNext(data *control) int {
 	if data.loc&signBit != 0 {
 		return 31
@@ -7578,7 +7579,7 @@ func syncidNext(data *control) int {
 	return 33
 }
 
-//line mmixpipe.gw:8319
+//line mmixpipe.gw:9031
 func (mx *machine) magicRead(addr Octa) Octa {
 	for q := mx.writeTail; q != mx.writeHead; {
 		q = mx.nextWrite(q)
@@ -7599,7 +7600,7 @@ func (mx *machine) magicRead(addr Octa) Octa {
 	return mx.memRead(addr)
 }
 
-//line mmixpipe.gw:8342
+//line mmixpipe.gw:9055
 func (mx *machine) magicReadCache(c *cache, addr Octa) (Octa, bool) {
 	k := (Tetra(addr) & Tetra(c.bb-1)) >> 3
 	if p := mx.cacheSearch(c, addr); p != nil {
@@ -7611,7 +7612,7 @@ func (mx *machine) magicReadCache(c *cache, addr Octa) (Octa, bool) {
 	return 0, false
 }
 
-//line mmixpipe.gw:8357
+//line mmixpipe.gw:9072
 func (mx *machine) magicWrite(addr, val Octa) {
 	for q := mx.writeTail; q != mx.writeHead; {
 		q = mx.nextWrite(q)
@@ -7640,12 +7641,12 @@ func (mx *machine) magicWriteCache(c *cache, addr, val Octa) {
 	}
 }
 
-//line mmixpipe.gw:8392
+//line mmixpipe.gw:9109
 func magicAddr(a Octa) Octa {
 	return Octa(Tetra(a>>32)>>29)<<32 | a&0xffffffff
 }
 
-//line mmixpipe.gw:8417
+//line mmixpipe.gw:9140
 func (mx *machine) MMGetChars(buf []byte, size int, addr Octa, stop int) int {
 	if (addr>>32&0x9fffffff != 0 || (addr+Octa(size-1))>>32&0x9fffffff != 0) && size != 0 {
 		mx.errprintf("Attempt to get characters from off the page!\n")
@@ -7660,7 +7661,7 @@ func (mx *machine) getChars(buf []byte, size int, a Octa, stop int) int {
 		x := mx.magicRead(a)
 		if a&0x7 != 0 || k > size-8 {
 
-//line mmixpipe.gw:8441
+//line mmixpipe.gw:9165
 			buf[k] = byte(x >> (8 * (^a & 0x7)))
 			if buf[k] == 0 && stop >= 0 {
 				if stop == 0 {
@@ -7673,10 +7674,10 @@ func (mx *machine) getChars(buf []byte, size int, a Octa, stop int) int {
 			k++
 			a++
 
-//line mmixpipe.gw:8431
+//line mmixpipe.gw:9154
 		} else {
 
-//line mmixpipe.gw:8454
+//line mmixpipe.gw:9178
 			{
 				h, l := Tetra(x>>32), Tetra(x)
 				buf[k] = byte(h >> 24)
@@ -7715,13 +7716,13 @@ func (mx *machine) getChars(buf []byte, size int, a Octa, stop int) int {
 				a += 8
 			}
 
-//line mmixpipe.gw:8433
+//line mmixpipe.gw:9156
 		}
 	}
 	return size
 }
 
-//line mmixpipe.gw:8498
+//line mmixpipe.gw:9223
 func (mx *machine) MMPutChars(buf []byte, size int, addr Octa) {
 	if (addr>>32&0x9fffffff != 0 || (addr+Octa(size-1))>>32&0x9fffffff != 0) && size != 0 {
 		mx.errprintf("Attempt to put characters off the page!\n")
@@ -7735,7 +7736,7 @@ func (mx *machine) putChars(buf []byte, size int, a Octa) {
 	for k := 0; k < size; {
 		if a&0x7 != 0 || k > size-8 {
 
-//line mmixpipe.gw:8518
+//line mmixpipe.gw:9243
 			{
 				s := 8 * (^a & 0x7)
 				x := mx.magicRead(a)
@@ -7745,10 +7746,10 @@ func (mx *machine) putChars(buf []byte, size int, a Octa) {
 				a++
 			}
 
-//line mmixpipe.gw:8511
+//line mmixpipe.gw:9236
 		} else {
 
-//line mmixpipe.gw:8528
+//line mmixpipe.gw:9253
 			{
 				var x Octa
 				for _, b := range buf[k : k+8] {
@@ -7759,12 +7760,12 @@ func (mx *machine) putChars(buf []byte, size int, a Octa) {
 				a += 8
 			}
 
-//line mmixpipe.gw:8513
+//line mmixpipe.gw:9238
 		}
 	}
 }
 
-//line mmixpipe.gw:8548
+//line mmixpipe.gw:9279
 func (mx *machine) StdinChr() byte {
 	for mx.stdinBufStart == mx.stdinBufEnd {
 		mx.printf("StdIn> ")

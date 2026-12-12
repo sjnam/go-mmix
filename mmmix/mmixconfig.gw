@@ -1,21 +1,22 @@
-% 이 파일은 MMIXware의 mmix-config.w((c) 1999 Donald E. Knuth)를 한글 GWEB(Go)로
-% 옮긴 것으로, MMIXware 패키지의 일부가 아니다.
+% This file is a translation into GWEB (Go) of mmix-config.w from MMIXware,
+% (c) 1999 Donald E. Knuth. It is not part of the MMIXware package.
 @i ../boilerplate.gw
 
-\input kotexgweb
 \def\title{MMIXCONFIG}
-\def\PV{\\{PV}} % 타자기체가 아니라 이탤릭으로
+\def\PV{\\{PV}} % use italics, not \tt
 \def\CPV{\\{CPV}}
 \def\OP{\\{OP}}
 
-@* 입력 형식. 설정 파일은 이 시뮬레이터가 한없이 많은 하드웨어 기능의 조합에 스스로를 맞출
-수 있게 해 준다. 이 모듈의 목적은 설정 파일을 읽고, 올바른지 검사하고, 관련된 데이터 구조를
-준비하는 것이다.
+@*Input format. Configuration files allow this simulator to adapt itself to
+infinitely many possible combinations of hardware features. The purpose of the
+present module is to read a configuration file, check it for validity, and
+set up the relevant data structures.
 
-설정 파일의 데이터는 모두 하나 이상의 공백으로 구분된 {\it 토큰\/}들로만 이루어진다. 여기서
-``토큰''은 퍼센트 기호를 담지 않은, 공백이 아닌 문자들의 열이다. 퍼센트 기호와 그 줄에서 그
-뒤에 오는 것은 모두 무시한다. 이 관례 덕분에 사용자는 파일에 주석을 넣을 수 있다. 다음은
-간단한 (그러나 기묘한) 예다.
+All data in a configuration file consists simply of {\it tokens\/} separated
+by one or more units of white space, where a ``token'' is any sequence of
+nonspace characters that doesn't contain a percent sign. Percent signs
+and anything following them on a line are ignored; this convention allows
+a user to include comments in the file. Here's a simple (but weird) example:
 $$\vbox{\halign{\tt#\hfil\cr
 \% Silly configuration\cr
 writebuffer 200\cr
@@ -26,29 +27,38 @@ unit ODD 5555555555555555555555555555555555555555555555555555555555555555\cr
 unit EVEN aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\cr
 div 40 30 20\ \ \% three-stage divide\cr
 }}$$
-이것은 다음을 뜻한다. (1) 쓰기 버퍼에는 옥타바이트 200개를 담을 자리가 있다. (2)~메모리
-버스는 주소 하나를 처리하는 데 100사이클이 걸린다. (3)~D-캐시가 있는데, 집합마다 블록이 4개
-있고 교체 방침은 가장 오래전에 쓴 것(LRU)이다. (4)~D-캐시의 블록마다 1024바이트가 있다.
-(5)~기능 장치가 둘 있는데, 하나는 홀수 번호 연산 코드를 모두 맡고 다른 하나는 나머지를 모두
-맡는다. (6)~나눗셈 명령은 파이프라인 세 단계를 거치는데, 첫 단계에서 40사이클, 둘째에서
-30사이클, 마지막에서 20사이클을 보낸다. (7)~다른 매개변수는 모두 기본값을 가진다.
+It means that (1) the write buffer has capacity for 200 octabytes;
+(2)~the memory bus takes 100 cycles to process an address;
+(3)~there's a D-cache, in which each set has 4 blocks and the replacement
+policy is least-recently-used;
+(4)~each block in the D-cache has 1024 bytes;
+(5)~there are two functional units, one for all the odd-numbered opcodes
+and one for all the rest;
+(6)~the division instructions take three pipeline stages, spending 40 cycles
+in the first stage, 30~in the second, and 20 in the last;
+(7)~all other parameters have default values.
 
-보충: \GO/ 판에서 이 모듈은 메타 시뮬레이터의 \.{main} 패키지에 든 파일 하나다. 원본은
-전역 변수와 서브루틴을 파일 안에 가두었는데, 여기서는 설정 파일을 읽는 동안에만 쓰는
-상태를 구조체 |configReader|에 모으고, 그 밖의 결과는 모두 기계 |mx|의 필드에 넣는다. 원본의
-|MMIX_config|는 |machine|의 메서드 |MMIXConfig|이고, 이 문서의 끝 ``모두 합치기'' 장에 있다.
+Supplement: In the \GO/ version this module is one of the files in the
+meta-simulator's \.{main} package. The original hid its global variables and
+subroutines inside the file; here the state that is needed only while a
+configuration file is being read is collected in a structure called
+|configReader|, and all other results go into fields of the machine |mx|. The
+original's |MMIX_config| is a method |MMIXConfig| of |machine|, which can be
+found in the chapter called ``Putting it all together'' at the end of this
+document.
 
 @c
 package main
 
 import "io"
 
-@<타입 정의@>
-@<상수@>
-@<표@>
-@<함수들@>
+@<Type definitions@>
+@<Constants@>
+@<Tables@>
+@<Subroutines@>
 
-@ 설정 파일에는 네 종류의 명세가 다음 문법에 따라 나타날 수 있다.
+@ Four kinds of specifications can appear in a configuration file,
+according to the following syntax:
 $$\vbox{\halign{$#$\hfil\cr
 \<specification>\is\<PV spec>\mid\<cache spec>\mid\<pipe spec>\mid
   \<functional spec>\cr
@@ -57,194 +67,237 @@ $$\vbox{\halign{$#$\hfil\cr
 \<pipe spec>\is\<operation>\<pipeline times>\cr
 \<functional spec>\is\.{unit}\ \<name>\<64 hexadecimal digits>\cr}}$$
 
-@ \<PV spec>은 주어진 매개변수에 주어진 값을 줄 뿐이다. \<parameter>로 쓸 수 있는 것은 다음과
-같다.
+@ A \<PV spec> simply assigns a given value to a given parameter. The
+possibilities for \<parameter> are as follows:
 
 \def\pbull#1 {\smallskip\hang\textindent{$\bullet$}\.{#1}\enspace}
-\pbull fetchbuffer (기본값 4), 가져오기 버퍼에 담을 수 있는 명령의 최대 수. 1 이상이어야
-한다.
+\pbull fetchbuffer (default 4), maximum instructions in the fetch buffer;
+must be $\ge1$.
 
-\pbull writebuffer (기본값 2), 쓰기 버퍼에 담을 수 있는 옥타바이트의 최대 수. 1 이상이어야
-한다.
+\pbull writebuffer (default 2), maximum octabytes in the write buffer;
+must be $\ge1$.
 
-\pbull reorderbuffer (기본값 5), 발행했지만 확정하지 않은 명령의 최대 수. 1 이상이어야 한다.
+\pbull reorderbuffer (default 5), maximum instructions issued but not
+committed; must be $\ge1$.
 
-\pbull renameregs (기본값 5), 재정렬 버퍼에 담을 수 있는 부분 결과의 최대 수. 1 이상이어야
-한다.
+\pbull renameregs (default 5), maximum partial results in the reorder
+buffer; must be $\ge1$.
 
-\pbull memslots (기본값 2), 재정렬 버퍼에 담을 수 있는 저장 명령의 최대 수. 1 이상이어야
-한다.
+\pbull memslots (default 2), maximum store instructions in the reorder
+buffer; must be $\ge1$.
 
-\pbull localregs (기본값 256), 고리에 든 지역 레지스터의 수. 256이나 512나 1024여야 한다.
+\pbull localregs (default 256), number of local registers in ring;
+must be 256, 512, or 1024.
 
-\pbull fetchmax (기본값 2), 한 사이클에 가져오는 명령의 최대 수. 1 이상이어야 한다.
+\pbull fetchmax (default 2), maximum instructions fetched per cycle;
+must be $\ge1$.
 
-\pbull dispatchmax (기본값 1), 한 사이클에 발행하는 명령의 최대 수. 1 이상이어야 한다.
+\pbull dispatchmax (default 1), maximum instructions issued per cycle;
+must be $\ge1$.
 
-\pbull peekahead (기본값 1), 한 사이클에 점프를 찾으려고 앞을 엿보는 최대 수.
+\pbull peekahead (default 1), maximum lookahead for jumps per cycle.
 
-\pbull commitmax (기본값 1), 한 사이클에 확정하는 명령의 최대 수. 1 이상이어야 한다.
+\pbull commitmax (default 1), maximum instructions committed per cycle;
+must be $\ge1$.
 
-\pbull fremmax (기본값 1), 한 사이클에 하는 \.{FREM} 계산의 줄임 단계의 최대 수. 1 이상이어야
-한다.
+\pbull fremmax (default 1), maximum reductions in \.{FREM} computation per
+cycle; must be $\ge1$.
 
-\pbull denin (기본값 1), 부동소수점 입력이 비정규수이면 더 걸리는 사이클 수.
+\pbull denin (default 1), extra cycles taken if a floating point input
+is subnormal.
 
-\pbull denout (기본값 1), 부동소수점 결과가 비정규수이면 더 걸리는 사이클 수.
+\pbull denout (default 1), extra cycles taken if a floating point result
+is subnormal.
 
-\pbull writeholdingtime (기본값 0), 데이터가 쓰기 버퍼에 머물러야 하는 최소 사이클 수.
+\pbull writeholdingtime (default 0), minimum number of cycles for data to
+remain in the write buffer.
 
-\pbull memaddresstime (기본값 20), 메모리 주소를 처리하는 사이클 수. 1 이상이어야 한다.
+\pbull memaddresstime (default 20), cycles to process memory address;
+must be $\ge1$.
 
-\pbull memreadtime (기본값 20), 메모리 버스 한 번 분량을 읽는 사이클 수. 1 이상이어야 한다.
+\pbull memreadtime (default 20), cycles to read one memory busload;
+must be $\ge1$.
 
-\pbull memwritetime (기본값 20), 메모리 버스 한 번 분량을 쓰는 사이클 수. 1 이상이어야 한다.
+\pbull memwritetime (default 20), cycles to write one memory busload;
+must be $\ge1$.
 
-\pbull membusbytes (기본값 8), 메모리 버스 한 번 분량의 바이트 수. 8 이상인 2의 거듭제곱이어야
-한다.
+\pbull membusbytes (default 8), number of bytes per memory busload; must be a
+power of~2 that is 8~or~more.
 
-\pbull branchpredictbits (기본값 0), 분기 예측 표의 항목마다 든 비트 수. 8 이하여야 한다.
+\pbull branchpredictbits (default 0), number of bits in each branch prediction
+table entry; must be $\le8$.
 
-\pbull branchaddressbits (기본값 0), 분기 예측 표의 색인으로 쓰는 명령 주소의 비트 수.
+\pbull branchaddressbits (default 0), number of bits in instruction address
+used to index the branch prediction table.
 
-\pbull branchhistorybits (기본값 0), 분기 예측 표의 색인으로 쓰는 분기 이력의 비트 수.
+\pbull branchhistorybits (default 0), number of bits in branch history used to
+index the branch prediction table.
 
-\pbull branchdualbits (기본값 0), 분기 예측 표의 색인으로 쓰는, 명령 주소와 분기 이력의 배타적
-논리합의 비트 수.
+\pbull branchdualbits (default 0), number of bits of
+instruction-address-xor-branch-history used to index the branch prediction
+table.
 
-\pbull hardwarepagetable (기본값 1), 페이지 테이블 계산을 운영체제가 에뮬레이트해야 하면 0이다.
+\pbull hardwarepagetable (default 1), is zero if page table calculations
+must be emulated by the operating system.
 
-\pbull disablesecurity (기본값 0), 뜨거운 자리의 보안 검사를 끄면 1이다. 이 선택 사항은 시험할
-때만 쓴다. 이것을 켜면 `\.s' 인터럽트는 일어나지 않고, `\.p' 인터럽트는 음이 아닌 위치에서 음인
-위치로 갈 때만 알린다.
+\pbull disablesecurity (default 0), is 1 if the hot-seat security checks
+are turned off. This option is used only for testing purposes; it means
+that the `\.s' interrupt will not occur, and the `\.p' interrupt will
+be signaled only when going from a nonnegative location to a negative one.
 
-\pbull memchunksmax (기본값 1000), 모의 메모리의 $2^{16}$바이트짜리 덩이의 최대 수. 1 이상이어야
-한다.
+\pbull memchunksmax (default 1000), maximum number of $2^{16}$-byte chunks of
+simulated memory; must be $\ge1$.
 
-\pbull hashprime (기본값 2003), 모의 메모리의 주소를 찾는 데 쓰는 소수. \.{memchunksmax}보다
-커야 하는데, 두 배쯤 되는 것이 좋다.
+\pbull hashprime (default 2003), prime number used to address simulated memory;
+must exceed \.{memchunksmax}, preferably by a factor of about~2.
 
 \smallskip\noindent
-매개변수 \.{memchunksmax}와 \.{hashprime}의 값은 시뮬레이터의 결과가 아니라 속도에만 영향을
-준다. 아주 거대한 프로그램을 흉내 내는 것이 아니라면 말이다. \.{memchunksmax}와
-\.{hashprime}의 기본값은 거의 모든 쓰임에 넉넉할 것이다.
+The values of \.{memchunksmax} and \.{hashprime} affect only the speed of the
+simulator, not its results---unless a very huge program is being simulated.
+The stated defaults for \.{memchunksmax} and \.{hashprime}
+should be adequate for almost all applications.
 
-@ \<cache spec>은 다섯 가지 캐시 가운데 하나에 영향을 주는 매개변수에 주어진 값을 준다.
+@ A \<cache spec> assigns a given value to a parameter affecting one of five
+possible caches:
 $$\vbox{\halign{$#$\hfil\cr
 \<cache spec>\is\<cache name>\<cache parameter>\<decimal value>\<policy>\cr
 \<cache name>\is\.{ITcache}\mid\.{DTcache}\mid\.{Icache}\mid\.{Dcache}
   \mid\.{Scache}\cr
 \<policy>\is\<empty>\mid\.{random}\mid\.{serial}
           \mid\.{pseudolru}\mid\.{lru}\cr}}$$
-\<cache parameter>로 쓸 수 있는 것은 다음과 같다.
+The possibilities for \<cache parameter> are as follows:
 
-\pbull associativity (기본값 1), 캐시 집합마다 든 캐시 블록의 수. 2의 거듭제곱이어야 한다.
-(연관도가~1인 캐시를 ``직접 사상'' 캐시라고 한다.)
+\pbull associativity (default 1), number of cache blocks per cache set;
+must be a power of~2. (A cache with associativity~1 is said to be
+``direct-mapped.'')
 
-\pbull blocksize (기본값 8), 캐시 블록마다 든 바이트 수. 2의 거듭제곱이어야 하고, 알갱이
-이상이고 8192 이하여야 한다. \.{ITcache}와 \.{DTcache}의 블록 크기는 8이어야 한다.
+\pbull blocksize (default 8), number of bytes per cache block; must be a power
+of~2, at least equal to the granularity, and at most equal to~8192.
+The blocksize of \.{ITcache} and \.{DTcache} must be~8.
 
-\pbull setsize (기본값 1), 캐시 블록 집합의 수. 2의 거듭제곱이어야 한다. (집합 크기가~1인
-캐시를 ``완전 연관'' 캐시라고 한다.)
+\pbull setsize (default 1), number of sets of cache blocks; must be a power
+of~2. (A cache with set size~1 is said to be ``fully associative.'')
 
-\pbull granularity (기본값 8), ``더러움 비트'' 하나가 맡는 바이트 수. 더러움 비트는 메모리에서
-읽은 뒤로 바뀐 데이터를 기억하는 데 쓴다. 8 이상인 2의 거듭제곱이어야 한다. \.{writeallocate}가
-0이면 알갱이는 8이어야 한다.
+\pbull granularity (default 8), number of bytes per ``dirty bit,'' used to
+remember which items of data have changed since they were read from memory;
+must be a power of~2 and at least~8. The granularity must be~8 if
+\.{writeallocate} is~0.
 
-\pbull victimsize (기본값 0), 주 캐시 집합에서 빼낸 블록을 담는 희생자 버퍼의 캐시 블록 수.
-0이거나 2의 거듭제곱이어야 한다.
+\pbull victimsize (default 0), number of cache blocks in the victim buffer,
+which holds blocks removed from the main cache sets; must be zero or a power
+of~2.
 
-\pbull writeback (기본값 0), 더러운 데이터를 되도록 오래 붙드는 ``나중 쓰기'' 캐시이면 1이고,
-모든 데이터를 되도록 빨리 깨끗이 하는 ``즉시 쓰기'' 캐시이면 0이다.
+\pbull writeback (default 0), is 1 in a ``write-back'' cache, which holds dirty
+data as long as possible; is 0 in a ``write-through'' cache, which cleans
+all data as soon as possible.
 
-\pbull writeallocate (기본값 0), 최근에 쓴 데이터를 모두 기억하는 ``쓰기 할당'' 캐시이면
-1이고, 기존 캐시 블록에 적중하지 않은 새로 쓴 데이터를 위해 자리를 만들지 않는 ``쓰기 우회''
-캐시이면 0이다.
+\pbull writeallocate (default 0), is 1 in a ``write-allocate'' cache,
+which remembers all recently written data;
+is 0 in a ``write-around'' cache, which doesn't make space for newly written
+data that fails to hit an existing cache block.
 
-\pbull accesstime (기본값 1), 캐시에 묻는 데 드는 사이클 수. 1 이상이어야 한다. (S-캐시의
-적중에는 사실 접근 시간의 {\it 두 배\/}가 든다. 한 번은 태그를 묻고 한 번은 데이터를 보낸다.)
+\pbull accesstime (default 1), number of cycles to query the cache;
+must be $\ge1$. (Hits in the S-cache actually require {\it twice}
+the accesstime, once to query the tag and once to transmit the data.)
 
-\pbull copyintime (기본값 1), 캐시 블록을 입력 버퍼에서 캐시 본체로 옮기는 사이클 수. 1
-이상이어야 한다.
+\pbull copyintime (default 1), number of cycles to move a cache block from
+its input buffer into the cache proper; must be $\ge1$.
 
-\pbull copyouttime (기본값 1), 캐시 블록을 캐시 본체에서 출력 버퍼로 옮기는 사이클 수. 1
-이상이어야 한다.
+\pbull copyouttime (default 1), number of cycles to move a cache block
+from the cache proper to its output buffer; must be $\ge1$.
 
-\pbull ports (기본값 1), 동시에 캐시에 물을 수 있는 프로세스의 수. 1 이상이어야 한다.
+\pbull ports (default 1), number of processes that can simultaneously
+query the cache; must be $\ge1$.
 
 \smallskip
-\<policy> 매개변수는 \.{associativity}와 \.{victimsize} 매개변수의 캐시 명세에서만 비어 있지
-않아야 한다. 교체 방침을 지정하지 않으면 \.{random}이 기본값이다. \.{associativity}나
-\.{victimsize}가~1이면 네 방침은 모두 같다. 그것이 2이면 \.{pseudolru}는 \.{lru}와 같다.
+The \<policy> parameter should be nonempty only on cache specifications
+for parameters
+\.{associativity} and \.{victimsize}. If no replacement policy is specified,
+\.{random} is the default. All four policies are equivalent when the
+\.{associativity} or \.{victimsize} is~1; \.{pseudolru} is equivalent
+to \.{lru} when the \.{associativity} or \.{victimsize} is~2.
 
-\.{granularity}, \.{writeback}, \.{writeallocate}, \.{copyouttime} 매개변수는 D-캐시와 S-캐시의
-성능에만 영향을 준다. 다른 세 캐시는 읽기 전용이어서 데이터를 쓸 일이 없기 때문이다.
+The \.{granularity}, \.{writeback}, \.{writeallocate}, and \.{copyouttime}
+parameters affect the performance only of the D-cache and S-cache; the other
+three caches are read-only, so they never need to write their data.
 
-\.{ports} 매개변수는 D-캐시와 DT-캐시의 성능에 영향을 주고, (\.{PREGO} 명령을 쓴다면) I-캐시와
-IT-캐시의 성능에도 영향을 준다. S-캐시는 지정한 포트의 수와 상관없이 한 번에 한 프로세스만
-받아들인다.
+The \.{ports} parameter affects the performance of the D-cache and
+DT-cache, and (if the \.{PREGO} command is used) the performance of the
+I-cache and IT-cache. The S-cache accommodates only one process at a time,
+regardless of the number of specified ports.
 
-기본으로는 변환 캐시(IT-캐시와 DT-캐시)만 있다. 그러나 이를테면 I-캐시에 대한 명세가 하나라도
-있으면, 지정하지 않은 I-캐시의 매개변수는 모두 기본값을 가진다.
+Only the translation caches (the IT-cache and DT-cache) are present by
+default. But if any specifications are given for, say, an I-cache,
+all of the unspecified I-cache parameters take their default values.
 
-S-캐시(2차 캐시)가 있다는 것은 I-캐시와 D-캐시(명령과 데이터를 위한 1차 캐시)가 둘 다 있다는
-뜻이다. 2차 캐시의 블록 크기는 1차 캐시의 블록 크기보다 작으면 안 된다. 2차 캐시의 알갱이는
-D-캐시의 것과 같아야 한다.
+The existence of an S-cache (secondary cache) implies the existence of both
+I-cache and D-cache (primary caches for instructions and data).
+The block size of the secondary cache must not be less than the block
+size of the primary caches. The secondary cache must have the
+same granularity as the D-cache.
 
-@ \<pipe spec>은 느릴지도 모르는 연산의 실행 시간을 정한다.
+@ A \<pipe spec> governs the execution time of potentially slow operations.
 $$\vbox{\halign{$#$\hfil\cr
 \<pipe spec>\is\<operation>\<pipeline times>\cr
 \<pipeline times>\is\<decimal value>\mid\<pipeline times>\<decimal value>\cr}}$$
-여기서 \<operation>은 다음 가운데 하나다.
+Here the \<operation> is one of the following:
 
-\pbull mul0 (기본값 10). \.{mul1}부터 \.{mul8}까지도 기본값은 10이다. \.{mul}$j$의 값은 둘째
-피연산자가 $2^{8j}$보다 작은 곱에 적용되는데, 여기서 $j$는 되도록 작게 잡는다. 이를테면
-\.{mul1}은 0이 아닌 한 바이트짜리 곱수에 적용된다.
+\pbull mul0 through \.{mul8} (default 10); the values for \.{mul}$j$ refer
+to products in which the second operand is less than $2^{8j}$, where $j$
+is as small as possible. Thus, for example, \.{mul1} applies to
+nonzero one-byte multipliers.
 
-\pbull div (기본값 60). 부호 있는 정수 나눗셈과 부호 없는 정수 나눗셈에 적용된다.
+\pbull div (default 60); this applies to integer division, signed and unsigned.
 
-\pbull sh (기본값 1). 왼쪽과 오른쪽 자리 옮김에 적용된다. 부호 있는 것과 없는 것 모두에.
+\pbull sh (default 1); this applies to left and right shifts, signed and
+unsigned.
 
-\pbull mux (기본값 1). 멀티플렉스 연산자.
+\pbull mux (default 1); the multiplex operator.
 
-\pbull sadd (기본값 1). 옆으로 더하기 연산자.
+\pbull sadd (default 1); the sideways addition operator.
 
-\pbull mor (기본값 1). 불 행렬 곱셈 연산자 \.{MOR}과 \.{MXOR}.
+\pbull mor (default 1); the boolean matrix multiplication operators \.{MOR} and
+\.{MXOR}.
 
-\pbull fadd (기본값 4). 부동소수점 덧셈과 뺄셈.
+\pbull fadd (default 4); floating point addition and subtraction.
 
-\pbull fmul (기본값 4). 부동소수점 곱셈.
+\pbull fmul (default 4); floating point multiplication.
 
-\pbull fdiv (기본값 40). 부동소수점 나눗셈.
+\pbull fdiv (default 40); floating point division.
 
-\pbull fsqrt (기본값 40). 부동소수점 제곱근.
+\pbull fsqrt (default 40); floating point square root.
 
-\pbull fint (기본값 4). 부동소수점 정수화.
+\pbull fint (default 4); floating point integerization.
 
-\pbull fix (기본값 2). 부동소수점에서 고정소수점으로 바꾸기. 부호 있는 것과 없는 것 모두에.
+\pbull fix (default 2); conversion from floating to fixed, signed and unsigned.
 
-\pbull flot (기본값 2). 고정소수점에서 부동소수점으로 바꾸기. 부호 있는 것과 없는 것 모두에.
+\pbull flot (default 2); conversion from fixed to floating, signed and unsigned.
 
-\pbull feps (기본값 4). 엡실론에 대한 부동소수점 비교.
+\pbull feps (default 4); floating comparison with respect to epsilon.
 
 \smallskip\noindent
-어느 경우든 파이프라인 단계의 열을 지정할 수 있는데, 단계마다 양의 사이클 수를 쓴다. 이를테면
-`\.{fmul}~\.{3}~\.{1}' 같은 명세는 \.{FMUL}을 지원하는 기능 장치가 부동소수점 곱을 계산하는 데
-두 단계에 걸쳐 모두 네 사이클이 걸린다는 뜻이다. 세 사이클이 지나면 둘째 곱을 계산하기 시작할
-수 있다.
+In each case one can specify a sequence of pipeline stages, with a positive
+number of cycles to be spent in each stage. For example, a specification like
+`\.{fmul}~\.{3}~\.{1}' would say that a functional unit that supports
+\.{FMUL} takes a total of four cycles to compute the floating point product
+in two stages; it can start working on a second product after three cycles
+have gone by.
 
-부동소수점 연산의 입력이 비정규수이면 첫 단계의 시간에 \.{denin}을 더한다. 부동소수점 연산의
-결과가 비정규수이면 마지막 단계의 시간에 \.{denout}을 더한다.
+If a floating point operation has a subnormal input, \.{denin} is added to
+the time for the first stage. If a floating point operation has a subnormal
+result, \.{denout} is added to the time for the last stage.
 
-@ 넷째이자 마지막 종류의 명세는 기능 장치를 정의한다.
+@ The fourth and final kind of specification defines a functional unit:
 $$\<functional spec>\is\.{unit}\ \<name>\<64 hexadecimal digits>$$
-기호 이름은 열다섯 자를 넘지 않아야 한다. 십육진 숫자 64개에는 256비트가 들어 있는데, 지원하는
-연산 코드마다 `1'이다. 가장 큰 쪽(가장 왼쪽) 비트는 연산 코드 0(\.{TRAP})에 해당하고, 가장
-작은 쪽 비트는 연산 코드 255(\.{TRIP})에 해당한다.
+The symbolic name should be at most fifteen characters long.
+The 64 hexadecimal digits contain 256 bits, with `1' for each supported
+opcode; the most significant (leftmost) bit is for opcode 0 (\.{TRAP}),
+and the least significant bit is for opcode 255 (\.{TRIP}).
 
-이를테면 적재/저장 장치(레지스터와 메모리 사이의 연산을 맡는다), 곱셈 장치(고정소수점과
-부동소수점 곱셈을 맡는다), 불 장치(비트 단위 연산만 맡는다), 그리고 좀 더 일반적인 산술 논리
-장치를 다음과 같이 정의할 수 있다.
+For example, we can define a load/store unit (which handles register/memory
+operations), a multiplication unit (which handles fixed and floating point
+multiplication), a boolean unit (which handles only bitwise operations),
+and a more general arithmetic-logical unit, as follows:
 $$\vbox{\halign{\tt#\hfil\cr
 unit LSU 00000000000000000000000000000000fffffffcfffffffc0000000000000000\cr
 unit MUL 000080f000000000000000000000000000000000000000000000000000000000\cr
@@ -252,55 +305,68 @@ unit BIT 000000000000000000000000000000000000000000000000ffff00ff00ff0000\cr
 unit ALU f0000000ffffffffffffffffffffffff0000000300000003ffffffffffffffff\cr
 }}$$
 
-장치를 지정하는 순서가 중요하다. \MMIX의 배정기는 명령마다 그 연산 코드를 지원하는 첫 기능
-장치와 맞추어 보기 때문이다. 그러니 더 전문화된 장치(이 예의 \.{BIT} 장치 같은 것)를 더 일반적인
-장치보다 먼저 적는 것이 가장 좋다. 그러면 전문화된 장치가 자기가 다룰 수 있는 명령을 먼저 받을
-기회를 얻는다.
+The order in which units are specified is important, because \MMIX's dispatcher
+will try to match each instruction with the first functional unit that
+supports its opcode. Therefore it is best to list more specialized
+units (like the \.{BIT} unit in this example) before more general ones;
+this lets the specialized units have first chance at the instructions
+they can handle.
 
-기능 장치는 몇 개든 둘 수 있고, 명세가 똑같아도 된다. 그러나 장치마다 고유한 이름을 주는 것이
-좋다(이를테면 산술 논리 장치가 둘이면 \.{ALU1}과 \.{ALU2}). 그 이름들이 진단 메시지에 쓰이기
-때문이다.
+There can be any number of functional units, having possibly identical
+specifications. One should, however, give each unit a unique name
+(e.g., \.{ALU1} and \.{ALU2} if there are two arithmetic-logical units),
+since these names are used in diagnostic messages.
 
-지정한 어느 장치도 지원하지 않는 연산 코드는 에뮬레이션 트랩을 일으킨다.
+Opcodes that aren't supported by any specified unit will cause an
+emulation trap.
 @^emulation@>
 
-@ 이 모든 매개변수의 뜻을 자세히 알려면 \.{mmixpipe} 모듈을 보면 된다. 그 모듈은 설정하고
-초기화해야 할 데이터 구조를 정의하고 설명한다.
+@ Full details about the significance of all these parameters can be found
+in the \.{mmixpipe} module, which defines and discusses the data structures
+that need to be configured and initialized.
 
-물론 설정 파일의 명세가 말이 될 필요는 없고, 실제로 만들 수 있을 필요도 없다. 이를테면
-\.{NXOR}와 \.{DIVUI} 두 연산 코드만 다루는 장치를 지정할 수도 있다. 나눗셈은 1사이클인데 자리
-옮김은 100사이클짜리 파이프라인으로 지정할 수도 있고, 메모리 접근은 1사이클인데 캐시 접근은
-100사이클로 지정할 수도 있다. 이름 바꾸기 레지스터를 천 개 만들고 한 사이클에 명령을 백 개 발행할
-수도 있다. 어떤 매개변수 조합은 뻔히 터무니없다.
+Of course the specifications in a configuration file needn't make any sense,
+nor need they be practically achievable. We could, for example, specify
+a unit that handles only the two opcodes \.{NXOR} and \.{DIVUI};
+we could specify 1-cycle division but pipelined 100-cycle shifts, or
+1-cycle memory access but 100-cycle cache access. We could create
+a thousand rename registers and issue a hundred instructions per cycle,
+etc. Some combinations of parameters are clearly ridiculous.
 
-그러나 흥미로운 가능성은 여전히 엄청나게 많이 남는다. 기술이 계속 발전하니 더욱 그렇다.
-오늘날의 기준으로 극단적인 설정으로 실험해 보면, 그에 해당하는 하드웨어를 경제적으로 만들 수
-있다면 얼마나 얻을 수 있을지 알 수 있다.
+But there remain a huge number of possibilities of interest, especially
+as technology continues to evolve. By experimenting with configurations that
+are extreme by present-day standards, we can see how much might be gained
+if the corresponding hardware could be built economically.
 
-@* 기본 입출력. 몇 가지 간단한 기반 시설을 만들어서 |MMIX_config| 서브루틴을 짤 준비를 하자.
-먼저 오류 메시지를 찍는 매크로가 필요하다.
+@* Basic input/output. Let's get ready to program the |MMIXConfig| subroutine
+by building some simple infrastructure. First we need some macros to
+print error messages.
 
-보충: 원본의 매크로 |panic(x)|는 메시지 |x|를 표준 오류에 찍고 \.{"!\\n"}을 찍은 뒤
-|exit(-1)|로 끝냈다. \.{mmixpipe}의 |panic|과 달리 앞에 \.{"Panic: "}을 붙이지 않는다. 여기서는
-그 일을 하는 메서드 |configPanic|이다.
+Supplement: The original's macro |panic(x)| printed the message |x| and
+\.{"!\\n"} on the standard error file, then said |exit(-1)|. Unlike the
+|panic| of \.{mmixpipe}, it didn't put \.{"Panic: "} in front. Here the
+method |configPanic| does that job.
 
-@<함수들@>=
+@<Subroutines@>=
 func (cf *configReader) configPanic(format string, a ...any) {
 	cf.mx.errprintf(format, a...)
 	cf.mx.errprintf("!\n")
 	panic(exitSignal(-1))
 }
 
-@ 그리고 입력을 볼 곳이 필요하다.
+@ And we need a place to look at the input.
 
-보충: 설정 파일을 읽는 동안에만 쓰는 원본의 전역 변수들은 구조체 |configReader|의 필드다.
-원본의 |get_token|에 있던 정적 변수 |buffer|와 |buf_pointer|도 호출 사이에 값을 지켜야 하므로
-필드다. 설정 파일은 \.{mmmix.gw}에서 정의하는 타입 |cfile|로 읽는데, \CEE/의 |fgets|를 흉내 낸다.
+Supplement: Those global variables of the original that are used only while
+reading the configuration file are fields of the structure |configReader|.
+The static variables |buffer| and |buf_pointer| of the original's |get_token|
+are fields too, because they must keep their values between calls. The
+configuration file is read with the type |cfile|, defined in \.{mmmix.gw},
+which imitates the |fgets| of \CEE/.
 
-@<상수@>=
+@<Constants@>=
 const configBufSize = 100 // we don't need long lines
 
-@ @<타입 정의@>=
+@ @<Type definitions@>=
 type configReader struct {
 	mx               *machine            // the machine being configured
 	configFile       *cfile              // input comes from here
@@ -308,18 +374,21 @@ type configReader struct {
 	tokenPrescanned  bool                // does |token| contain the next token already?
 	buffer           [configBufSize]byte // input lines go here
 	bufPointer       int                 // this is our current position
-	@<설정하는 동안의 다른 상태@>
+	@<Other state during configuration@>
 }
 
-@ 루틴 |getToken|은 입력의 다음 토큰을 |token|에 복사한다. 입력이 끝난 뒤에는 마지막으로
-`\.{end}'를 덧붙인다.
+@ The |getToken| routine copies the next token of input into the |token|
+buffer. After the input has ended, a final `\.{end}' is appended.
 
-보충: 원본은 토큰을 공백이나 \.{\%}를 만날 때까지 복사했다. 줄 바꿈 문자로 끝나지 않는 마지막
-줄에서는 널 문자를 지나 버퍼에 남은 옛 바이트까지 복사한다. 그러나 \CEE/ 문자열로서의 토큰은
-첫 널 문자에서 끝나고, 다음 호출은 옛 바이트들에서 토큰을 계속 찾는다. 여기서도 그대로
-흉내 낸다. 다만 버퍼 끝을 넘어서는 읽지 않고, 버퍼 끝을 널 문자처럼 다룬다.
+Supplement: The original copied a token until it came to white space
+or~\.{\%}. On a last line that doesn't end with a newline, it therefore goes
+past the null character and copies old bytes that remain in the buffer. As a
+\CEE/ string, the token ends at the first null; but the next call continues
+to look for tokens among the old bytes. We imitate that faithfully, except
+that we don't read beyond the end of the buffer, which is treated like a null
+character.
 
-@<함수들@>=
+@<Subroutines@>=
 func (cf *configReader) getToken() { // set |token| to the next token of the configuration file
 	if cf.tokenPrescanned {
 		cf.tokenPrescanned = false
@@ -354,13 +423,13 @@ func (cf *configReader) getToken() { // set |token| to the next token of the con
 	cf.bufPointer = p
 }
 
-@ 루틴 |getInt|는 십진 값을 입력하고 싶을 때 부른다. 다음 토큰이 십진 숫자들의 열이 아니면
-$-1$을 돌려준다.
+@ The |getInt| routine is called when we wish to input a decimal value.
+It returns $-1$ if the next token isn't a string of decimal digits.
 
-보충: 원본은 |int|에 값을 모았으므로 32비트로 넘친다. 여기서도 그렇게 한다. 빈 토큰이면 0을
-돌려주는 것도 원본과 같다.
+Supplement: The original accumulated the value in an |int|, which overflows
+at 32 bits, and so do we. An empty token yields~0, as in the original.
 
-@<함수들@>=
+@<Subroutines@>=
 func (cf *configReader) getInt() int {
 	cf.getToken()
 	var v int32
@@ -374,9 +443,10 @@ func (cf *configReader) getInt() int {
 	return int(v)
 }
 
-@ 간단한 데이터 구조 하나로 매개변수/값 명세를 꽤 쉽게 다룰 수 있다.
+@ A simple data structure makes it fairly easy to deal with
+parameter/value specifications.
 
-@<타입 정의@>=
+@<Type definitions@>=
 type pvSpec struct {
 	name           string // symbolic name
 	v              *int   // internal name
@@ -385,9 +455,9 @@ type pvSpec struct {
 	powerOfTwo     bool   // must it be a power of two?
 }
 
-@ 캐시 매개변수는 조금 더 어렵지만, 그래도 나쁘지 않다.
+@ Cache parameters are a bit more difficult, but still not bad.
 
-@<타입 정의@>=
+@<Type definitions@>=
 type cParam int
 @#
 const (
@@ -412,29 +482,32 @@ type cpvSpec struct {
 	powerOfTwo     bool   // must it be a power of two?
 }
 
-@ 연산 코드가 가장 쉽다.
+@ Operation codes are the easiest of all.
 
-@<타입 정의@>=
+@<Type definitions@>=
 type opSpec struct {
 	name   string // symbolic name
 	v      int    // internal code
 	defval int    // default value
 }
 
-@ 매개변수 대부분은 \.{mmixpipe}의 |machine| 필드다. 그러나 몇 개는 이 모듈만 쓴다. 여기서
-아래에서 쓰는 주된 표들을 정의한다.
+@ Most of the parameters are fields of the |machine| that is defined
+in \.{mmixpipe}; but some are private to this module. Here we
+define the main tables used below.
 
-보충: 원본의 \PV\ 표는 전역 변수들의 주소를 담았다. 여기서는 기계의 필드와 |configReader|의
-필드를 가리켜야 하므로, 표를 |MMIXConfig| 안에서 만든다. 원본은 |disablesecurity|의 값을 |bool|
-변수 |security_disabled|에 |int|로 억지로 넣었다. 여기서는 |int| 필드에 받았다가 마지막에
-옮긴다.
+Supplement: The original's \PV\ table contains the addresses of global
+variables. Here it must point to fields of the machine and fields of
+|configReader|, so we build the table inside |MMIXConfig|. The original
+forced the value of \.{disablesecurity} as an |int| into its |bool| variable
+|security_disabled|. Here it is received in an |int| field, and copied at the
+end.
 
-@<설정하는 동안의 다른 상태@>=
+@<Other state during configuration@>=
 fetchBufSize, writeBufSize, reorderBufSize, memBusBytes, hardwarePT int
 disableSecurity                                                    int
 maxCycs                                                            int
 
-@ @<\PV\ 표를 만든다@>=
+@ @<Build the \PV\ table@>=
 mx.securityDisabled = false
 pv := []pvSpec{
 	{"fetchbuffer", &cf.fetchBufSize, 4, 1, intMax, false},
@@ -464,12 +537,13 @@ pv := []pvSpec{
 	{"memchunksmax", &mx.memChunksMax, 1000, 1, intMax, false},
 	{"hashprime", &mx.hashPrime, 2003, 2, intMax, false}}
 
-@ 원본의 \.{INT\_MAX}는 32비트 |int|의 가장 큰 값이다.
+@ Supplement: The original's \.{INT\_MAX} is the largest value of a 32-bit
+|int|.
 
-@<상수@>=
+@<Constants@>=
 const intMax = 1<<31 - 1
 
-@ @<표@>=
+@ @<Tables@>=
 var cpv = []cpvSpec{
 	{"associativity", assoc, 1, 1, intMax, true},
 	{"blocksize", blksz, 8, 8, 8192, true},
@@ -493,14 +567,16 @@ var opTable = []opSpec{
 	{"fint", fint, 4}, {"fix", fix, 2}, {"flot", flot, 2},
 	{"feps", feps, 4}}
 
-@ 루틴 |newCache|는 기본값을 가진 |cache| 구조체를 만든다. (이 기본값들은 \CPV\ 표에서 읽지
-않고 프로그램에 ``박혀'' 있다.)
+@ The |newCache| routine creates a |cache| structure with default values.
+(These default values are ``hard-wired'' into the program, not actually
+read from the \CPV\ table.)
 
-보충: 원본은 메모리를 할당할 수 없으면 공황 메시지를 냈다. \GO/에서는 할당이 실패하지 않으므로
-그런 검사를 모두 뺐다.
+Supplement: The original issued a panic message when it couldn't allocate
+memory. An allocation doesn't fail in \GO/, so all such tests have been
+omitted.
 @.Can't allocate...@>
 
-@<함수들@>=
+@<Subroutines@>=
 func newCache(name string) *cache {
 	c := new(cache)
 	c.aa = 1 // default associativity, should equal |cpv[0].defval|
@@ -523,7 +599,7 @@ func newCache(name string) *cache {
 	return c
 }
 
-@ @<기본값으로 초기화한다@>=
+@ @<Initialize to defaults@>=
 mx.ITcache = newCache("ITcache")
 mx.DTcache = newCache("DTcache")
 mx.Icache, mx.Dcache, mx.Scache = nil, nil, nil
@@ -535,12 +611,14 @@ for j = 0; j < len(opTable); j++ {
 	mx.pipeSeq[opTable[j].v][1] = 0 // one stage
 }
 
-@* 명세 읽기. 설정 파일을 처리할 준비를 하기 전에, 기능 장치의 수를 세어서 공간을 얼마나 할당할지
-알아야 한다.
+@* Reading the specs. Before we're ready to process the configuration file,
+we need to count the number of functional units, so that we know
+how much space to allocate for them.
 
-늘 특별한 배경 장치를 하나 두어서, \.{TRAP}과 \.{TRIP} 명령을 누군가가 반드시 다루게 한다.
+A special background unit is always provided, just to make sure that
+\.{TRAP} and \.{TRIP} instructions are handled by somebody.
 
-@<기능 장치를 세고 할당한다@>=
+@<Count and allocate the functional units@>=
 mx.funitCount = 0
 for cf.token != "end" {
 	cf.getToken()
@@ -556,15 +634,17 @@ mx.funit[mx.funitCount].name = "%%"
 mx.funit[mx.funitCount].ops[0] = 0x80000000 // \.{TRAP}
 mx.funit[mx.funitCount].ops[7] = 0x1        // \.{TRIP}
 
-@ 이제 명세를 읽고 따를 수 있다. 이 프로그램은 잘못을 너그럽게 봐주려고 애쓰지 않고, 아주
-효율적이려고 애쓰지도 않는다.
+@ Now we can read the specifications and obey them. This program doesn't
+bother to be very tolerant of errors, nor does it try to be very efficient.
 
-덧붙여, 명세를 뜻 있는 방식으로 줄마다 나눌 필요는 없다. 그냥 토큰 하나씩 읽는다.
+Incidentally, the specifications don't have to be broken into individual lines
+in any meaningful way. We simply read them token by token.
 
-보충: 원본의 |rewind|는 파일의 처음으로 돌아가고 파일 끝 표시를 지운다. 여기서는 |cfile|의
-필드를 직접 되돌린다. 루틴 |getToken|의 버퍼는 그대로 남는다.
+Supplement: The original's |rewind| goes back to the beginning of the file
+and clears the end-of-file indicator. Here we restore the fields of |cfile|
+directly. The buffer of |getToken| remains as it was.
 
-@<모든 명세를 기록한다@>=
+@<Record all the specs@>=
 cf.configFile.f.Seek(0, io.SeekStart)
 cf.configFile.r.Reset(cf.configFile.f)
 cf.configFile.pos, cf.configFile.eof = 0, false
@@ -575,18 +655,18 @@ for cf.token != "end" {
 	if cf.token == "end" {
 		break
 	}
-	@<|token|이 매개변수 이름이면 \PV\ 명세를 처리한다@>
-	@<|token|이 캐시 이름이면 캐시 명세를 처리한다@>
-	@<|token|이 연산 이름이면 파이프 명세를 처리한다@>
+	@<If |token| is a parameter name, process a \PV\ spec@>
+	@<If |token| is a cache name, process a cache spec@>
+	@<If |token| is an operation name, process a pipe spec@>
 	if cf.token == "unit" {
-		@<기능 명세를 처리한다@>
+		@<Process a functional spec@>
 	}
 	cf.configPanic("Configuration syntax error: Specification can't start with `%s'",
 		cf.token)
 @.Configuration syntax error...@>
 }
 
-@ @<|token|이 매개변수 이름이면...@>=
+@ @<If |token| is a parameter name, process a \PV\ spec@>=
 for j = 0; j < len(pv); j++ {
 	if cf.token == pv[j].name {
 		n = cf.getInt()
@@ -608,7 +688,7 @@ if j < len(pv) {
 	continue
 }
 
-@ @<|token|이 캐시 이름이면...@>=
+@ @<If |token| is a cache name, process a cache spec@>=
 switch cf.token {
 case "ITcache":
 	cf.pcs(mx.ITcache)
@@ -642,7 +722,7 @@ case "Scache":
 	continue
 }
 
-@ @<함수들@>=
+@ @<Subroutines@>=
 func (cf *configReader) ppol(rr *replacePolicy) { // subroutine to scan for a replacement policy
 	cf.getToken()
 	switch cf.token {
@@ -659,7 +739,7 @@ func (cf *configReader) ppol(rr *replacePolicy) { // subroutine to scan for a re
 	}
 }
 
-@ @<함수들@>=
+@ @<Subroutines@>=
 func (cf *configReader) pcs(c *cache) { // subroutine to process a cache spec
 	var j, n int
 	cf.getToken()
@@ -684,10 +764,10 @@ func (cf *configReader) pcs(c *cache) { // subroutine to process a cache spec
 	if cpv[j].powerOfTwo && n&(n-1) != 0 {
 		cf.configPanic("Configuration error: %s must be power of 2", cpv[j].name)
 	}
-	@<캐시 매개변수 |j|를 |n|으로 정한다@>
+	@<Set cache parameter |j| to |n|@>
 }
 
-@ @<캐시 매개변수 |j|를...@>=
+@ @<Set cache parameter |j| to |n|@>=
 switch cpv[j].v {
 case assoc:
 	c.aa = n
@@ -718,10 +798,11 @@ case prts:
 	c.ports = n
 }
 
-@ 보충: 원본은 파이프라인 시간의 열 끝에 0을 쓰지 않는다. 그래서 같은 연산을 두 번 지정하면
-앞 명세의 뒤 단계들이 남을 수 있다. 여기서도 그렇다.
+@ Supplement: The original doesn't put a zero at the end of the sequence of
+pipeline times. So if the same operation is specified twice, the final stages
+of the earlier spec might remain. The same is true here.
 
-@<|token|이 연산 이름이면...@>=
+@<If |token| is an operation name, process a pipe spec@>=
 for j = 0; j < len(opTable); j++ {
 	if cf.token == opTable[j].name {
 		for i = 0; ; i++ {
@@ -750,7 +831,7 @@ if j < len(opTable) {
 	continue
 }
 
-@ @<기능 명세를...@>=
+@ @<Process a functional spec@>=
 cf.getToken()
 if len(cf.token) > 15 {
 	cf.configPanic("Configuration error: `%s' is more than 15 characters long", cf.token)
@@ -784,19 +865,22 @@ if len(cf.token) != 64 {
 mx.funitCount++
 continue
 
-@* 검사와 할당. 설정 파일의 데이터를 모두 받아들였다고 싸움이 끝난 것은 아니다. 아직 서로 다른
-양들 사이의 상호 작용을 검사해야 하고, 캐시 블록과 코루틴 따위를 위한 공간을 할당해야 한다.
+@* Checking and allocating. The battle is only half over when we've
+absorbed all the data of the configuration file. We still must check for
+interactions between different quantities, and we must allocate
+space for cache blocks, coroutines, etc.
 
-가장 어려운 일 가운데 하나는 기능 장치마다 필요한 파이프라인 단계의 최대 수를 정하는 것이다.
-그것부터 맞붙어 보자.
+One of the most difficult tasks facing us is to determine the maximum number
+of pipeline stages needed by each functional unit. Let's tackle that first.
 
-보충: 원본은 장치의 코루틴들을 배열에 나란히 두어 |self+1|로 다음 단계를 얻었다. 여기서는 |succ|
-필드를 정한다.
+Supplement: The original placed the coroutines of a unit side by side in an
+array, and obtained the next stage from |self+1|. Here we set the field
+|succ|.
 
-@<기능 장치마다 코루틴을 할당한다@>=
-@<연산 코드마다 필요한 파이프라인 단계의 표를 만든다@>
+@<Allocate coroutines in each functional unit@>=
+@<Build table of pipeline stages needed for each opcode@>
 for j = 0; j <= mx.funitCount; j++ {
-	@<|funit[j]|에 필요한 단계의 수 |n|을 정한다@>
+	@<Determine the number of stages, |n|, needed by |funit[j]|@>
 	u := &mx.funit[j]
 	u.k = n
 	u.co = make([]coroutine, n)
@@ -809,10 +893,11 @@ for j = 0; j <= mx.funitCount; j++ {
 	}
 }
 
-@ 보충: 원본의 |strlen(pipe_seq[j])|은 첫 0 바이트의 색인이다. 원본에서 |int_stages|와 |stages|는
-전역 배열이었지만, 여기서만 쓰므로 |MMIXConfig|의 지역 변수다.
+@ Supplement: The original's |strlen(pipe_seq[j])| is the index of the first
+zero byte. The original's |int_stages| and |stages| were global arrays, but
+they are used only here, so they are local variables of |MMIXConfig|.
 
-@<연산 코드마다 필요한 파이프라인 단계의 표를...@>=
+@<Build table of pipeline stages needed for each opcode@>=
 for j = div; j <= maxPipeOp; j++ {
 	intStages[j] = strlen(mx.pipeSeq[j][:])
 }
@@ -828,10 +913,11 @@ for j = 0; j < 256; j++ {
 	stages[j] = intStages[intOp[j]]
 }
 
-@ 변환표 |intOp|는 |MMIX_run| 루틴의 |internalOp| 배열과 비슷하지만, |divu|를 |div|로, |fsub|를
-|fadd|로 바꾸는 따위의 일을 한다.
+@ The |intOp| conversion table is similar to the |internalOp| array of
+the |MMIXRun| routine, but it replaces |divu| by |div|,
+|fsub| by |fadd|, etc.
 
-@<표@>=
+@<Tables@>=
 var intOp = [256]int{
 	trap, fcmp, funeq, funeq, fadd, fix, fadd, fix,
 	flot, flot, flot, flot, flot, flot, flot, flot,
@@ -866,7 +952,7 @@ var intOp = [256]int{
 	noop, noop, pushj, pushj, set, set, put, put,
 	pop, resume, save, unsave, sync, noop, get, trip}
 
-@ @<|funit[j]|에 필요한 단계의...@>=
+@ @<Determine the number of stages, |n|, needed by |funit[j]|@>=
 for i, n = 0, 0; i < 256; i++ {
 	if (mx.funit[j].ops[i>>5]<<(i&0x1f))&0x80000000 != 0 && stages[i] > n {
 		n = stages[i]
@@ -877,11 +963,13 @@ if n == 0 {
 @.Configuration error...@>
 }
 
-@ 다음으로 어려운 일은 매개변수에 따라 정해지는 캐시 구조체의 필드들을 준비하는 것이다. 이를테면
-|bb| 필드(블록 크기)에는 매개변수를 넣었지만, |b|~필드(블록 크기의 로그)도 계산해야 하고, 캐시 블록
-자체도 만들어야 한다.
+@ The next hardest thing on our agenda is to set up the cache structure
+fields that depend on the parameters. For example, although we have defined
+the parameter in the |bb| field (the block size), we also need to compute the
+|b|~field (log of the block size), and we must create the cache blocks
+themselves.
 
-@<함수들@>=
+@<Subroutines@>=
 func lg(n int) int { // compute binary logarithm
 	l := 0
 	for j := n; j != 0; j >>= 1 {
@@ -890,9 +978,10 @@ func lg(n int) int { // compute binary logarithm
 	return l - 1
 }
 
-@ 보충: 원본은 메모리 할당에 실패하면 공황 메시지를 냈지만, 여기서는 그 검사를 뺐다.
+@ Supplement: The original issued a panic message when an allocation failed;
+those tests have been omitted here.
 
-@<함수들@>=
+@<Subroutines@>=
 func (cf *configReader) allocCache(c *cache, name string) {
 	if c.bb < c.gg {
 		cf.configPanic("Configuration error: blocksize of %s is less than granularity", name)
@@ -914,26 +1003,27 @@ func (cf *configReader) allocCache(c *cache, name string) {
 		cf.configPanic("Configuration error: %s does write-around with granularity %d",
 			name, c.gg)
 	}
-	@<캐시 |c|의 캐시 집합들을 할당한다@>
+	@<Allocate the cache sets for cache |c|@>
 	if c.vv != 0 {
-		@<캐시 |c|의 희생자 캐시를 할당한다@>
+		@<Allocate the victim cache for cache |c|@>
 	}
 	c.inbuf = newBlock(c, 0)
 	c.outbuf = newBlock(c, 0)
 	if name[0] != 'S' {
-		@<캐시 |c|의 읽기 코루틴들을 할당한다@>
+		@<Allocate reader coroutines for cache |c|@>
 	}
 }
 
-@ 보충: 캐시 블록 하나를 만드는 일은 여러 곳에서 하므로 함수로 둔다. 원본의 |calloc|처럼 태그는
-0이다. 필드 |pos|는 집합 안의 위치다.
+@ Supplement: A cache block is made in several places, so there's a function
+for it. Its tag is zero, as it was with the original's |calloc|. The field
+|pos| is its position within the set.
 
-@<함수들@>=
+@<Subroutines@>=
 func newBlock(c *cache, pos int) cacheblock {
 	return cacheblock{dirty: make([]bool, c.bb>>c.g), data: make([]Octa, c.bb>>3), pos: pos}
 }
 
-@ @<캐시 |c|의 캐시 집합들을...@>=
+@ @<Allocate the cache sets for cache |c|@>=
 c.set = make([]cacheset, c.cc)
 for j := 0; j < c.cc; j++ {
 	c.set[j] = make(cacheset, c.aa)
@@ -943,14 +1033,14 @@ for j := 0; j < c.cc; j++ {
 	}
 }
 
-@ @<캐시 |c|의 희생자 캐시를...@>=
+@ @<Allocate the victim cache for cache |c|@>=
 c.victim = make(cacheset, c.vv)
 for k := 0; k < c.vv; k++ {
 	c.victim[k] = newBlock(c, k)
 	c.victim[k].tag = sign32 << 32 // invalid tag
 }
 
-@ @<캐시 |c|의 읽기 코루틴들을...@>=
+@ @<Allocate reader coroutines for cache |c|@>=
 c.reader = make([]coroutine, c.ports)
 for j := 0; j < c.ports; j++ {
 	c.reader[j].stage = vanish
@@ -966,7 +1056,7 @@ for j := 0; j < c.ports; j++ {
 	}
 }
 
-@ @<캐시들을 할당한다@>=
+@ @<Allocate the caches@>=
 cf.allocCache(mx.ITcache, "ITcache")
 mx.ITcache.filler.name, mx.ITcache.filler.stage = "ITfiller", fillFromVirt
 cf.allocCache(mx.DTcache, "DTcache")
@@ -981,10 +1071,10 @@ if mx.Dcache != nil {
 	mx.Dcache.flusher.name, mx.Dcache.flusher.stage = "Dflusher", flushToMem
 }
 if mx.Scache != nil {
-	@<S-캐시를 할당하고 1차 캐시와 맞는지 검사한다@>
+	@<Allocate the S-cache, and check that it matches the primary caches@>
 }
 
-@ @<S-캐시를 할당하고...@>=
+@ @<Allocate the S-cache, and check that it matches the primary caches@>=
 cf.allocCache(mx.Scache, "Scache")
 if mx.Scache.bb < mx.Icache.bb {
 	cf.configPanic("Configuration error: Scache blocks smaller than Icache blocks")
@@ -1002,10 +1092,12 @@ mx.Dcache.flusher.stage = flushToS
 mx.Scache.filler.name, mx.Scache.filler.stage = "Sfiller", fillFromMem
 mx.Scache.flusher.name, mx.Scache.flusher.stage = "Sflusher", flushToMem
 
-@ 이제 거의 끝났다. 남은 중요한 일은 코루틴 스케줄을 위한 큐의 고리를 할당하는 것뿐이다. 그러려면
-스케줄하는 쪽과 스케줄되는 쪽 사이에 생길 수 있는 가장 긴 기다림 시간을 알아야 한다.
+@ Now we are nearly done. The only nontrivial task remaining is
+to allocate the ring of queues for coroutine scheduling; for this we
+need to determine the maximum waiting time that will occur between
+scheduler and schedulee.
 
-@<스케줄 큐를 할당한다@>=
+@<Allocate the scheduling queue@>=
 mx.busWords = cf.memBusBytes >> 3
 j = max(mx.memReadTime, mx.memWriteTime)
 n = 1
@@ -1027,10 +1119,11 @@ for k := range mx.ring {
 	mx.ring[k].stage = maxStage
 }
 
-@ 보충: 원본은 버퍼들을 포인터로 할당했다. 여기서는 배열과 그 원소들의 |idx| 필드를 만들고,
-재정렬 버퍼의 제어 블록마다 |link|를 부른다.
+@ Supplement: The original allocated its buffers by means of pointers. Here
+we make the arrays and the |idx| fields of their elements, and call |link|
+for each control block of the reorder buffer.
 
-@<마지막 잔손질을 한다@>=
+@<Touch up last-minute trivia@>=
 if mx.hashPrime <= mx.memChunksMax {
 	cf.configPanic("Configuration error: hashprime must exceed memchunksmax")
 @.Configuration error...@>
@@ -1055,7 +1148,7 @@ for k := range mx.wbuf {
 	mx.wbuf[k].idx = k
 }
 mx.wbufBot, mx.wbufTop = &mx.wbuf[0], &mx.wbuf[cf.writeBufSize]
-@<분기 예측 표를 할당한다@>
+@<Allocate the branch prediction table@>
 mx.l = make([]specnode, mx.lringSize)
 @:l}{\ID{l} (ring of local registers)@>
 j = mx.busWords
@@ -1067,7 +1160,7 @@ mx.dispatchStat = make([]int32, mx.dispatchMax+1)
 mx.noHardwarePT = cf.hardwarePT == 0
 mx.securityDisabled = cf.disableSecurity != 0
 
-@ @<분기 예측 표를...@>=
+@ @<Allocate the branch prediction table@>=
 if mx.bpN == 0 {
 	mx.bpTable = nil
 } else { // a branch prediction table is desired
@@ -1077,9 +1170,10 @@ if mx.bpN == 0 {
 	mx.bpTable = make([]int8, 1<<(mx.bpA+mx.bpB+mx.bpC))
 }
 
-@* 모두 합치기. 드디어 바라던 설정 서브루틴이다.
+@* Putting it all together. Here then is the desired configuration
+subroutine.
 
-@<함수들@>=
+@<Subroutines@>=
 func (mx *machine) MMIXConfig(filename string) {
 	var i, j, n int
 	var intStages [maxRealCommand + 1]int // stages as function of |internalOp|
@@ -1090,14 +1184,15 @@ func (mx *machine) MMIXConfig(filename string) {
 		cf.configPanic("Can't open configuration file %s", filename)
 @.Can't open...@>
 	}
-	@<\PV\ 표를 만든다@>
-	@<기본값으로 초기화한다@>
-	@<기능 장치를 세고 할당한다@>
-	@<모든 명세를 기록한다@>
-	@<기능 장치마다 코루틴을 할당한다@>
-	@<캐시들을 할당한다@>
-	@<스케줄 큐를 할당한다@>
-	@<마지막 잔손질을 한다@>
+	@<Build the \PV\ table@>
+	@<Initialize to defaults@>
+	@<Count and allocate the functional units@>
+	@<Record all the specs@>
+	@<Allocate coroutines in each functional unit@>
+	@<Allocate the caches@>
+	@<Allocate the scheduling queue@>
+	@<Touch up last-minute trivia@>
 }
 
-@* 찾아보기.
+@* Index.
+

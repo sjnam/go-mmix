@@ -1,4 +1,4 @@
-//line mmixmem.gw:30
+//line mmixmem.gw:35
 package main
 
 import (
@@ -9,7 +9,7 @@ import (
 
 var kind = [4]string{"byte", "wyde", "tetra", "octa"}
 
-//line mmixmem.gw:140
+//line mmixmem.gw:156
 const (
 	hioBase   = 1 << 48            // physical address of device 0
 	hioSize   = 1 << 16            // number of bytes occupied by one device
@@ -23,7 +23,7 @@ const (
 	hioMagic  = 0x4e4e49582d48494f // \.{"NNIX-HIO"}
 )
 
-//line mmixmem.gw:369
+//line mmixmem.gw:410
 const (
 	blkBase    = hioBase + hioSize  // physical address of device 1
 	blkSize    = 1024               // number of bytes in a block
@@ -35,7 +35,7 @@ const (
 	blkInt     = 1 << 8             // bit of rQ set when a command finishes
 )
 
-//line mmixmem.gw:158
+//line mmixmem.gw:175
 type hio struct {
 	mx     *machine
 	io     *mmixio.IO
@@ -46,7 +46,7 @@ type hio struct {
 	rv     Octa // register \.{RV}
 }
 
-//line mmixmem.gw:381
+//line mmixmem.gw:422
 type blk struct {
 	mx     *machine
 	f      *os.File // the disk image
@@ -59,14 +59,14 @@ type blk struct {
 	count  int      // cycles left until that command finishes
 }
 
-//line mmixmem.gw:50
+//line mmixmem.gw:58
 func (mx *machine) specRead(addr Octa, size int) Octa {
 	var val Octa
 	size &= 0x3
 	addr = addr&^0xffffffff | Octa(Tetra(addr)&-(Tetra(1)<<size))
 	if mx.hioDev != nil && addr-hioBase < hioSize {
 
-//line mmixmem.gw:173
+//line mmixmem.gw:192
 		var reg Octa
 		switch addr&^7 - hioBase {
 		case hioID:
@@ -80,10 +80,10 @@ func (mx *machine) specRead(addr Octa, size int) Octa {
 		}
 		val = reg >> ((8 - (1 << size) - int(addr&7)) << 3)
 
-//line mmixmem.gw:56
+//line mmixmem.gw:64
 	} else if mx.blkDev != nil && addr-blkBase < hioSize {
 
-//line mmixmem.gw:396
+//line mmixmem.gw:437
 		var reg Octa
 		switch addr&^7 - blkBase {
 		case hioID:
@@ -97,7 +97,7 @@ func (mx *machine) specRead(addr Octa, size int) Octa {
 		}
 		val = reg >> ((8 - (1 << size) - int(addr&7)) << 3)
 
-//line mmixmem.gw:58
+//line mmixmem.gw:66
 	} else if mx.verbose&interactiveReadBit != 0 {
 		mx.printf("** Read %s from loc %016x: ", kind[size], addr)
 		mx.stdin.fgets(mx.specBuf[:], 20)
@@ -114,7 +114,7 @@ func (mx *machine) specRead(addr Octa, size int) Octa {
 	if mx.verbose&showSpecBit != 0 {
 		mx.printf("   (spec_read ")
 
-//line mmixmem.gw:80
+//line mmixmem.gw:88
 		switch size {
 		case 0:
 			mx.printf("%02x", Tetra(val))
@@ -126,13 +126,13 @@ func (mx *machine) specRead(addr Octa, size int) Octa {
 			mx.printf("%016x", val)
 		}
 
-//line mmixmem.gw:74
+//line mmixmem.gw:82
 		mx.printf(" from %016x at time %d)\n", addr, int32(Tetra(mx.ticks)))
 	}
 	return val << ((8 - (1 << size) - int(addr&7)) << 3)
 }
 
-//line mmixmem.gw:98
+//line mmixmem.gw:108
 func (mx *machine) specWrite(addr, val Octa, size int) {
 	if mx.verbose&showSpecBit != 0 {
 		size &= 0x3
@@ -140,7 +140,7 @@ func (mx *machine) specWrite(addr, val Octa, size int) {
 		val >>= (8 - (1 << size) - int(addr&7)) << 3
 		mx.printf("   (spec_write ")
 
-//line mmixmem.gw:80
+//line mmixmem.gw:88
 		switch size {
 		case 0:
 			mx.printf("%02x", Tetra(val))
@@ -152,12 +152,12 @@ func (mx *machine) specWrite(addr, val Octa, size int) {
 			mx.printf("%016x", val)
 		}
 
-//line mmixmem.gw:105
+//line mmixmem.gw:115
 		mx.printf(" to %016x at time %d)\n", addr, int32(Tetra(mx.ticks)))
 	}
 	if mx.hioDev != nil && addr-hioBase < hioSize && size == 3 && addr&7 == 0 {
 
-//line mmixmem.gw:191
+//line mmixmem.gw:212
 		h := mx.hioDev
 		switch addr - hioBase {
 		case hioArg0:
@@ -197,11 +197,11 @@ func (mx *machine) specWrite(addr, val Octa, size int) {
 			h.done++
 		}
 
-//line mmixmem.gw:109
+//line mmixmem.gw:119
 	}
 	if mx.blkDev != nil && addr-blkBase < hioSize && size == 3 && addr&7 == 0 {
 
-//line mmixmem.gw:414
+//line mmixmem.gw:456
 		d := mx.blkDev
 		switch addr - blkBase {
 		case blkBlock:
@@ -214,18 +214,18 @@ func (mx *machine) specWrite(addr, val Octa, size int) {
 			}
 		}
 
-//line mmixmem.gw:112
+//line mmixmem.gw:122
 	}
 }
 
-//line mmixmem.gw:241
+//line mmixmem.gw:269
 func (h *hio) piece(v Octa, size int) (pa Octa, n int, ok bool) {
 	n = size
 	if h.rv == 0 || v&signBit != 0 {
 		pa = v &^ signBit
 	} else {
 
-//line mmixmem.gw:260
+//line mmixmem.gw:291
 		rv := h.rv
 		sh := uint(rv >> 40 & 0xff)
 		if sh < 13 || sh > 48 {
@@ -253,7 +253,7 @@ func (h *hio) piece(v Octa, size int) (pa Octa, n int, ok bool) {
 			return 0, 0, false
 		}
 
-//line mmixmem.gw:292
+//line mmixmem.gw:323
 		for ; d > 0; d-- {
 			x := h.mx.magicRead(t + 8*a[d])
 			if x&signBit == 0 || (x^rv)&0x1ff8 != 0 {
@@ -271,7 +271,7 @@ func (h *hio) piece(v Octa, size int) (pa Octa, n int, ok bool) {
 			n = left
 		}
 
-//line mmixmem.gw:247
+//line mmixmem.gw:275
 	}
 	if n != 0 && (pa >= hioBase || pa+Octa(n-1) >= hioBase) {
 		return 0, 0, false
@@ -279,7 +279,7 @@ func (h *hio) piece(v Octa, size int) (pa Octa, n int, ok bool) {
 	return pa, n, true
 }
 
-//line mmixmem.gw:318
+//line mmixmem.gw:352
 func (h *hio) StdinChr() byte { return h.mx.StdinChr() }
 
 func (h *hio) MMGetChars(buf []byte, size int, addr Octa, stop int) int {
@@ -311,7 +311,7 @@ func (h *hio) MMPutChars(buf []byte, size int, addr Octa) {
 	}
 }
 
-//line mmixmem.gw:431
+//line mmixmem.gw:476
 func (d *blk) tick() {
 	if d.cmd == 0 {
 		return
@@ -326,7 +326,7 @@ func (d *blk) tick() {
 		var b [blkSize]byte
 		if val == 1 {
 
-//line mmixmem.gw:455
+//line mmixmem.gw:500
 			if _, err := d.f.ReadAt(b[:], int64(d.block)*blkSize); err == nil {
 				for k := 0; k < blkSize; k += 8 {
 					var o Octa
@@ -338,10 +338,10 @@ func (d *blk) tick() {
 				d.result = 0
 			}
 
-//line mmixmem.gw:445
+//line mmixmem.gw:490
 		} else {
 
-//line mmixmem.gw:467
+//line mmixmem.gw:512
 			for k := 0; k < blkSize; k += 8 {
 				o := mx.magicRead(d.addr + Octa(k))
 				for j := 7; j >= 0; j-- {
@@ -353,7 +353,7 @@ func (d *blk) tick() {
 				d.result = 0
 			}
 
-//line mmixmem.gw:447
+//line mmixmem.gw:492
 		}
 	}
 	d.done++

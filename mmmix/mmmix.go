@@ -1,4 +1,4 @@
-//line mmmix.gw:23
+//line mmmix.gw:29
 package main
 
 import (
@@ -11,7 +11,7 @@ import (
 	"github.com/sjnam/go-mmix/mmixio"
 )
 
-//line mmmix.gw:919
+//line mmmix.gw:997
 type cfile struct {
 	f   *os.File      // the file being read; |nil| if standard input
 	r   *bufio.Reader // read buffer
@@ -19,13 +19,13 @@ type cfile struct {
 	eof bool          // end-of-file indicator (|feof|)
 }
 
-//line mmmix.gw:161
+//line mmmix.gw:188
 const bufSize = 100
 
-//line mmmix.gw:438
+//line mmmix.gw:486
 const kernelBoot = 0x8000000500000000 // where the kernel starts
 
-//line mmmix.gw:457
+//line mmmix.gw:507
 const (
 	mm       = 0x98 // the escape code of the \.{mmo} format
 	lopQuote = 0x0  // the quotation lopcode
@@ -42,7 +42,7 @@ const (
 	lopEnd   = 0xc  // the end-it-all lopcode
 )
 
-//line mmmix.gw:296
+//line mmmix.gw:334
 func (mx *machine) undumpOcta(f *cfile, name string, dat *Octa) bool {
 	var t Tetra
 	for k := 0; k < 8; k++ {
@@ -65,7 +65,7 @@ func (mx *machine) undumpOcta(f *cfile, name string, dat *Octa) bool {
 	return true
 }
 
-//line mmmix.gw:478
+//line mmmix.gw:530
 func (mx *machine) kernelTet(f *cfile, name string) Tetra {
 	var b [4]byte
 	if _, err := io.ReadFull(f.r, b[:]); err != nil {
@@ -93,7 +93,7 @@ func (mx *machine) kernelErr(name string) {
 	panic(exitSignal(-4))
 }
 
-//line mmmix.gw:510
+//line mmmix.gw:564
 func (mx *machine) kernelLoad(loc Octa, t Tetra, xor bool) {
 	if loc&signBit == 0 || loc-signBit >= hioBase {
 		mx.errprintf("Panic: Kernel location %016x isn't in negative memory!\n", loc)
@@ -111,7 +111,7 @@ func (mx *machine) kernelLoad(loc Octa, t Tetra, xor bool) {
 	mx.memWrite(a, o)
 }
 
-//line mmmix.gw:762
+//line mmmix.gw:833
 func readHex(p []byte) Octa {
 	var h, l Tetra
 	d := make([]byte, 0, len(p))
@@ -142,7 +142,7 @@ scan:
 	return Octa(h)<<32 | Octa(l)
 }
 
-//line mmmix.gw:927
+//line mmmix.gw:1005
 func openCfile(name string) *cfile {
 	f, err := os.Open(name)
 	if err != nil {
@@ -151,7 +151,7 @@ func openCfile(name string) *cfile {
 	return &cfile{f: f, r: bufio.NewReader(f)}
 }
 
-//line mmmix.gw:940
+//line mmmix.gw:1019
 func (c *cfile) fgets(buf []byte, n int) bool {
 	if c.eof {
 		return false
@@ -177,7 +177,7 @@ func (c *cfile) fgets(buf []byte, n int) bool {
 	return true
 }
 
-//line mmmix.gw:969
+//line mmmix.gw:1049
 func strlen(b []byte) int {
 	if n := bytes.IndexByte(b, 0); n >= 0 {
 		return n
@@ -197,7 +197,7 @@ func isspace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'
 }
 
-//line mmmix.gw:994
+//line mmmix.gw:1077
 func sscanfD(b []byte) (int32, bool) {
 	s := cstr(b)
 	i := 0
@@ -223,7 +223,7 @@ func sscanfD(b []byte) (int32, bool) {
 	return int32(v), true
 }
 
-//line mmmix.gw:1026
+//line mmmix.gw:1113
 func sscanfX(s []byte, w1, w2 int) (Tetra, Tetra, bool) {
 	h, s, ok := scanHexField(s, w1)
 	if !ok {
@@ -240,7 +240,7 @@ func scanHexField(s []byte, width int) (Tetra, []byte, bool) {
 	var buf []byte
 	nDigits := true
 
-//line mmmix.gw:1052
+//line mmmix.gw:1139
 	signOK, pfxOK, nzDigits, haveSign := true, true, true, false
 scan:
 	for ; width > 0 && len(buf) < len(s); width-- {
@@ -264,7 +264,7 @@ scan:
 		buf = append(buf, c)
 	}
 
-//line mmmix.gw:1042
+//line mmmix.gw:1129
 	if nDigits {
 		return 0, s, false
 	}
@@ -272,7 +272,7 @@ scan:
 		buf = buf[:len(buf)-1]
 	}
 
-//line mmmix.gw:1076
+//line mmmix.gw:1163
 	rest := s[len(buf):]
 	neg := buf[0] == '-'
 	if buf[0] == '+' || buf[0] == '-' {
@@ -287,19 +287,19 @@ scan:
 	}
 	return Tetra(v), rest, true
 
-//line mmmix.gw:1049
+//line mmmix.gw:1136
 }
 
-//line mmmix.gw:39
+//line mmmix.gw:45
 func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
-	mx := &machine{ /*line mmmix.gw:68*/ out: bufio.NewWriter(stdout),
-//line mmmix.gw:69
+	mx := &machine{ /*line mmmix.gw:76*/ out: bufio.NewWriter(stdout),
+//line mmmix.gw:77
 		stderr: stderr,
-		stdin:  &cfile{r: bufio.NewReader(stdin)} /*line mmmix.gw:40*/}
-//line mmmix.gw:41
+		stdin:  &cfile{r: bufio.NewReader(stdin)} /*line mmmix.gw:46*/}
+//line mmmix.gw:47
 	defer func() {
 
-//line mmmix.gw:77
+//line mmmix.gw:87
 		mx.out.Flush()
 		if mx.io != nil {
 			mx.io.FlushAll()
@@ -318,10 +318,10 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 			code = int(e)
 		}
 
-//line mmmix.gw:43
+//line mmmix.gw:49
 	}()
 
-//line mmmix.gw:164
+//line mmmix.gw:191
 	var (
 		n, m           int                    // temporary integers
 		curLoc         Octa                   // the current location
@@ -337,9 +337,9 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 		diskFileName   string                 // supplement: disk image given by \.{-d}
 	)
 
-//line mmmix.gw:45
+//line mmmix.gw:51
 
-//line mmmix.gw:114
+//line mmmix.gw:132
 	argc := len(args)
 	for n = 1; n < len(args) && len(args[n]) > 0 && args[n][0] == '-'; n++ {
 		if len(args[n]) > 1 && args[n][1] == 's' {
@@ -360,15 +360,15 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 	configFileName := args[argc-2]
 	progFileName := args[argc-1]
 
-//line mmmix.gw:46
+//line mmmix.gw:52
 	mx.MMIXConfig(configFileName)
 	mx.MMIXInit()
 	mx.io = mmixio.New(mx, mx.out, stderr)
 
-//line mmmix.gw:135
+//line mmmix.gw:153
 	if len(progFileName) > 4 && progFileName[len(progFileName)-4:] == ".mmb" {
 
-//line mmmix.gw:265
+//line mmmix.gw:301
 		progFile = openCfile(progFileName)
 		if progFile == nil {
 			mx.errprintf("Panic: Can't open MMIX binary file %s!\n", progFileName)
@@ -388,7 +388,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 				curLoc = curLoc>>61<<32 | curLoc&0xffffffff // apply trivial mapping function for each segment
 			}
 
-//line mmmix.gw:319
+//line mmmix.gw:357
 			for {
 				if !mx.undumpOcta(progFile, progFileName, &curDat) {
 					mx.errprintf("Unexpected end of file on %s!\n", progFileName)
@@ -404,7 +404,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 					panic(exitSignal(-5))
 				}
 
-//line mmmix.gw:243
+//line mmmix.gw:273
 				if newChunk {
 					mx.memWrite(curLoc, curDat)
 				} else {
@@ -412,7 +412,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 				}
 				curLoc = curLoc&^0xffffffff | Octa(Tetra(curLoc)+8)
 
-//line mmmix.gw:334
+//line mmmix.gw:372
 				if Tetra(curLoc)&0xfff8 != 0 {
 					newChunk = false
 				} else {
@@ -424,10 +424,10 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 				}
 			}
 
-//line mmmix.gw:284
+//line mmmix.gw:320
 		}
 
-//line mmmix.gw:352
+//line mmmix.gw:392
 		if curLoc>>32 != 3 {
 			mx.errprintf("Panic: MMIX binary file didn't set up the stack!\n")
 
@@ -448,7 +448,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 		mx.g[rT].o = 0x80000005<<32 | mx.g[rT].o&0xffffffff
 		mx.g[rTT].o = 0x80000006<<32 | mx.g[rTT].o&0xffffffff
 
-//line mmmix.gw:380
+//line mmmix.gw:420
 		curDat = Octa(RESUME<<24+1) << 32
 		curLoc = 5 << 32
 		mx.memWrite(curLoc, curDat) // the primitive trap handler
@@ -459,7 +459,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 		curLoc = 6 << 32
 		mx.memWrite(curLoc, curDat) // more of the primitive dynamic trap handler
 
-//line mmmix.gw:391
+//line mmmix.gw:431
 		curDat = 7                  // generate a PTE with \.{rwx} permission
 		curLoc = 4 << 32            // beginning of skeleton page table
 		mx.memWrite(curLoc, curDat) // PTE for the text segment
@@ -475,17 +475,17 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 		curLoc = 4<<32 | 9<<13
 		mx.memWrite(curLoc, curDat) // PTE for the stack segment
 
-//line mmmix.gw:373
+//line mmmix.gw:413
 		mx.g[rK].o = negOne // enable all interrupts
 		mx.g[rV].o = 0x369c2004<<32 | mx.g[rV].o&0xffffffff
 		mx.pageBad, mx.pageR, mx.pageS = false, 4<<(32-13), 32
 		mx.pageMask = mx.pageMask&^0xffffffff | 0xffffffff
 		mx.pageB[1], mx.pageB[2], mx.pageB[3], mx.pageB[4] = 3, 6, 9, 12
 
-//line mmmix.gw:137
+//line mmmix.gw:155
 	} else {
 
-//line mmmix.gw:183
+//line mmmix.gw:211
 		progFile = openCfile(progFileName)
 		if progFile == nil {
 			mx.errprintf("Panic: Can't open MMIX hexadecimal file %s!\n", progFileName)
@@ -504,7 +504,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 			}
 			if buffer[12] == ':' {
 
-//line mmmix.gw:213
+//line mmmix.gw:242
 				if h, l, ok := sscanfX(cstr(buffer[:]), 4, 8); !ok {
 					mx.errprintf("Panic: Improper hexadecimal file location: `%s'!\n", cstr(buffer[:]))
 
@@ -514,10 +514,10 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 				}
 				newChunk = true
 
-//line mmmix.gw:201
+//line mmmix.gw:229
 			} else if buffer[0] == ' ' {
 
-//line mmmix.gw:225
+//line mmmix.gw:255
 				if h, l, ok := sscanfX(cstr(buffer[1:]), 8, 8); !ok {
 					mx.errprintf("Panic: Improper hexadecimal file data: `%s'!\n", cstr(buffer[:]))
 
@@ -526,7 +526,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 					curDat = Octa(h)<<32 | Octa(l)
 				}
 
-//line mmmix.gw:243
+//line mmmix.gw:273
 				if newChunk {
 					mx.memWrite(curLoc, curDat)
 				} else {
@@ -534,7 +534,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 				}
 				curLoc = curLoc&^0xffffffff | Octa(Tetra(curLoc)+8)
 
-//line mmmix.gw:233
+//line mmmix.gw:263
 				if Tetra(curLoc)&0xfff8 != 0 {
 					newChunk = false
 				} else {
@@ -544,7 +544,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 					}
 				}
 
-//line mmmix.gw:203
+//line mmmix.gw:231
 			} else {
 				mx.errprintf("Panic: Improper hexadecimal file line: `%s'!\n", cstr(buffer[:]))
 
@@ -552,16 +552,16 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 			}
 		}
 
-//line mmmix.gw:139
+//line mmmix.gw:157
 	}
 	progFile.f.Close()
 
-//line mmmix.gw:50
+//line mmmix.gw:56
 
-//line mmmix.gw:421
+//line mmmix.gw:469
 	if diskFileName != "" {
 
-//line mmmix.gw:443
+//line mmmix.gw:492
 		f, err := os.OpenFile(diskFileName, os.O_RDWR, 0)
 		if err != nil {
 			mx.errprintf("Panic: Can't open disk image %s!\n", diskFileName)
@@ -571,13 +571,13 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 		st, _ := f.Stat()
 		mx.blkDev = &blk{mx: mx, f: f, nblk: Octa(st.Size() / blkSize)}
 
-//line mmmix.gw:423
+//line mmmix.gw:471
 	}
 	if kernelFileName != "" {
 		mx.hioDev = &hio{mx: mx}
 		mx.hioDev.io = mmixio.New(mx.hioDev, mx.out, stderr)
 
-//line mmmix.gw:532
+//line mmmix.gw:587
 		kf := openCfile(kernelFileName)
 		if kf == nil {
 			mx.errprintf("Panic: Can't open kernel object file %s!\n", kernelFileName)
@@ -604,7 +604,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 					}
 					t = mx.kernelTet(kf, kernelFileName)
 
-//line mmmix.gw:568
+//line mmmix.gw:623
 				case lopLoc:
 					curLoc = mx.kernelAddress(kf, kernelFileName, t)
 					continue items
@@ -626,7 +626,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 				case lopPost, lopStab, lopEnd:
 					break items
 
-//line mmmix.gw:593
+//line mmmix.gw:650
 				case lopFixr, lopFixrx:
 					delta := yz
 					j := Tetra(0)
@@ -647,7 +647,7 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 					mx.kernelLoad(curLoc-d<<2, delta, true)
 					continue items
 
-//line mmmix.gw:558
+//line mmmix.gw:613
 				default:
 					mx.kernelErr(kernelFileName)
 				}
@@ -657,30 +657,30 @@ func mmmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) 
 		}
 		kf.f.Close()
 
-//line mmmix.gw:428
+//line mmmix.gw:476
 		if len(progFileName) > 4 && progFileName[len(progFileName)-4:] == ".mmb" {
 			mx.g[rWW].o = mx.instPtr.o
 			mx.g[rXX].o = signBit
 			mx.instPtr.o = kernelBoot
 			mx.head.loc = kernelBoot - 4
 
-//line mmmix.gw:747
+//line mmmix.gw:815
 			if mx.instPtr.o&signBit != 0 {
 				mx.g[rK].o &^= 1 << 32 // disable interrupts on |pBit|
 
 			}
 			mx.instPtr.p = nil
 
-//line mmmix.gw:434
+//line mmmix.gw:482
 		}
 	}
 
-//line mmmix.gw:51
+//line mmmix.gw:57
 	if silent {
 		return mx.MMIXSilent()
 	}
 
-//line mmmix.gw:664
+//line mmmix.gw:731
 interact:
 	for {
 		mx.printf("mmmix> ")
@@ -692,7 +692,7 @@ interact:
 		case 'q', 'x':
 			break interact
 
-//line mmmix.gw:684
+//line mmmix.gw:751
 		case 'h', '?':
 			mx.printf("The interactive commands are as follows:\n")
 			mx.printf(" <n> to run for n cycles\n")
@@ -706,7 +706,7 @@ interact:
 			mx.printf("      40[I/O read/write]+80[branch prediction details]+\n")
 			mx.printf("      100[invalid cache blocks displayed too]\n")
 
-//line mmmix.gw:699
+//line mmmix.gw:766
 			mx.printf(" -<n> to deissue n instructions\n")
 			mx.printf(" l<n> to print current value of local register n\n")
 			mx.printf(" g<n> to print current value of global register n\n")
@@ -721,7 +721,7 @@ interact:
 			mx.printf(" q to exit\n")
 			mx.printf("(Here <n> is a decimal integer, <x> is hexadecimal.)\n")
 
-//line mmmix.gw:718
+//line mmmix.gw:786
 		case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 			if v, ok := sscanfD(buffer[:]); !ok {
 				whatSay = true
@@ -739,34 +739,34 @@ interact:
 		case '@':
 			mx.instPtr.o = readHex(buffer[1:])
 
-//line mmmix.gw:747
+//line mmmix.gw:815
 			if mx.instPtr.o&signBit != 0 {
 				mx.g[rK].o &^= 1 << 32 // disable interrupts on |pBit|
 
 			}
 			mx.instPtr.p = nil
 
-//line mmmix.gw:735
+//line mmmix.gw:803
 		case 'k':
 			mx.instPtr.o ^= 0x80000000 << 32 // shortcut to kernel mode
 			if Tetra(mx.ticks) == 0 && mx.head != nil {
 				mx.head.loc ^= 0x80000000 << 32 // fix the \.{UNSAVE} loc
 			}
 
-//line mmmix.gw:747
+//line mmmix.gw:815
 			if mx.instPtr.o&signBit != 0 {
 				mx.g[rK].o &^= 1 << 32 // disable interrupts on |pBit|
 
 			}
 			mx.instPtr.p = nil
 
-//line mmmix.gw:741
+//line mmmix.gw:809
 		case 'b':
 			bp = readHex(buffer[1:])
 		case 'v':
 			mx.verbose = int(Tetra(readHex(buffer[1:])))
 
-//line mmmix.gw:795
+//line mmmix.gw:867
 		case '-':
 			if v, ok := sscanfD(buffer[1:]); !ok || v < 0 {
 				whatSay = true
@@ -793,7 +793,7 @@ interact:
 			tmp = mx.memRead(readHex(buffer[1:]))
 			mx.printf("  m[%s]=%016x\n", cstr(buffer[1:]), tmp)
 
-//line mmmix.gw:828
+//line mmmix.gw:902
 		case 'g':
 			if v, ok := sscanfD(buffer[1:]); !ok || v < 0 || v >= 256 {
 				whatSay = true
@@ -810,7 +810,7 @@ interact:
 			}
 			mx.printf("  g[%d]=%016x\n", n, mx.g[n].o)
 
-//line mmmix.gw:845
+//line mmmix.gw:919
 		case 'I':
 			if buffer[1] == 'T' {
 				mx.printCache(mx.ITcache, false)
@@ -836,7 +836,7 @@ interact:
 
 			}
 
-//line mmmix.gw:871
+//line mmmix.gw:945
 		case 'f':
 			tmp = readHex(buffer[1:])
 			if newTail := mx.prevFetch(mx.tail); newTail == mx.head {
@@ -849,7 +849,7 @@ interact:
 				mx.tail = newTail
 			}
 
-//line mmmix.gw:887
+//line mmmix.gw:962
 		case 'd':
 			if Tetra(mx.ticks) != 0 {
 				mx.printf("Sorry: I disable ITcache and DTcache only at the beginning!\n")
@@ -865,13 +865,13 @@ interact:
 				mx.instPtr.p = &mx.unknownSpec
 			}
 
-//line mmmix.gw:908
+//line mmmix.gw:983
 		case '!':
 			for j := 0; j < mx.funitCount; j++ {
 				mx.printf("unit %s %d\n", mx.funit[j].name, mx.funit[j].k)
 			}
 
-//line mmmix.gw:675
+//line mmmix.gw:742
 		default:
 			whatSay = true
 		}
@@ -880,7 +880,7 @@ interact:
 		}
 	}
 
-//line mmmix.gw:55
+//line mmmix.gw:61
 	mx.printf("Simulation ended at time %d.\n", int32(Tetra(mx.ticks)))
 	mx.printStats()
 	return 0
