@@ -1350,15 +1350,14 @@ const bignumPrec = 157 // would be 77 if we cared only about |FloatString|
 @<함수들@>=
 func (f *bignum) timesTen() {
 	var carry Tetra
-	p := f.b
-	for ; p >= f.a; p-- {
+	for p := f.b; p >= f.a; p-- {
 		x := f.dat[p]*10 + carry
 		f.dat[p] = x & 0xfffffff
 		carry = x >> 28
 	}
-	f.dat[p] = carry
 	if carry != 0 {
 		f.a--
+		f.dat[f.a] = carry
 	}
 	if f.dat[f.b] == 0 && f.b > f.a {
 		f.b--
@@ -1863,7 +1862,7 @@ x := 341 + zeros - decPt - exp
 switch {
 case q == buf0 || x >= 1413:
 	exp = -99999 // make it zero
-case x < 10:
+case x < 24:
 	exp = 99999 // make it infinity
 default:
 	@<|buf|의 숫자들을 |ff|로 옮긴다@>
@@ -1914,8 +1913,7 @@ var ff, tt bignum
 @<함수들@>=
 func (f *bignum) double() {
 	var carry Tetra
-	p := f.b
-	for ; p >= f.a; p-- {
+	for p := f.b; p >= f.a; p-- {
 		x := f.dat[p] + f.dat[p] + carry
 		if x >= 1000000000 {
 			carry, f.dat[p] = 1, x-1000000000
@@ -1923,9 +1921,9 @@ func (f *bignum) double() {
 			carry, f.dat[p] = 0, x
 		}
 	}
-	f.dat[p] = carry
 	if carry != 0 {
 		f.a--
+		f.dat[f.a] = carry
 	}
 	if f.dat[f.b] == 0 && f.b > f.a {
 		f.b--
