@@ -1,44 +1,58 @@
-% 이 파일은 MMIXware의 mmix-arith.w((c) 1999 Donald E. Knuth)를 한글 GWEB(Go)로
-% 옮긴 것으로, MMIXware 패키지의 일부가 아니다.
+% This file is a translation into GWEB (Go) of mmix-arith.w from MMIXware,
+% (c) 1999 Donald E. Knuth. It is not part of the MMIXware package.
 @i ../boilerplate.gw
 
-\input kotexgweb
 \def\title{MMIXARITH}
 \def\ff{\\{ff\kern-.05em}}
 
-@* 들어가며. 아래의 서브루틴들은 64비트 \MMIX\ 산술을 구식 32비트 컴퓨터에서
-흉내 내려고 만든 것이다. 1998년과 1999년, 커누스가 \MMIXAL과 최초의 \MMIX\
-시뮬레이터들을 쓸 때 쓰던 컴퓨터가 바로 그런 기계였다. 모든 연산은 32비트
-산술로 지어졌으며, IEEE 부동소수점 표준의 완전한 구현까지 포함한다. \CEE/
-컴파일러에 32비트 부호 없는 정수 타입이 있다는 것 말고는 아무것도 가정하지 않았다.
+@* Introduction. The subroutines below are used to simulate 64-bit \MMIX\
+arithmetic on an old-fashioned 32-bit computer---like the one the author
+had when he wrote \MMIXAL\ and the first \MMIX\ simulators in 1998 and 1999.
+All operations are fabricated from 32-bit arithmetic, including
+a full implementation of the IEEE floating point standard,
+assuming only that the \CEE/ compiler has a 32-bit unsigned integer type.
 
-커누스는 원본의 머리말에 이렇게 적었다. ``언젠가는 64비트 기계가 흔해질 것이고,
-그러면 지금 이 프로그램의 어색한 조작들은 퍽 낡아 보일 것이다. 그런 컴퓨터를 가진
-관심 있는 독자라면 이 코드를 순수한 64비트 형태로 어렵지 않게 바꿔서, 훨씬 빠르고
-단순한 루틴을 얻을 수 있을 것이다. 그때까지는 미래를 흉내 내면서 계속 진보하기를
-바랄 수밖에 없다.''
+Some day 64-bit machines will be commonplace and the awkward manipulations of
+the present program will look quite archaic. Interested readers who have such
+computers will be able to convert the code to a pure 64-bit form without
+difficulty, thereby obtaining much faster and simpler routines. Meanwhile,
+however, we can simulate the future and hope for continued progress.
 
-@ 이 문서가 바로 그 ``순수한 64비트 형태''다. 원본이 나온 지 사반세기가 지난 지금
-64비트 기계는 흔한 정도가 아니라 당연한 것이 되었고, \GO/에는 64비트 부호 없는
-정수 |uint64|와, 128비트 곱과 몫을 한 번에 내주는 표준 패키지 \.{math/bits}가 있다.
-그래서 옮긴이는 옥타바이트를 두 테트라바이트의 구조체가 아니라 |uint64| 하나로
-나타냈다. 그 결과 원본의 적잖은 서브루틴---덧셈, 뺄셈, 자리 옮김, 16비트 자리
-단위의 곱셈과 나눗셈---이 \GO/ 연산자 하나나 표준 함수 호출 하나로 줄어들어
-사라진다. 사라진 코드의 설명은 버리지 않고 제자리에 옮겨 두었다. 그것이 무엇을
-하던 코드였는지, 64비트에서는 왜 필요 없어졌는지를 함께 적었다.
+This program module has a simple structure, intended to make it
+suitable for loading with \MMIX\ simulators and assemblers.
 
-부동소수점 연산만은 사정이 다르다. 호스트 기계에도 IEEE 부동소수점 장치가 있지만,
-\GO/는 반올림 방식을 바꾸는 방법도, 부정확·넘침·아래넘침 같은 예외 플래그를 읽는
-방법도 주지 않는다. \MMIX은 이 둘을 모두 정확히 흉내 내야 하므로, 부동소수점은
-원본처럼 정수 산술로 손수 짓는다. 다만 그 정수 산술이 이제 64비트라서 코드가 훨씬
-짧아진다.
+@ Supplement: The present document is that ``pure 64-bit form.''
+Sixty-four-bit machines are no longer merely commonplace, a quarter of a
+century later; they are taken for granted. \GO/ has the unsigned 64-bit type
+|uint64|, as well as a standard package \.{math/bits} that gives us 128-bit
+products and quotients at one stroke. Therefore the translator has
+represented an octabyte by a single |uint64|, instead of by a structure with
+two tetrabytes. Many subroutines of the original---for addition, subtraction,
+and shifting, and for multiplication and division with 16-bit
+digits---thereby shrink to one \GO/ operator or one call of a standard
+function, and they disappear. But the explanations of the vanished code have
+not been thrown away; they have been kept in their places, together with the
+reasons why 64-bit machines no longer need what they explain.
 
-이 패키지는 \MMIX\ 시뮬레이터와 어셈블러에 함께 실어 쓰기 좋도록 단순한 구조를
-가진다. 원본은 결과 몇 가지를 전역 변수(|aux|, |overflow|, |exceptions|, |val|,
-|next_char|)로 돌려주고 현재 반올림 방식도 전역 변수 |cur_round|에서 읽었다.
-\GO/에서는 함수가 값을 여러 개 돌려줄 수 있으므로, 이 전역 변수들을 모두 반환값과
-매개변수로 바꾸었다. 이 패키지에는 바뀌는 전역 상태가 하나도 없으므로, 여러
-시뮬레이터가 동시에 이 패키지를 불러도 서로 간섭하지 않는다.
+Floating point operations are another matter. The host machine does have an
+IEEE floating point unit, but \GO/ has no way to change the rounding mode,
+nor to read the exception flags for inexactness, overflow, underflow, and so
+on. Both of these must be simulated exactly for \MMIX; so floating point is
+fabricated from integer arithmetic here, as in the original. The code is much
+shorter, however, because the integer arithmetic now has 64~bits.
+
+The original returned several of its results in global variables (|aux|,
+|overflow|, |exceptions|, |val|, |next_char|), and it found the current
+rounding mode in the global variable |cur_round|. A function can return
+several values in~\GO/, so all of these variables have become returned values
+and parameters. There is no mutable global state in this package at all;
+hence several simulators can use it simultaneously without interfering with
+each other.
+
+Subroutines of the original program were declared first with a prototype, as
+in {\mc ANSI C}, then with an old-style \CEE/ function definition, and a few
+preprocessor commands made this work correctly with both new-style and
+old-style compilers. Nothing of the kind is needed here.
 
 @c
 package mmixarith
@@ -49,33 +63,38 @@ import (
 	"strings"
 )
 
-@<타입 정의@>
-@<상수@>
-@<함수들@>
+@<Type definitions@>
+@<Constants@>
+@<Subroutines@>
 
-@ 원본에서 \KW{tetra} 타입의 정의는 ``필요하다면 부호 없는 32비트 정수를 나타내도록
-고쳐야 하는'' 시스템 의존적인 부분이었다. \GO/ 명세는 |uint32|와 |uint64|의 크기를
-못박아 두므로 이 걱정은 사라진다.
-
-원본의 \KW{octa}는 테트라바이트 두 개 |h|(높은 쪽)와 |l|(낮은 쪽)을 묶은 구조체였다.
-여기서는 |Octa|를 |uint64|의 새 타입이 아니라 {\it 별칭\/}으로 정의했다. 별칭으로
-두면 \.{math/bits}의 함수들에 변환 없이 넘길 수 있고, 이 패키지를 쓰는 시뮬레이터도
-|Octa|와 |uint64|를 자유롭게 섞어 쓸 수 있다. 원본에서 |x.h|라고 쓰던 것은 이제
-|x>>32|이고, |x.l|이라고 쓰던 것은 |uint32(x)|다. 옮긴이는 원본의 상수를 옮길 때
-이 대응을 여러 번 쓰게 된다. 예컨대 원본의 조건 |x.h>=0x400000|은 여기서
-|x>=1<<54|가 된다. 곧 $\Hex{400000}=2^{22}$이고 높은 쪽 테트라바이트는 32비트만큼
-위에 있으므로 $22+32=54$이기 때문이다.
+@ The definition of type \KW{tetra} should be changed, if necessary, so that
+it represents an unsigned 32-bit integer.
 @^system dependencies@>
 
-@<타입 정의@>=
+Supplement: The specification of \GO/ fixes the sizes of |uint32| and
+|uint64|, so this worry has disappeared.
+
+The \KW{octa} of the original was a structure of two tetrabytes, |h|~(high)
+and |l|~(low). Here |Octa| is defined to be an {\it alias\/} of |uint64|, not
+a new type. Octabytes can therefore be passed to the functions of
+\.{math/bits} without conversion, and the simulators that use this package
+can mix |Octa| and |uint64| freely. What was called |x.h| in the original is
+now |x>>32|, and |x.l| is now |uint32(x)|. We will make use of this
+correspondence many times when converting the constants of the original. For
+example, the condition |x.h>=0x400000| becomes |x>=1<<54| here, because
+$\Hex{400000}=2^{22}$ and the high tetrabyte is 32~bits further to the left;
+$22+32=54$.
+
+@<Type definitions@>=
 type Tetra = uint32 // tetrabyte: 32 bits
 type Octa = uint64  // two tetrabytes make one octabyte
 
-@ 원본의 전역 변수 |zero_octa|는 그냥 0이 되었다. 나머지 셋은 상수로 둔다.
-원본의 |sign_bit|는 높은 쪽 테트라바이트의 부호 비트 \Hex{80000000}이었지만,
-여기서는 옥타바이트 전체의 부호 비트다.
+@ Supplement: The global variable |zero_octa| of the original has become
+simply~0. The other three are constants. The |sign_bit| of the original was
+the sign bit of the high tetrabyte, \Hex{80000000}, but ours is the sign bit
+of an entire octabyte.
 
-@<상수@>=
+@<Constants@>=
 const (
 	SignBit     Octa = 1 << 63            // the sign bit
 	NegOne      Octa = ^Octa(0)           // $-1$, i.e., all 64 bits are 1
@@ -83,31 +102,42 @@ const (
 	StandardNaN Octa = 0x7ff8000000000000 // floating point NaN(.5)
 )
 
-@ 원본은 여기서 옥타바이트를 더하고 빼는 서브루틴 |oplus|와 |ominus|를 정의하고
-``속도를 지나치게 걱정하지 않는다면 쉬운 일''이라고 적었다. 낮은 쪽 테트라바이트끼리
-더한 결과가 더한 수보다 작아지면 올림이 생긴 것이므로 높은 쪽에 1을 더하고
-(|if (x.l<y.l) x.h++|), 빼기에서는 반대로 내림을 처리한다. 뒤이은 서브루틴
-|incr(y,delta)|는 부호 있는 테트라바이트 |delta|를 옥타바이트에 더했다.
+@ It's easy to add and subtract octabytes, if we aren't terribly
+worried about speed.
 
-\GO/에서는 이 셋이 모두 연산자 하나다: |y+z|, |y-z|, |y+Octa(delta)|. 부호 없는
-정수의 덧셈과 뺄셈은 $2^{64}$을 법으로 감기므로(wrap around), 음수 |delta|를
-|Octa|로 바꾸어 더해도 올바른 결과가 나온다. 그래서 이 세 서브루틴은 코드에서
-사라졌다.
+In the following subroutine, |delta| is a signed quantity that is
+assumed to fit in a signed tetrabyte.
 
-@ 원본은 이어서 ``왼쪽과 오른쪽 자리 옮김은 조금 더 어려울 뿐''이라며 |shift_left|와
-|shift_right|를 정의했다. 이 서브루틴들이 32비트 이상 옮길 때 한 테트라바이트씩
-통째로 옮기는 반복문을 따로 둔 것은, \CEE/에서 피연산자의 비트 수 이상으로 자리를
-옮기는 것이 정의되지 않은 동작이기 때문이다.
+Supplement: The original defined subroutines |oplus| and |ominus| at this
+point, followed by |incr(y,delta)|. A carry occurs when the sum of two low
+tetrabytes is less than one of the addends, and then 1~is added to the high
+tetrabyte (`|if (x.l<y.l) x.h++|'); subtraction handles the borrow in a
+similar way.
 
-\GO/ 명세는 이 경우도 정의해 둔다. 자리 옮김은 ``왼쪽 피연산자를 1비트씩 $n$번
-옮긴 것처럼'' 동작하므로, |y<<64|는 0이고 부호 있는 수의 |x>>64|는 부호에 따라
-0 아니면 $-1$이다. 그래서 왼쪽 옮김과 논리적 오른쪽 옮김은 연산자 |<<|와 |>>|로
-충분하다. 산술적 오른쪽 옮김만은 부호 있는 타입을 한 번 거쳐야 하는데, 시뮬레이터와
-어셈블러가 여러 곳에서 쓰므로 원본의 이름과 인자 순서를 살려 함수로 남긴다. 인자
-|u|가 참이면 논리적(부호 없는) 옮김이고, 거짓이면 산술적 옮김이다. 원본은 $0\le
-s\le64$를 요구했지만 이 함수는 음이 아닌 모든 |s|에 대해 옳게 동작한다.
+All three are single operators in \GO/: |y+z|, |y-z|, and |y+Octa(delta)|.
+Addition and subtraction of unsigned integers wrap around modulo~$2^{64}$, so
+the result is correct even when a negative |delta| has been converted to
+|Octa|. Hence the three subroutines have disappeared from the code.
 
-@<함수들@>=
+@ Left and right shifts are only a bit more difficult.
+
+Supplement: The original had subroutines |shift_left| and |shift_right|. Each
+of them had a separate loop that moved entire tetrabytes when the shift was
+32~bits or more, because the effect of shifting by at least the width of the
+operand is undefined in~\CEE/.
+
+The specification of \GO/ does define it: Shifts behave ``as if the left
+operand is shifted $n$~times by~1'' for a shift count of~$n$. Thus |y<<64|
+is~0, and |x>>64| is either 0 or~$-1$, depending on the sign, when |x| is
+signed. So the operators |<<| and |>>| are enough for left shifts and logical
+right shifts. Only an arithmetic right shift needs to pass through a signed
+type; the simulators and the assembler do this in many places, so we keep a
+function for it, with the original name and order of arguments. If |u| is
+true the shift is logical (unsigned); if |u| is false the shift is
+arithmetic. The original required $0\le s\le64$, but this function is correct
+for every nonnegative~|s|.
+
+@<Subroutines@>=
 func ShiftRight(y Octa, s int, u bool) Octa {
 	if u {
 		return y >> s
@@ -115,37 +145,49 @@ func ShiftRight(y Octa, s int, u bool) Octa {
 	return Octa(int64(y) >> s)
 }
 
-@* 곱셈. 우리는 부호 없는 64비트 정수 두 개를 곱해 부호 없는 128비트 곱을 얻어야
-한다. 32비트 기계에서는 {\sl Seminumerical Algorithms\/}의 알고리즘 4.3.1M을
-$b=2^{16}$으로 써서 이 일을 쉽게 할 수 있다. 원본의 서브루틴 |omult|는 두 수를
-16비트짜리 자리 네 개씩으로 풀어 배열 |u|, |v|에 넣고, 초등학교에서 배운 곱셈을
-그대로 해서 여덟 자리짜리 곱 |w|를 얻은 다음, 그 아래 절반을 돌려주고 위 절반은
-전역 옥타바이트 |aux|에 넣었다. 자리를 16비트로 잡은 까닭은 16비트 수 두 개의 곱에
-16비트 수 둘을 더해도 32비트를 넘지 않기 때문이다.
+@* Multiplication. We need to multiply two unsigned 64-bit integers, obtaining
+an unsigned 128-bit product. It is easy to do this on a 32-bit machine
+by using Algorithm 4.3.1M of {\sl Seminumerical Algorithms}, with $b=2^{16}$.
 @^multiprecision multiplication@>
 
-64비트 기계에는 64비트 수 두 개의 128비트 곱을 한 명령으로 내는 곱셈 회로가 있고,
-\GO/의 |bits.Mul64|는 그 명령으로 번역된다. (그런 명령이 없는 기계에서는 |bits.Mul64|가
-바로 위의 알고리즘을 $b=2^{32}$으로 실행한다.) 함수 호출 |bits.Mul64(y,z)|는 곱의 위 절반과
-아래 절반을 차례로 돌려주므로, 원본의 |omult|와 전역 변수 |aux|는 필요 없어졌다.
-이 패키지를 쓰는 쪽에서는 |bits.Mul64|를 바로 부르면 된다.
+The following subroutine returns the lower half of the product, and
+puts the upper half into a global octabyte called |aux|.
 
-@ 부호 있는 곱셈의 아래 절반은 부호 없는 곱셈의 아래 절반과 같다. 부호 있는 위
-절반은 많아야 두 번의 뺄셈을 더 해서 얻는다. 그렇게 얻은 위 절반이 아래 절반의
-부호 비트를 64번 되풀이한 것과 다르면, 그리고 그때에만, 결과가 넘친 것이다.
+Supplement: That subroutine, called |omult|, unpacked both operands into four
+16-bit digits each, in arrays |u| and~|v|; then it performed the
+multiplication that we learned in elementary school, obtaining an eight-digit
+product~|w|. The digits have 16~bits because the product of two 16-bit
+numbers, plus two more 16-bit numbers, still fits in 32~bits.
 
-뺄셈이 왜 필요한지 보충하자. 옥타바이트 |y|를 부호 있는 수로 읽으면, 부호 비트가
-켜져 있을 때 그 값은 부호 없이 읽은 값보다 $2^{64}$만큼 작다. 따라서 $y<0$이면
-부호 있는 곱은 부호 없는 곱보다 $2^{64}z$만큼 작고, 이는 곱의 위 절반에서 |z|를
-빼는 것과 같다. 값이 $z<0$일 때도 마찬가지다. ($y$와 $z$가 둘 다 음수일 때 생기는 항
-$2^{128}$은 128비트 밖으로 넘어가 버리므로 신경 쓰지 않아도 된다.)
+A 64-bit machine has a circuit that produces the 128-bit product of two
+64-bit numbers with one instruction, and |bits.Mul64| in \GO/ is translated
+into that instruction. (When there is no such instruction, |bits.Mul64|
+executes the algorithm above, with $b=2^{32}$.) The call |bits.Mul64(y,z)|
+returns the upper half of the product and then the lower half; so |omult| and
+the global variable |aux| are no longer needed. The users of this package
+simply call |bits.Mul64|.
 
-원본은 32비트 위 절반 두 개가 부호 비트의 복사본인지를 교묘한 비트 연산으로
-시험했다. 64비트에서는 아래 절반을 부호 있는 수로 보고 63비트 산술적 오른쪽
-옮김을 하면 부호 비트 64개가 바로 나온다. 원본은 부호 있는 위 절반을 |aux|에 남겼지만
-이 값을 쓰는 곳이 없으므로, 여기서는 아래 절반과 넘침 여부만 돌려준다.
+@ Signed multiplication has the same lower half product as unsigned
+multiplication. The signed upper half product is obtained with at most two
+further subtractions, after which the result has overflowed if and only if
+the upper half is unequal to 64 copies of the sign bit in the lower half.
 
-@<함수들@>=
+Supplement: Why are subtractions needed? If |y| is regarded as a signed
+number, its value when the sign bit is set is $2^{64}$ less than its unsigned
+value. Therefore when $y<0$ the signed product is less than the unsigned
+product by $2^{64}z$, which amounts to subtracting |z| from the upper half.
+The same is true when $z<0$. (If $y$ and $z$ are both negative there's also a
+term $2^{128}$, but it falls outside of the 128~bits, so we need not worry
+about it.)
+
+The original used a tricky bitwise expression to test whether the two upper
+tetrabytes were copies of the sign bit. With 64~bits we simply regard the
+lower half as a signed number and shift it right by~63, thereby obtaining 64
+copies of its sign bit. The original left the signed upper half in |aux|, but
+nobody used that value; so we return only the lower half and the overflow
+indication.
+
+@<Subroutines@>=
 func SignedMult(y, z Octa) (x Octa, overflow bool) {
 	hi, lo := bits.Mul64(y, z)
 	if y&SignBit != 0 {
@@ -157,33 +199,43 @@ func SignedMult(y, z Octa) (x Octa, overflow bool) {
 	return lo, hi != Octa(int64(lo)>>63)
 }
 
-@* 나눗셈. 부호 없는 128비트 정수를 부호 없는 64비트 정수로 나누는 긴 나눗셈은,
-말할 것도 없이, \MMIX\ 산술에 필요한 루틴 가운데 가장 까다로운 것이다. 아래의
-프로그램은 {\sl Seminumerical Algorithms\/}의 알고리즘 4.3.1D에 바탕을 두고,
-옥타바이트 $x$, $y$, $z$가 주어졌을 때 $(2^{64}x+y)=qz+r$이고 $0\le r<z$인 옥타바이트
-$q$와 $r$을 계산한다. 이때 $x<z$라고 가정한다. ($x\ge z$이면 그냥 $q=x$, $r=y$로 둔다.)
-몫 $q$가 첫째 반환값이고, 나머지 $r$이 둘째 반환값이다. 원본은 나머지를 전역 변수
-|aux|에 넣었다.
+@* Division. Long division of an unsigned 128-bit integer by an unsigned
+64-bit integer is, of course, one of the most challenging routines
+needed for \MMIX\ arithmetic. The following program, based on
+Algorithm 4.3.1D of {\sl Seminumerical Algorithms}, computes
+octabytes $q$ and $r$ such that $(2^{64}x+y)=qz+r$ and $0\le r<z$,
+given octabytes $x$, $y$, and~$z$, assuming that $x<z$.
+(If $x\ge z$, it simply sets $q=x$ and $r=y$.)
+The quotient~$q$ is returned by the subroutine;
+the remainder~$r$ is stored in~|aux|.
 @^multiprecision division@>
 
-원본은 이 계산을 16비트 자리로 했다. 피제수를 자리 여덟 개 |u|로, 제수를 자리 네 개
-|v|로 풀고, 제수의 맨 윗자리가 $2^{15}$ 이상이 되도록 둘 다 |d|비트만큼 왼쪽으로
-옮겨 정규화한다. 그런 다음 몫의 자리를 위에서부터 하나씩 구한다. 각 자리마다
-피제수의 윗부분 두 자리를 제수의 맨 윗자리로 나누어 시험 몫 $\hat q$를 얻고, 제수의
-둘째 자리까지 보고 $\hat q$가 너무 크면 줄인다. 그리고 $b^j\hat qv$를 |u|에서 빼고,
-결과가 음수가 되었으면 $\hat q$를 1 줄이면서 |v|를 도로 더한다. 원본에 따르면 이
-마지막 보정은 드물게만 일어나지만 꼭 필요할 때가 있다. 예컨대 \Hex{7fff800100000000}을
-\Hex{800080020005}로 나눌 때 그렇다. 끝으로 나머지를 |d|비트만큼 도로 오른쪽으로
-옮겨 정규화를 푼다.
+Supplement: In this version the remainder~$r$ is simply the second value
+returned.
 
-64비트 기계에서는 |bits.Div64|가 이 일을 한다. 호스트 기계의 나눗셈 명령을 쓸 수
-있으면 그것을 쓰고, 아니면 같은 알고리즘 D를 $b=2^{32}$으로 실행한다(\GO/의
-구현은 {\sl Hacker's Delight\/}의 |divlu|를 따르는데, 그 뿌리가 바로 알고리즘 D다).
-한 가지 조심할 점은 |bits.Div64|가 $x\ge z$일 때 ``몫이 넘친다''며 공황(panic)을
-일으킨다는 것이다. 원본의 약속대로 이 경우에는 나누지 않고 $q=x$, $r=y$를 돌려준다.
-제수가 $z=0$일 때도 $x\ge z$이므로 이 약속에 따라 공황 없이 처리된다.
+The original worked with 16-bit digits. It unpacked the dividend into eight
+digits~|u| and the divisor into $n$~digits~|v|, then shifted both of them
+left by |d| places, where |d| was chosen to make $2^{15}\le v_{n-1}<2^{16}$.
+The digits of the quotient were then determined one by one, from the left: A
+trial quotient~$\hat q$ was found by dividing the leading two digits of what
+remained by the leading digit of the divisor; it was decreased if the second
+digit of the divisor showed that it was too large; $b^j\hat q v$ was
+subtracted from~|u|; and if the result was negative, $\hat q$ was decreased
+by~1 and |v| was added back. Knuth remarks that this last correction occurs
+only rarely, but it can be necessary---for example, when dividing the number
+\Hex{7fff800100000000} by \Hex{800080020005}. Finally the remainder was
+unnormalized, by shifting it right |d| places.
 
-@<함수들@>=
+On a 64-bit machine |bits.Div64| does this job. It uses the division
+instruction of the host machine if possible, otherwise it executes the same
+Algorithm~D with $b=2^{32}$. (The \GO/ implementation follows |divlu| of {\sl
+Hacker's Delight}, which is rooted in Algorithm~D.) One must be careful,
+however, because |bits.Div64| panics when $x\ge z$, saying that the quotient
+overflows. In that case we don't divide, but return $q=x$ and $r=y$ as
+agreed. The case $z=0$ is covered by the same rule, because then $x\ge z$
+always holds; so there is no panic.
+
+@<Subroutines@>=
 func Div(x, y, z Octa) (q, r Octa) {
 	if x >= z {
 		return x, y // trivial answer
@@ -191,28 +243,33 @@ func Div(x, y, z Octa) (q, r Octa) {
 	return bits.Div64(x, y, z)
 }
 
-@ 부호 있는 나눗셈은 지루하지만 간단한 방법으로 부호 없는 나눗셈으로 바꿀 수 있다.
-제수가 0이 아니라고 가정한다.
+@ Signed division can be reduced to unsigned division in a tedious
+but straightforward manner. We assume that the divisor isn't zero.
 
-보충하자면, \MMIX의 \.{DIV}는 몫을 $-\infty$쪽으로 내림한다. 그래서 나머지는 늘
-제수와 부호가 같거나 0이다. 두 수의 절댓값을 나눈 다음, 부호의 네 가지 조합에 따라
-몫과 나머지를 고친다. 피제수가 음수이면 |sy=2|, 제수가 음수이면 |sz=1|로 두어,
-|sy+sz|로 네 경우를 가른다.
+Supplement: The \.{DIV} instruction of \MMIX\ rounds its quotient toward
+$-\infty$. Hence the remainder is either zero or has the same sign as the
+divisor. We divide the absolute values, then correct the quotient and the
+remainder according to the four possible combinations of signs. By setting
+|sy=2| if the dividend is negative and |sz=1| if the divisor is negative, we
+can distinguish the four cases by looking at |sy+sz|.
 \smallskip
-\item{$\bullet$} 둘 다 음수이면 몫은 그대로이고 나머지만 부호를 바꾼다. 몫이
-$2^{63}$이 되는 유일한 경우---$-2^{63}$을 $-1$로 나눌 때---가 넘침이다.
-\item{$\bullet$} 둘 다 음이 아니면 고칠 것이 없다.
-\item{$\bullet$} 부호가 다르면 참된 몫이 음수다. 나머지가 0이 아니면 내림 때문에
-몫이 하나 더 작아진다. 나머지가 $r$이 아니라 $|zz|-r$(피제수가 음수일 때) 또는
-$r-|zz|$(제수가 음수일 때)가 되고, 몫은 $-q$ 대신 $-q-1$이 된다. 원본은
-$-q-1$을 |ominus(neg_one,q)|로 계산했는데, $-1-q$는 |q|의 모든 비트를 뒤집은 |^q|와
-같다.
+\item{$\bullet$} If both are negative, the quotient stands and only the
+remainder is negated. The quotient can be $2^{63}$ in just one case, when
+$-2^{63}$ is divided by~$-1$; that is an overflow.
+\item{$\bullet$} If neither is negative, there's nothing to correct.
+\item{$\bullet$} If the signs differ, the true quotient is negative. A
+nonzero remainder makes the quotient one less, because of the rounding; the
+remainder changes from $r$ to $|zz|-r$ (when the dividend is negative) or
+$r-|zz|$ (when the divisor is negative), and the quotient is $-q-1$ instead
+of~$-q$. The original computed $-q-1$ as |ominus(neg_one,q)|; but $-1-q$ is
+the same as~|^q|, the complement of every bit of~|q|.
 \smallskip\noindent
-원본은 앞의 두 경우에서 \CEE/의 |switch| 문 안에서 다음 경우로 흘러내리기(fall
-through)와 |goto negate_q|를 썼다. 여기서는 부호가 같은 두 경우에 바로 돌아가고,
-부호가 다른 두 경우는 |switch| 뒤의 공통 꼬리에서 몫의 부호를 바꾼다.
+In the first two cases the original fell through to the next case of a \CEE/
+|switch| statement, and it also used `|goto negate_q|'. Here we return
+immediately in the two cases where the signs are equal, and we negate the
+quotient in a common ending that follows the |switch| in the other two.
 
-@<함수들@>=
+@<Subroutines@>=
 func SignedDiv(y, z Octa) (q, r Octa, overflow bool) {
 	var yy, zz Octa
 	var sy, sz int
@@ -241,32 +298,36 @@ func SignedDiv(y, z Octa) (q, r Octa, overflow bool) {
 			r -= zz
 		}
 	}
-	@<몫의 부호를 바꾼다@>
+	@<Negate the quotient@>
 }
 
-@ 원본은 여기서 |odiv(zero_octa,yy,zz)|를 불렀다. 피제수의 위 절반이 0이므로 이것은
-보통의 64비트 나눗셈이고, \GO/의 연산자 |/|와 |%|로 충분하다.
+@ Supplement: The original called |odiv(zero_octa,yy,zz)| here. The upper
+half of the dividend is zero, so this is ordinary 64-bit division; the
+operators |/| and~|%| of~\GO/ suffice.
 
-@<몫의 부호를 바꾼다@>=
+@<Negate the quotient@>=
 if r != 0 {
 	return ^q, r, false // $-q-1$
 }
 return -q, r, false
 
-@* 비트 만지작거리기. \MMIX의 비트 연산자들은 직접 구현하기가 꽤 쉽지만, 그중 셋은
-자주 나오므로 서브루틴으로 꾸릴 만하다.
+@* Bit fiddling. The bitwise operators of \MMIX\ are fairly easy to
+implement directly, but three of them occur often enough to deserve
+packaging as subroutines.
 
-원본은 이 절을 옥타바이트의 비트별 논리곱, 논리곱-부정, 배타적 논리합을 계산하는
-서브루틴 |oand|, |oandn|, |oxor|로 시작했다. 원본에서는 높은 쪽과 낮은 쪽에 따로 연산을
-해야 했지만, \GO/에서는 연산자 |&|, |&^|, |^| 하나씩이다. 연산자 |&^|(``그리고 아님'')가
-\CEE/에는 없는 \GO/의 연산자로서 정확히 $y\land\bar z$를 계산한다는 것이 재미있다.
+Supplement: The three are |oand|, |oandn|, and |oxor|, which compute the
+bitwise and, and-not, and exclusive-or of two octabytes. They had to operate
+separately on the high and low halves, but in \GO/ each of them is a single
+operator: |&|, |&^|, and~|^|. It's amusing to note that |&^| (``and not''),
+which \CEE/ doesn't have, computes exactly $y\land\bar z$.
 
-@ 원본은 이어서 한 테트라바이트 안의 1인 비트를 세는 ``재미있는 방법''을 보였다.
-[이 고전적인 요령은 Wilkes, Wheeler, Gill의 {\sl The Preparation of Programs
-for an Electronic Digital Computer\/} 제2판(Reading, Mass.:\ Addison--Wesley, 1957),
-191--193쪽에서 ``옆으로 더하기(sideways addition)의 Gillies--Miller 방법''이라고
-불린다. 여기 쓰인 요령 가운데 몇 가지는 Balbir Singh, Peter Rossmanith,
-Stefan Schwoon이 제안했다.]
+@ Here's a fun way to count the number of bits in a tetrabyte.
+[This classical trick is called the ``Gillies--Miller method
+for sideways addition'' in {\sl The Preparation of Programs
+for an Electronic Digital Computer\/} by Wilkes, Wheeler, and
+Gill, second edition (Reading, Mass.:\ Addison--Wesley, 1957),
+191--193. Some of the tricks used here were suggested by
+Balbir Singh, Peter Rossmanith, and Stefan Schwoon.]
 @^Gillies, Donald Bruce@>
 @^Miller, Jeffrey Charles Percy@>
 @^Wilkes, Maurice Vincent@>
@@ -276,36 +337,44 @@ Stefan Schwoon이 제안했다.]
 @^Rossmanith, Peter@>
 @^Schwoon, Stefan@>
 
-그 방법은 이렇다. 먼저 $x-((x\gg1)\land\Hex{55555555})$로 이웃한 두 비트마다 그 안의
-1의 개수(0, 1, 2)를 2비트 칸에 모은다. 다음에
-$(x\land\Hex{33333333})+((x\gg2)\land\Hex{33333333})$로 4비트 칸마다 모으고,
-$(x+(x\gg4))\land\Hex{0f0f0f0f}$로 바이트마다 모은다. 마지막 두 걸음 $x+(x\gg8)$과
-$x+(x\gg16)$에서 네 바이트의 합이 맨 아래 바이트에 쌓이므로, 거기서 \Hex{ff}로
-걸러 내면 답이다. 칸 하나가 담는 수가 칸의 크기를 결코 넘지 않으므로, 한 번의
-덧셈이 여러 칸을 동시에 병렬로 처리한다.
+Supplement: Here's how it works. First, $x-((x\gg1)\land\Hex{55555555})$ puts
+into every 2-bit field the number of 1s (0,~1, or~2) that were in that field.
+Then $(x\land\Hex{33333333})+((x\gg2)\land\Hex{33333333})$ gives the sums for
+every 4-bit field, and $(x+(x\gg4))\land\Hex{0f0f0f0f}$ gives the sums for
+every byte. The last two steps, $x+(x\gg8)$ and $x+(x\gg16)$, accumulate the
+sum of all four bytes in the rightmost byte, so the answer is obtained by
+masking with \Hex{ff}. No field ever overflows; hence every addition handles
+many fields in parallel.
 
-\GO/에서는 |bits.OnesCount64|가 이 일을 한다. 호스트에 비트 세기 명령(가령 \.{POPCNT})이
-있으면 그것으로 번역되고, 없으면 바로 이 Gillies--Miller 방법을 64비트로 늘린 코드가
-돈다. 그래서 원본의 |count_bits|는 여기서 사라졌다. \MMIX의 \.{SADD}를 흉내 내는
-시뮬레이터는 |bits.OnesCount64(y&^z)|라고 쓰면 된다. 원본 시뮬레이터는 두
-테트라바이트에 대해 따로 세어 더해야 했다.
+In \GO/ this job is done by |bits.OnesCount64|. If the host has an
+instruction for counting bits (such as \.{POPCNT}), it is translated into
+that instruction; otherwise the Gillies--Miller method is executed, extended
+to 64~bits. Therefore the |count_bits| of the original has disappeared. A
+simulator can implement \MMIX's \.{SADD} by saying |bits.OnesCount64(y&^z)|;
+the original simulators had to count two tetrabytes separately and add the
+results.
 
-@ 두 테트라바이트의 음이 아닌 바이트 차이(\MMIX의 \.{BDIF})를 계산하는 데에는
-다음과 같은 20단계짜리 분기 없는 계산을 쓸 수 있다.
+@ To compute the nonnegative byte differences of two given tetrabytes,
+we can carry out the following 20-step branchless computation.
 
-어떻게 되는지 보충하자. 짝수 번째 바이트들만 남긴 |y&0x00ff00ff|에 각 16비트 칸의
-256 자리에 1을 더하는 \Hex{01000100}을 더하고, 같은 식으로 걸러 낸 |z|를 뺀다. 그러면
-각 16비트 칸에는 $y_i+256-z_i$가 담긴다. 이 값은 1과 511 사이이므로 칸 사이로 빌림이
-번지지 않는다. 칸의 256 비트는 $y_i\ge z_i$일 때, 그리고 그때에만 켜져 있다. 이
-비트들만 모은 |m|에서 |m>>8|을 빼면, $y_i\ge z_i$인 칸에는 \Hex{ff}가, 아닌 칸에는 0이
-생긴다. 이것으로 |d|를 거르면 짝수 번째 바이트들의 답 $\max(y_i-z_i,0)$이 나온다.
-홀수 번째 바이트들은 8비트 오른쪽으로 옮겨 같은 일을 하고 도로 왼쪽으로 옮긴다.
+Supplement: (This is the \.{BDIF} operation of \MMIX.) Here's why it works.
+Consider |y&0x00ff00ff|, which keeps only the even-numbered bytes. We add
+\Hex{01000100}, which puts a~1 into the 256s position of each 16-bit field,
+then subtract the bytes of~|z| that have been masked in the same way. Each
+16-bit field now contains $y_i+256-z_i$, which lies between 1 and 511; so
+there's no borrowing between fields. The 256s bit of a field remains 1 if and
+only if $y_i\ge z_i$. These bits are gathered in~|m|, and |m-(m>>8)| has
+\Hex{ff} in every field with $y_i\ge z_i$, 0~in all the others. Masking |d|
+with it gives the answer $\max(y_i-z_i,0)$ for the even-numbered bytes. The
+odd-numbered bytes are shifted right by~8, treated in the same way, and
+shifted back.
 
-64비트 기계의 좋은 점이 여기서 드러난다. 원본은 이 20단계를 옥타바이트의 두
-절반에 한 번씩, 모두 40단계를 해야 했다. 위의 논증은 칸의 개수와 상관이 없으므로,
-걸러 내는 상수를 64비트로 늘리면 같은 20단계로 여덟 바이트를 한꺼번에 처리한다.
+Here we see an advantage of 64-bit machines. The original had to carry out
+these 20~steps twice, once for each half of an octabyte. But the argument
+above doesn't depend on the number of fields; by extending the masks to
+64~bits, we handle all eight bytes at once in the same 20~steps.
 
-@<함수들@>=
+@<Subroutines@>=
 func ByteDiff(y, z Octa) Octa {
 	d := (y & 0x00ff00ff00ff00ff) + 0x0100010001000100 - (z & 0x00ff00ff00ff00ff)
 	m := d & 0x0100010001000100
@@ -315,30 +384,33 @@ func ByteDiff(y, z Octa) Octa {
 	return x + ((d & (m - (m >> 8))) << 8)
 }
 
-@ 두 테트라바이트의 음이 아닌 와이드 차이(\MMIX의 \.{WDIF})에는 다른 요령을 써서
-15단계짜리 분기 없는 계산을 얻을 수 있다. (연구 문제: |count_bits|, |byte_diff|,
-|wyde_diff|를 더 적은 연산으로 할 수 있을까?)
+@ To compute the nonnegative wyde differences of two tetrabytes,
+another trick leads to a 15-step branchless computation.
+(Research problem: Can |count_bits|, |ByteDiff|, or |WydeDiff| be done
+with fewer operations?)
+
 @^research problem@>
 
-원본의 요령은 이렇다.
+Supplement: (This is the \.{WDIF} operation of \MMIX.) The trick of the
+original is
 $$\vbox{\halign{\tt#\hfil\cr
 a=((y>>16)-(z>>16))\&0x10000;\cr
 b=((y\&0xffff)-(z\&0xffff))\&0x10000;\cr
 return y-(z\^{}((y\^{}z)\&(b-a-(b>>16))));\cr}}$$
-32비트 뺄셈에서 빌림이 생기면 16번 비트가 켜진다는 점을 이용해, |a|는 위 와이드가,
-|b|는 아래 와이드가 $y_i<z_i$일 때 \Hex{10000}이 된다. 그러면 |b-a-(b>>16)|은
-$y_i<z_i$인 와이드 자리에 \Hex{ffff}를 가진 마스크가 되고, 그 자리에서는 |z| 대신 |y|를
-빼서 0을 얻는다.
+A borrow in 32-bit subtraction sets bit~16; so |a| or~|b| is \Hex{10000} when
+$y_i<z_i$ in the upper or the lower wyde, respectively. Then |b-a-(b>>16)| is
+a mask that has \Hex{ffff} in every wyde position where $y_i<z_i$, and in
+those positions we subtract |y| instead of~|z|, getting~0.
 
-옮긴이가 보충한다. 이 15단계 요령은 와이드가 딱 둘일 때만 통하므로, 64비트로
-늘리려면 두 절반에 따로 적용해야 하고 그러면 30단계가 넘는다. 그런데 앞 절의
-바이트 차이 요령은 칸의 폭과 상관이 없다. 16비트 와이드를 32비트 칸에 넣고
-\Hex{0001000000010000}을 더해 같은 논증을 되풀이하면, 네 와이드 전부를 20단계에
-처리할 수 있다. 64비트 기계에서는 이쪽이 낫다. 원본이 한 테트라바이트에 쓰던
-15단계로 이제 옥타바이트 전체를 20단계에 처리하는 셈이다. 연구 문제는 여전히
-열려 있다.
+This 15-step trick works only when there are exactly two wydes. To extend it
+to 64~bits we would have to apply it to both halves, and that takes more than
+30~steps. But the trick for byte differences in the previous section doesn't
+depend on the width of the fields. If we put 16-bit wydes into 32-bit fields,
+add \Hex{0001000000010000}, and repeat the same argument, we can handle all
+four wydes in 20~steps; and this is better on a 64-bit machine. The research
+problem is still open.
 
-@<함수들@>=
+@<Subroutines@>=
 func WydeDiff(y, z Octa) Octa {
 	d := (y & 0x0000ffff0000ffff) + 0x0001000000010000 - (z & 0x0000ffff0000ffff)
 	m := d & 0x0001000000010000
@@ -348,22 +420,26 @@ func WydeDiff(y, z Octa) Octa {
 	return x + ((d & (m - (m >> 16))) << 16)
 }
 
-@ 마지막으로 필요한 비트 서브루틴이 가장 흥미롭다. 이것은 \MMIX의 \.{MOR}와 \.{MXOR}
-연산을 구현한다. 인자 |xor|가 참이면 논리합 대신 배타적 논리합을 쓴다.
+@ The last bitwise subroutine we need is the most interesting:
+It implements \MMIX's \.{MOR} and \.{MXOR} operations.
 
-보충하자면, 이 연산은 옥타바이트를 $8\times8$ 비트 행렬로 보고 두 행렬을 곱하는
-것이다. 곱의 바이트 $j$는, |z|의 바이트 $j$에서 비트 $k$가 켜진 모든 $k$에 대해
-|y|의 바이트 $k$를 논리합(또는 배타적 논리합)한 것이다. 루프는 |y|의 바이트를 아래에서부터
-하나씩 |o&0xff|로 꺼낸다. 그 바이트가 0이 아니면, |z|의 각 바이트에서 비트 $k$를
-골라 \Hex{ff}나 0으로 불린 마스크 |a|를 만든다. 비트를 하나씩 떼어 낸
-|(z>>k)&0x0101010101010101|에 \Hex{ff}를 곱하면, 각 바이트의 1이 올림 없이 \Hex{ff}로
-불어난다. 한편 꺼낸 바이트를 여덟 번 되풀이한 |c|를 만든다. 그러면 |a&c|가 이 $k$가
-곱에 보태는 몫이다. 나머지 |o|에 0이 아닌 비트가 남지 않으면 루프는 일찍 끝난다.
+Supplement: If the argument |xor| is true, exclusive-or is used instead of
+or. The operation treats octabytes as $8\times8$ matrices of bits and
+multiplies two matrices. Byte~$j$ of the product is the or (or exclusive-or)
+of bytes~$k$ of~|y|, over all $k$ such that bit~$k$ of byte~$j$ of~|z| is~1.
+The loop extracts the bytes of~|y| one by one, from right to left, as
+|o&0xff|. If the byte is nonzero, we make a mask~|a| by taking bit~$k$ from
+each byte of~|z| and expanding it to \Hex{ff} or~0: When
+|(z>>k)&0x0101010101010101| is multiplied by \Hex{ff}, the~1 in each byte
+becomes \Hex{ff} without any carries. We also make~|c|, which consists of
+eight copies of the extracted byte. Then |a&c| is the contribution of
+this~$k$ to the product. The loop ends early if no nonzero bits remain
+in~|o|.
 
-원본은 높은 쪽과 낮은 쪽 테트라바이트에 대해 |a|와 |b|를 따로 만들어야 했지만,
-64비트에서는 마스크 하나로 끝난다.
+The original had to make separate masks |a| and~|b| for the high and low
+tetrabytes, but one mask is enough when we have 64~bits.
 
-@<함수들@>=
+@<Subroutines@>=
 func BoolMult(y, z Octa, xor bool) Octa {
 	var x Octa
 	for k, o := 0, y; o != 0; k, o = k+1, o>>8 {
@@ -380,24 +456,28 @@ func BoolMult(y, z Octa, xor bool) Octa {
 	return x
 }
 
-@* 부동소수점 수의 포장과 풀기. 표준 IEEE 부동 이진수는 부호, 지수, 소수 부분을
-테트라바이트나 옥타바이트 하나에 담는다. 이 장에서는 IEEE 형식과, 따로 떨어진
-성분들 사이를 오가는 기본 서브루틴들을 다룬다.
+@* Floating point packing and unpacking. Standard IEEE floating binary
+numbers pack a sign, exponent, and fraction into a tetrabyte
+or octabyte. In this section we consider basic subroutines that
+convert between IEEE format and the separate unpacked components.
 
-반올림 방식은 넷이다. 원본은 이것을 매크로 \.{ROUND\_OFF}, \.{ROUND\_UP}, \.{ROUND\_DOWN},
-\.{ROUND\_NEAR}로 정의했다. 번호 1--4는 \MMIX\ 명령어의 $Y$ 필드와 특수 레지스터
-\.{rA}에 그대로 쓰이는 값이므로 바꾸면 안 된다. 원본의 전역 변수 |cur_round|는 이
-패키지에 없다. 반올림 방식이 필요한 함수는 그것을 매개변수 |r|로 받는다.
+Supplement: The four rounding modes were defined by macros \.{ROUND\_OFF},
+\.{ROUND\_UP}, \.{ROUND\_DOWN}, and \.{ROUND\_NEAR} in the original. Their
+numbers, 1 to~4, must not be changed, because those values are used in the
+Y~fields of \MMIX\ instructions and in special register~\.{rA}. This package
+has no counterpart to the global variable |cur_round|; a function that needs
+a rounding mode receives it as a parameter~|r|.
 
-보충: 원본의 몇몇 함수(|fintegerize|, |fixit|, |floatit|, |froot|)는 |r=0|을 받으면
-``현재 반올림 방식''을 쓰라는 뜻으로 알아들었다. \MMIX\ 명령의 $Y$ 필드가 0이면
-그런 뜻이기 때문이다. 이 패키지에는 ``현재'' 방식이 없으므로, 그 풀이는 부르는
-쪽(시뮬레이터)이 해서 넘겨주어야 한다.
+Several subroutines of the original (|fintegerize|, |fixit|, |floatit|, and
+|froot|) understood |r=0| to mean that the ``current rounding mode'' should
+be used, because that is the meaning of a zero Y~field in an \MMIX\
+instruction. There is no ``current'' mode in this package; hence the caller,
+namely the simulator, must resolve that case before calling.
 
-@<타입 정의@>=
+@<Type definitions@>=
 type Round int // rounding mode
 
-@ @<상수@>=
+@ @<Constants@>=
 const (
 	RoundOff  Round = 1 // round toward zero
 	RoundUp   Round = 2 // round toward $+\infty$
@@ -405,39 +485,51 @@ const (
 	RoundNear Round = 4 // round to nearest, ties to even
 )
 
-@ 서브루틴 |fpack|은 옥타바이트 $f$, 날(raw) 지수~$e$, 부호~|s|를 받아서, 주어진
-반올림 방식으로 $\pm2^{e-1076}f$에 해당하는 부동 이진수로 포장한다. 값 $f$는
-$2^{54}\le f\le 2^{55}$을 만족해야 한다. 부호는 원본에서 문자 |'+'|나 |'-'|였지만,
-여기서는 음수일 때 참인 |bool|이다.
+@ The |fpack| routine takes an octabyte $f$, a raw exponent~$e$,
+and a sign~|s|, and packs them
+into the floating binary number that corresponds to
+$\pm2^{e-1076}f$, using a given rounding mode.
+The value of $f$ should satisfy $2^{54}\le f\le 2^{55}$.
 
-예를 들어 부동 이진수 $+1.0=\Hex{3ff0000000000000}$은 $f=2^{54}$, $e=\Hex{3fe}$, 부호가
-|'+'|일 때 얻어진다. 날 지수~$e$는 대개 최종 지수 값보다 하나 작다. 소수 부분 $f$의 맨 앞 비트가
-사실상 지수에 더해지기 때문이다. (이 요령은 $e<0$인 비정규수(subnormal)의 경우에도,
-$f$가 $2^{55}$으로 올림되는 경우에도 멋지게 통한다.)
+Thus, for example, the floating binary number $+1.0=\Hex{3ff0000000000000}$
+is obtained when $f=2^{54}$, $e=\Hex{3fe}$, and |s='+'|.
+The raw exponent~$e$ is usually one less than
+the final exponent value; the leading bit of~$f$ is essentially added
+to the exponent. (This trick works nicely for subnormal numbers, when
+$e<0$, or in cases where the value of $f$ is rounded upwards to $2^{55}$.)
 
-보충하자면, $f$는 소수점 아래 54비트를 가진 고정소수점 수 $1.xxx$로 볼 수 있다.
-IEEE 배정밀도의 소수 부분 52비트 밑에 두 비트가 더 있는 셈인데, 이 두 비트가
-반올림에 쓰인다. 반올림을 마친 뒤 두 비트를 오른쪽으로 버리면 맨 앞의 1이
-$2^{52}$ 자리, 곧 지수 필드의 맨 아래 비트에 떨어진다. 그래서 지수 필드에 $e$를
-더하면 $e+1$이 된다. 반올림 때문에 $f$가 $2^{55}$이 되면 맨 앞의 1이 한 자리 위에
-떨어져 지수가 저절로 하나 더 올라간다. 비정규수는 지수 필드가 0이고 맨 앞 비트가
-없으므로 $e=0$으로 두면 된다.
-
-예외적인 사건들은 적절한 비트를 예외 값에 논리합하여 기록한다. 원본은 이 비트들을
-전역 변수 |exceptions|에 모았지만, 여기서는 함수마다 둘째 반환값 |exc|로 돌려준다.
-아래넘침(underflow)에는 특별한 고려가 필요한데, IEEE 표준의 7.4절이 그것을 완전히
-규정하지 않기 때문이다. 표준을 구현하는 쪽은 ``작음(tininess)''의 두 가지 정의와
-``정확도 손실(accuracy loss)''의 두 가지 정의 가운데 고를 수 있다. \MMIX은 작음을
-반올림 {\it 뒤에\/} 판정하므로, $e<0$인 결과라고 해서 반드시 작은 것은 아니다. 또
-\MMIX은 정확도 손실을 부정확(inexact)과 같은 것으로 본다. 그래서 결과가 작고 또
-(i)~부정확하거나 (ii)~아래넘침 트랩이 켜져 있을 때, 그리고 그때에만 아래넘침이
-일어난다. 서브루틴 |fpack|은 결과가 작을 때, 그리고 그때에만 |UBit|을 켜고, 결과가
-부정확할 때, 그리고 그때에만 |XBit|을 켠다.
+Exceptional events are noted by oring appropriate bits into
+the global variable |exceptions|. Special considerations apply to
+underflow, which is not fully specified by Section 7.4 of the IEEE standard:
+Implementations of the standard are free to choose between two definitions
+of ``tininess'' and two definitions of ``accuracy loss.''
+\MMIX\ determines tininess {\it after\/} rounding, hence a result with
+$e<0$ is not necessarily tiny; \MMIX\ treats accuracy loss as equivalent
+to inexactness. Thus, a result underflows if and only if
+it is tiny and either (i)~it is inexact or (ii)~the underflow trap is enabled.
+The |fpack| routine sets |UBit| in |exceptions| if and only if the result is
+tiny, |XBit| if and only if the result is inexact.
 @^underflow@>
 @^tininess@>
 @^accuracy loss@>
 
-@<상수@>=
+Supplement: The sign~|s| is a |bool| here, true if the number is negative,
+instead of one of the characters |'+'| and |'-'|; and instead of changing a
+global variable |exceptions|, every function returns the exceptions as a
+second value called |exc|.
+
+We can regard $f$ as a fixed point number of the form $1.xxx$, with 54~bits
+after the radix point. Thus there are two bits below the 52~fraction bits of
+IEEE double precision, and they are used for rounding. When the rounding has
+been done and those two bits have been shifted off, the leading~1 lands in
+the $2^{52}$ position, which is the least significant bit of the exponent
+field; that is why adding $e$ to the exponent field makes it~$e+1$. If the
+rounding causes $f$ to become $2^{55}$, the leading~1 lands one position
+higher, and the exponent increases by one more automatically. A subnormal
+number has a zero exponent field and no leading bit, so we set $e=0$ in that
+case.
+
+@<Constants@>=
 const (
 	XBit = 1 << 8  // floating inexact
 	ZBit = 1 << 9  // floating division by zero
@@ -450,14 +542,15 @@ const (
 	EBit = 1 << 18 // external (dynamic) trap bit
 )
 
-@ 지수가 음수이면 $f$를 $-e$비트만큼 오른쪽으로 옮겨 비정규수를 만든다. 그때 떨어져
-나가는 비트 가운데 0이 아닌 것이 있으면 맨 아래 비트를 켜 둔다. 이것이 ``끈끈이
-비트(sticky bit)''다. 이 비트 덕분에, 버려진 부분이 정확히 절반인지 절반보다 큰지를
-반올림 단계에서 구별할 수 있다. 지수가 $-54$보다 작으면 모든 비트가 떨어져 나가므로
-끈끈이 비트만 남긴다.
+@ Supplement: If the exponent is negative, we make a subnormal number by
+shifting $f$ right by $-e$~bits. If any of the bits that are lost was
+nonzero, the least significant bit is set. This is the ``sticky bit''; it
+allows the rounding step to distinguish between a discarded part that is
+exactly one half and one that is more than half. If the exponent is less
+than~$-54$, all the bits are lost and only the sticky bit remains.
 @^sticky bit@>
 
-@<함수들@>=
+@<Subroutines@>=
 func fpack(f Octa, e int, s bool, r Round) (o Octa, exc int) {
 	if e > 0x7fd {
 		e, o = 0x7ff, 0
@@ -476,26 +569,31 @@ func fpack(f Octa, e int, s bool, r Round) (o Octa, exc int) {
 			o = f
 		}
 	}
-	@<반올림하고 결과를 돌려준다@>
+	@<Round and return the result@>
 }
 
-@ 여기서는 모든 것이 너무나 멋지게 맞아떨어져서, 믿기 어려울 정도다!
+@ Everything falls together so nicely here, it's almost too good to be true!
+The conditional expression in the case for |RoundNear|
+rounds towards an even number in case of a tie.
 
-보충: 반올림 전의 |o|는 맨 아래에 두 비트---참된 다음 비트와 끈끈이 비트---를 더
-가지고 있다. 이 두 비트가 0이 아니면 결과는 부정확하다. 버림(|RoundOff|)은 두 비트를
-그냥 버리면 된다. 음수를 $-\infty$ 쪽으로, 또는 양수를 $+\infty$ 쪽으로 반올림할 때는
-3을 더한 뒤 버리면, 두 비트 중 어느 하나라도 켜져 있을 때 올림이 생긴다. 가까운
-쪽으로 반올림할 때는, 남길 맨 아래 비트(4의 자리)가 1이면 2를, 0이면 1을 더한다.
-그러면 두 비트가 \.{10}(정확히 절반)일 때 결과가 홀수이면 올라가고 짝수이면 그대로
-있게 되어 짝수 쪽 규칙이 저절로 지켜진다. 원본의 \CEE/ 코드는 \.{ROUND\_UP}에서
-\.{ROUND\_OFF}로 흘러내렸는데, \.{ROUND\_OFF} 쪽은 아무 일도 하지 않으므로 여기서는
-흘러내리기가 필요 없다.
+Supplement: Before rounding, |o| has two extra bits at the right, namely the
+true next bit and the sticky bit. The result is inexact if they aren't both
+zero. Rounding off (|RoundOff|) merely discards them. When a negative number
+is rounded toward $-\infty$, or a positive number toward $+\infty$, we add~3
+before discarding, so that there's a carry if either of the two bits is set.
+When rounding to the nearest, we add~2 if the least significant bit to be
+retained (the 4s bit) is~1, otherwise we add~1; then if the two bits are
+\.{10} (exactly one half), an odd result goes up and an even result stays, so
+the rule about ties is obeyed. In the \CEE/ code, case |ROUND_UP| fell
+through to |ROUND_OFF|; but that case does nothing, so no falling through is
+needed here.
 
-지수가 너무 커서 $e=\Hex{7ff}$로 둔 경우에는 |o|가 0이므로 결과는 $\pm\infty$이고,
-넘침과 부정확이 함께 기록된다. 결과의 지수 필드가 0이면, 곧 결과가 $2^{52}$보다
-작으면 작음이 기록된다.
+If the exponent was so large that we have set $e=\Hex{7ff}$, the value of~|o|
+is zero; the result is therefore $\pm\infty$, and both overflow and
+inexactness are recorded. Tininess is recorded if the exponent field of the
+result is~0, that is, if the result is less than~$2^{52}$.
 
-@<반올림하고 결과를 돌려준다@>=
+@<Round and return the result@>=
 if o&3 != 0 {
 	exc |= XBit
 }
@@ -527,18 +625,20 @@ if s {
 }
 return
 
-@ 마찬가지로 |sfpack|은 |fpack|과 같은 규약을 따르는 입력으로부터 짧은 부동소수점
-수(단정밀도)를 포장한다.
+@ Similarly, |sfpack| packs a short float, from inputs
+having the same conventions as |fpack|.
 
-보충하자면, 짧은 부동소수점 수는 부호 1비트, 지수 8비트, 소수 23비트로 이루어지고
-지수의 치우침(bias)이 127이다. 배정밀도의 치우침은 1023이므로 둘 사이의 날 지수는
-$1023-127=896=\Hex{380}$만큼 차이 난다. 그래서 짧은 수의 지수 필드가 0(비정규)이 되는
-경계가 날 지수 \Hex{380}이고, 넘침의 경계가 $\Hex{380}+\Hex{fd}=\Hex{47d}$다. 소수 부분 $f$를
-3비트 왼쪽으로 옮긴 높은 쪽 테트라바이트는 $f$의 맨 위 32비트---맨 앞 비트 하나, 소수
-23비트, 반올림용 두 비트, 그리고 여분 여섯 비트---이다. 그 아래로 떨어져 나가는
-29비트는 끈끈이 비트로 접어 넣는다.
+Supplement: A short float has a sign bit, 8~exponent bits, and 23~fraction
+bits; its exponent is biased by~127. Since the bias in double precision is
+1023, the raw exponents differ by $1023-127=896=\Hex{380}$. Thus a raw
+exponent of \Hex{380} is the borderline below which the exponent field of a
+short float becomes~0 (subnormal), and overflow occurs beyond
+$\Hex{380}+\Hex{fd}=\Hex{47d}$. The high tetrabyte of~$f$ shifted left by~3
+contains the leading 32~bits of~$f$: the leading~1, 23~fraction bits, two
+bits for rounding, and six more. The 29~bits that fall off below them are
+folded into the sticky bit.
 
-@<함수들@>=
+@<Subroutines@>=
 func sfpack(f Octa, e int, s bool, r Round) (o Tetra, exc int) {
 	if e > 0x47d {
 		e, o = 0x47f, 0
@@ -560,20 +660,21 @@ func sfpack(f Octa, e int, s bool, r Round) (o Tetra, exc int) {
 			e = 0x380
 		}
 	}
-	@<반올림하고 짧은 결과를 돌려준다@>
+	@<Round and return the short result@>
 }
 
-@ 짧은 결과의 반올림은 긴 결과의 반올림과 똑같다. 짧은 수에서 지수 필드가 0인 것,
-곧 결과가 작은 것은 결과가 \Hex{800000}보다 작을 때다.
+@ Supplement: A short result is rounded in exactly the same way as a long
+one. The exponent field of a short float is zero, that is, the result is
+tiny, when the result is less than \Hex{800000}.
 
-보충: 이 경계에는 사연이 있다. 옮긴이가 처음 옮긴 원본은 2013년판이었는데, 거기서는
-이 비교가 긴 수의 경계와 같은 \Hex{100000}이었다. 그래서 짧은 비정규수 가운데
-\Hex{100000} 이상 \Hex{800000} 미만인 것들, 예컨대 $2^{-127}$(짧은 수로
-\Hex{00400000})은 작다고 기록되지 않았다. 뒤의 시험을 쓰다가 이 점을 알아채고 커누스의
-웹 페이지에서 최신판을 받아 보니, 커누스는 이미 경계를 \Hex{800000}으로 고쳐 두었다.
-이 번역은 최신판을 따른다.
+(The 2013 release of the original compared with \Hex{100000} here, as in the
+case of long floats. Therefore short subnormal numbers between \Hex{100000}
+and \Hex{800000}, such as $2^{-127}$ (whose short form is \Hex{00400000}),
+were not recorded as tiny. The translator noticed this while writing the
+tests below, and found that the limit had already been corrected in the
+current version.)
 
-@<반올림하고 짧은 결과를 돌려준다@>=
+@<Round and return the short result@>=
 if o&3 != 0 {
 	exc |= XBit
 }
@@ -605,19 +706,23 @@ if s {
 }
 return
 
-@ 서브루틴 |funpack|은 대략 말해 |fpack|의 반대다. 주어진 부동소수점 수~$x$를 받아
-소수 부분~$f$, 지수~$e$, 부호~$s$로 가른다. 원본은 이때 |exceptions|를 0으로 지웠다.
-여기서는 예외가 반환값이므로 그럴 필요가 없다. 원본이 부른 쪽의 변수 주소를 받아
-값을 써 넣던 것도, \GO/에서는 여러 반환값으로 바뀌었다.
+@ The |funpack| routine is, roughly speaking, the opposite of |fpack|.
+It takes a given floating point number~$x$ and separates out its
+fraction part~$f$, exponent~$e$, and sign~$s$. It clears |exceptions|
+to zero. It returns the type of value found: |zro|, |num|, |inf|,
+or |nan|. When it returns |num|,
+it will have set $f$, $e$, and~$s$
+to the values from which |fpack| would produce the original number~$x$
+without exceptions.
 
-이 함수는 찾아낸 값의 종류를 돌려준다: |zro|(0), |num|(0이 아닌 유한한 수), |inf|(무한대),
-|nan|(NaN). 종류가 |num|일 때는, |fpack|이 예외 없이 원래의 수~$x$를 다시 만들어 낼
-$f$, $e$, $s$ 값을 준다. 0에는 지수 $-1000$을 준다.
+Supplement: There's no need to clear |exceptions| here, because exceptions
+are returned values. The original stored $f$, $e$, and~$s$ at addresses
+supplied by the caller; those, too, have become returned values.
 
-@<타입 정의@>=
+@<Type definitions@>=
 type ftype int // kind of floating point value
 
-@ @<상수@>=
+@ @<Constants@>=
 const (
 	zro ftype = iota // 0
 	num              // a nonzero finite number
@@ -627,13 +732,16 @@ const (
 
 const zeroExponent = -1000 // zero is assumed to have this exponent
 
-@ 보충하자면, $x$를 두 비트 왼쪽으로 옮기고 아래 54비트만 남기면 소수 필드 52비트가
-$f$의 $2^{2}$ 자리부터 $2^{53}$ 자리에 놓이고, 맨 아래 두 비트는 반올림용 0이 된다.
-지수 필드가 0이 아니면 숨은 비트 $2^{54}$을 켜고, 날 지수는 지수 필드보다 하나 작다.
-지수 필드가 0이면 0이거나 비정규수다. 비정규수는 맨 앞의 1이 $2^{54}$ 자리에 올 때까지
-왼쪽으로 옮기면서 지수를 줄인다. 그렇게 해서 비정규수의 지수는 음수가 될 수 있다.
+@ Supplement: If we shift $x$ left by two bits and keep only the rightmost
+54~bits, the 52-bit fraction field lies in positions $2^2$ through $2^{53}$
+of~$f$, and the two bits for rounding are~0. If the exponent field is
+nonzero, we insert the hidden bit $2^{54}$, and the raw exponent is one less
+than the exponent field. If the exponent field is zero, the number is either
+zero or subnormal. We shift a subnormal number left until its leading~1
+reaches position~$2^{54}$, decreasing the exponent each time; so the exponent
+of a subnormal number can be negative.
 
-@<함수들@>=
+@<Subroutines@>=
 func funpack(x Octa) (t ftype, f Octa, e int, s bool) {
 	s = x&SignBit != 0
 	f = (x << 2) & (1<<54 - 1)
@@ -664,10 +772,12 @@ func funpack(x Octa) (t ftype, f Octa, e int, s bool) {
 	return num, f, ee, s
 }
 
-@ 짧은 수를 푸는 |sfunpack|도 마찬가지다. 짧은 수의 소수 23비트는 $f$의 $2^{31}$
-자리부터 $2^{53}$ 자리에 놓이고, 날 지수에는 앞에서 말한 차이 \Hex{380}을 더한다.
+@ Supplement: The subroutine |sfunpack|, which unpacks a short float, is
+similar. The 23~fraction bits of a short float go into positions $2^{31}$
+through $2^{53}$ of~$f$, and the difference \Hex{380} discussed above is
+added to the raw exponent.
 
-@<함수들@>=
+@<Subroutines@>=
 func sfunpack(x Tetra) (t ftype, f Octa, e int, s bool) {
 	s = x&(1<<31) != 0
 	f = (Octa(x) << 31) & (1<<54 - 1)
@@ -698,16 +808,18 @@ func sfunpack(x Tetra) (t ftype, f Octa, e int, s bool) {
 	return num, f, ee + 0x380, s
 }
 
-@ \MMIX은 32비트 연산을 대수롭지 않게 여기므로, |sfpack|과 |sfunpack|은 짧은
-부동소수점 수를 적재하고 저장할 때나 고정소수점을 부동소수점으로 바꿀 때만 쓴다.
+@ Since \MMIX\ downplays 32-bit operations, it uses |sfpack| and |sfunpack|
+only when loading and storing short floats, or when converting
+from fixed point to floating point.
 
-짧은 수를 긴 수로 적재하는 일은 늘 정확하다. 짧은 수가 나타내는 모든 값이 긴
-수로 정확히 나타나기 때문이다. 원본의 |load_sf|도 예외를 기록하지 않았으므로(|fpack|을
-부르기는 하지만 그 결과는 결코 부정확하거나 작지 않다), 여기서는 예외를 돌려주지
-않는다. NaN은 소수 부분을 그대로 가지고 오되, 신호용(signaling) NaN도 조용한 NaN으로
-바꾸지 않는다.
+Supplement: It's always possible to load a short float exactly, because every
+value that can be represented as a short float can also be represented as a
+long one. The |load_sf| of the original didn't record any exceptions either
+(although it called |fpack|, the result was never inexact or tiny), so we
+don't return any exceptions here. The fraction part of a NaN is carried over
+as it is; a signaling NaN is not changed to a quiet one.
 
-@<함수들@>=
+@<Subroutines@>=
 func LoadSF(z Tetra) Octa {
 	t, f, e, s := sfunpack(z)
 	var x Octa
@@ -728,13 +840,15 @@ func LoadSF(z Tetra) Octa {
 	return x
 }
 
-@ 긴 수를 짧은 수로 저장할 때는 반올림이 필요하다. NaN의 경우, 소수 부분의 맨 앞
-비트(여기서는 $2^{53}$ 자리)가 꺼져 있으면 그 NaN은 신호용이었으므로, 그 비트를 켜서
-조용하게 만들고 잘못된 연산 예외를 기록한다. 그런 다음 소수 부분의 위쪽 비트들을
-짧은 NaN의 소수 필드로 옮긴다. 원본은 이것을 |(f.h<<1)|$\,\mid\,$|(f.l>>31)|로 계산했는데,
-이는 |f>>31|의 아래 32비트와 같다.
+@ Supplement: Rounding is necessary when a long float is stored as a short
+one. If the number is a NaN, and if the leading bit of its fraction part
+(position $2^{53}$ here) is zero, it was a signaling NaN; so we set that bit,
+making it quiet, and record an invalid operation. Then we move the upper bits
+of the fraction part to the fraction field of a short NaN. The original
+computed |(f.h<<1)|$\,\mid\,$|(f.l>>31)|, which is the same as the low
+32~bits of |f>>31|.
 
-@<함수들@>=
+@<Subroutines@>=
 func StoreSF(x Octa, r Round) (z Tetra, exc int) {
 	t, f, e, s := funpack(x)
 	switch t {
@@ -757,24 +871,28 @@ func StoreSF(x Octa, r Round) (z Tetra, exc int) {
 	return
 }
 
-@* 부동소수점 곱셈과 나눗셈. 고정소수점 연산 가운데 가장 어려운 것은 곱셈과
-나눗셈이었다. 그러나 고정소수점 곱셈과 나눗셈이 일단 마련되고 나면, 이 두 연산은
-부동소수점 산술에서 {\it 가장 쉬운\/} 연산이 된다.
+@* Floating multiplication and division.
+The hardest fixed point operations were multiplication and division;
+but these two operations are the {\it easiest\/} to implement in floating point
+arithmetic, once their fixed point counterparts are available.
 
-두 수를 푼 다음에는 두 종류의 조합에 따라 경우를 나눈다. 종류가 넷이므로 |4*yt+zt|로
-열여섯 가지 경우를 한 |switch| 문에서 가른다. 결과의 부호는 두 부호가 다를 때
-음수다. 원본은 문자 부호로 이것을 |xs=ys+zs-'+'|라는 재치 있는 식으로 계산했다.
-(|'+'+'+'-'+'|는 |'+'|이고 |'+'+'-'-'+'|는 |'-'|이지만, |'-'+'-'-'+'|가 |'+'|가 되는 것은
-\.{ASCII}에서 |'+'|와 |'-'|의 코드가 43과 45로 2만큼 떨어져 있기 때문이다.) 부호가
-|bool|인 여기서는 그냥 |ys!=zs|다.
+Supplement: After unpacking two numbers, we distinguish cases according to
+their two types. There are four types, so a single |switch| on |4*yt+zt|
+covers all sixteen possibilities. The result is negative when the signs
+differ. The original, whose signs were characters, computed this with the
+clever formula |xs=ys+zs-'+'|. (Clearly |'+'+'+'-'+'| is |'+'| and
+|'+'+'-'-'+'| is |'-'|; on the other hand |'-'+'-'-'+'| is something else,
+because the \.{ASCII} codes of |'+'| and |'-'| are 43 and~45. The original
+packs it as a positive number since it isn't |'-'|.) Here the signs are
+|bool|, so we simply say |ys!=zs|.
 
-@<함수들@>=
+@<Subroutines@>=
 func FMult(y, z Octa, r Round) (x Octa, exc int) {
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, zs := funpack(z)
 	xs := ys != zs
 	switch 4*yt + zt {
-	@<흔한 NaN 경우들@>
+	@<The usual NaN cases@>
 	case 4*zro + zro, 4*zro + num, 4*num + zro:
 		x = 0
 	case 4*num + inf, 4*inf + num, 4*inf + inf:
@@ -783,7 +901,7 @@ func FMult(y, z Octa, r Round) (x Octa, exc int) {
 		x = StandardNaN
 		exc |= IBit
 	case 4*num + num:
-		@<0이 아닌 두 수를 곱하고 돌려준다@>
+		@<Multiply nonzero numbers and |return|@>
 	}
 	if xs {
 		x |= SignBit
@@ -791,15 +909,17 @@ func FMult(y, z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-@ 피연산자에 NaN이 있으면 결과도 NaN이다. 두 피연산자가 모두 NaN이면 |z|가 이긴다.
-NaN이 신호용이면(소수 부분의 맨 앞 비트, 곧 비트 51이 꺼져 있으면) 잘못된 연산 예외를
-기록하고, 결과로는 그 비트를 켠 조용한 NaN을 돌려준다. 이 경우들은 여러 연산에
-공통이므로 이름 있는 절로 두고 여러 |switch| 문에 끼워 넣는다.
+@ Supplement: If an operand is a NaN, so is the result. If both operands are
+NaNs, |z| wins. If a NaN is signaling (that is, if the leading bit of its
+fraction part, bit~51, is zero), an invalid operation is recorded, and the
+result is the quiet NaN obtained by setting that bit. These cases are common
+to several operations, so they form a named section that is inserted into
+several |switch| statements.
 
-원본은 첫 경우에서 둘째 경우로 흘러내렸다. \GO/의 |switch|는 저절로 흘러내리지
-않으므로 |fallthrough|라고 분명히 적어야 한다.
+The original fell through from the first case to the second. A |switch| in
+\GO/ doesn't do that by itself; we must explicitly say |fallthrough|.
 
-@<흔한 NaN 경우들@>=
+@<The usual NaN cases@>=
 case 4*nan + nan:
 	if y&(1<<51) == 0 {
 		exc |= IBit // |y| is signaling
@@ -818,17 +938,20 @@ case 4*nan + zro, 4*nan + num, 4*nan + inf:
 	}
 	return y, exc
 
-@ 두 소수 부분은 $[2^{54}\dts2^{55})$에 있다. 소수 부분 |zf|를 9비트 왼쪽으로 옮겨 곱하면
-128비트 곱의 위 절반이 $[2^{53}\dts2^{55})$에 떨어진다. 위 절반이 $2^{54}$보다 작으면
-한 비트 왼쪽으로 옮겨 정규화하고 지수를 하나 줄인다. 아래 절반은 끈끈이 비트로
-접어 넣는다.
+@ Supplement: Both fraction parts lie in $[2^{54}\dts2^{55})$. If we shift
+|zf| left 9~bits and multiply, the upper half of the 128-bit product lies in
+$[2^{53}\dts2^{55})$. If it is less than $2^{54}$, we shift it left by one to
+normalize it, and decrease the exponent by one. The lower half is folded into
+the sticky bit.
 
-보충: 날 지수가 어떻게 나오는지 보자. 두 수는 $y=2^{ye-1076}yf$이고 $z=2^{ze-1076}zf$이므로
-곱은 $2^{ye+ze-2152}\,yf\,zf$이다. 위 절반은 곱을 $2^{64}$으로 나누고 9비트 옮긴 것을
-되돌린 것이므로, $yf\cdot zf=2^{55}\cdot|aux|$다. 따라서 곱은
-$2^{ye+ze-2152+55}\,|aux|=2^{(ye+ze-0x3fd)-1076}\,|aux|$이고, $2152-55-1076=1021=\Hex{3fd}$다.
+Where does the raw exponent come from? We have $y=2^{ye-1076}yf$ and
+$z=2^{ze-1076}zf$, so the product is $2^{ye+ze-2152}\,yf\,zf$. The upper half
+is $1/2^{64}$ of a product that was shifted left by~9; so $yf\cdot
+zf=2^{55}\cdot|aux|$. Therefore the product is
+$2^{ye+ze-2152+55}\,|aux|=2^{(ye+ze-1021)-1076}\,|aux|$, because
+$2152-55-1076=1021=\Hex{3fd}$.
 
-@<0이 아닌 두 수를 곱하고 돌려준다@>=
+@<Multiply nonzero numbers and |return|@>=
 xe := ye + ze - 0x3fd // the raw exponent
 aux, lo := bits.Mul64(yf, zf<<9)
 var xf Octa
@@ -843,16 +966,17 @@ if lo != 0 {
 }
 return fpack(xf, xe, xs, r)
 
-@ 나눗셈도 같은 틀이다. 0이 아닌 수를 0으로 나누면 0으로 나눔 예외를 기록하고
-무한대를 낸다. 연산 $0/0$과 $\infty/\infty$는 잘못된 연산이다.
+@ Supplement: Division has the same framework. If a nonzero number is divided
+by zero, we record a division by zero and the result is infinite. The
+operations $0/0$ and $\infty/\infty$ are invalid.
 
-@<함수들@>=
+@<Subroutines@>=
 func FDivide(y, z Octa, r Round) (x Octa, exc int) {
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, zs := funpack(z)
 	xs := ys != zs
 	switch 4*yt + zt {
-	@<흔한 NaN 경우들@>
+	@<The usual NaN cases@>
 	case 4*zro + inf, 4*zro + num, 4*num + inf:
 		x = 0
 	case 4*num + zro:
@@ -864,7 +988,7 @@ func FDivide(y, z Octa, r Round) (x Octa, exc int) {
 		x = StandardNaN
 		exc |= IBit
 	case 4*num + num:
-		@<0이 아닌 두 수를 나누고 돌려준다@>
+		@<Divide nonzero numbers and |return|@>
 	}
 	if xs {
 		x |= SignBit
@@ -872,12 +996,14 @@ func FDivide(y, z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-@ 피제수 $2^{64}yf$를 $2^9zf$로 나눈다. 부등식 $yf<2^{55}\le2^{63}\le2^9zf$이므로 |Div|의
-전제 $x<z$가 늘 성립한다. 몫은 $[2^{54}\dts2^{56})$에 있으므로, $2^{55}$ 이상이면
-한 비트 오른쪽으로 옮기되 떨어지는 비트를 나머지에 접어 넣고 지수를 하나 올린다.
-나머지가 0이 아니면 끈끈이 비트를 켠다.
+@ Supplement: We divide $2^{64}yf$ by $2^9zf$. Since
+$yf<2^{55}\le2^{63}\le2^9zf$, the assumption $x<z$ of |Div| is always
+satisfied. The quotient lies in $[2^{54}\dts2^{56})$. If it is $2^{55}$ or
+more, we shift it right by one, folding the bit that is lost into the
+remainder, and increase the exponent by one. A nonzero remainder sets the
+sticky bit.
 
-@<0이 아닌 두 수를 나누고 돌려준다@>=
+@<Divide nonzero numbers and |return|@>=
 xe := ye - ze + 0x3fd // the raw exponent
 xf, aux := Div(yf, 0, zf<<9)
 if xf >= 1<<55 {
@@ -890,27 +1016,30 @@ if aux != 0 {
 }
 return fpack(xf, xe, xs, r)
 
-@*부동소수점 덧셈과 뺄셈. 이제 늘 쓰는 밥과 빵 같은 연산, 부동소수점 수 두 개의
-합이다. 몹시 어렵지는 않지만, 많은 경우를 조심스럽게 다루어야 한다.
+@* Floating addition and subtraction. Now for the bread-and-butter
+operation, the sum of two floating point numbers.
+It is not terribly difficult, but many cases need to be handled carefully.
 
-한쪽이 0이면 다른 쪽을 그대로 내면 될 것 같지만, 원본은 이때도 |fpack|을 거친다.
-결과가 비정규수이면 아래넘침이 일어날 수 있기 때문이다. 크기가 같고 부호가 반대인
-두 수의 합은 0이고, 그 0의 부호는 반올림 방식이 $-\infty$ 쪽일 때만 음수다(두 0을
-더할 때도 마찬가지다). 그래서 |4*num+num| 경우에서 두 수가 서로의 부호만 바꾼
-것이면 |4*zro+zro| 경우로 흘러내린다.
+Supplement: If one of the operands is zero, it might seem that we can simply
+deliver the other; but the original goes through |fpack| even in that case,
+because an underflow might occur when the result is subnormal. The sum of two
+numbers of equal magnitude and opposite sign is zero, and that zero is
+negative only when we are rounding toward $-\infty$. (The same is true when
+we add two zeros of opposite sign.) Therefore, if the two numbers in case
+|4*num+num| are negatives of each other, we fall through to case |4*zro+zro|.
 
-@<함수들@>=
+@<Subroutines@>=
 func FPlus(y, z Octa, r Round) (x Octa, exc int) {
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, zs := funpack(z)
 	var xs bool
 	switch 4*yt + zt {
-	@<흔한 NaN 경우들@>
-	@<한쪽만 0인 합@>
-	@<무한대가 끼는 합@>
+	@<The usual NaN cases@>
+	@<Cases of addition when just one operand is zero@>
+	@<Cases of addition when infinity is involved@>
 	case 4*num + num:
 		if y != z^SignBit {
-			@<0이 아닌 두 수를 더하고 돌려준다@>
+			@<Add nonzero numbers and |return|@>
 		}
 		fallthrough
 	case 4*zro + zro:
@@ -927,18 +1056,20 @@ func FPlus(y, z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-@ 한쪽이 0인 합은 다른 쪽을 다시 포장해서 얻는다.
+@ Supplement: If just one operand is zero, the sum is obtained by packing the
+other one again.
 
-@<한쪽만 0인 합@>=
+@<Cases of addition when just one operand is zero@>=
 case 4*zro + num:
 	return fpack(zf, ze, zs, RoundOff) // may underflow
 case 4*num + zro:
 	return fpack(yf, ye, ys, RoundOff) // may underflow
 
-@ 무한대가 끼면 답은 무한대이고, 부호는 무한대 쪽을 따른다. 다만 부호가 반대인 두
-무한대의 합은 잘못된 연산이다.
+@ Supplement: If infinity is involved, the answer is infinity, with the sign
+of the infinite operand. But it is invalid to add two infinities of opposite
+sign.
 
-@<무한대가 끼는 합@>=
+@<Cases of addition when infinity is involved@>=
 case 4*inf + inf:
 	if ys != zs {
 		exc |= IBit
@@ -951,20 +1082,23 @@ case 4*num + inf, 4*zro + inf:
 case 4*inf + num, 4*inf + zro:
 	x, xs = InfOcta, ys
 
-@ 먼저 크기가 큰 쪽이 |y|가 되도록 필요하면 두 수를 맞바꾼다. 결과의 부호와 지수는
-큰 쪽의 것에서 출발한다. 부호가 같으면 소수 부분을 더하고, 합이 $2^{55}$ 이상이면
-오른쪽으로 한 비트 옮기되 떨어지는 비트를 끈끈이로 남긴다. 부호가 다르면 빼고,
-결과가 작아졌으면 맨 앞의 1이 $2^{54}$ 자리에 올 때까지 왼쪽으로 옮긴다.
+@ Supplement: First we exchange the two numbers if necessary, so that |y| has
+the larger magnitude. The sign and exponent of the result start out to be
+those of the larger number. If the signs are equal, we add the fraction
+parts; a sum that is $2^{55}$ or more is shifted right by one, and the bit
+that is lost becomes sticky. If the signs differ, we subtract; a result that
+has become too small is shifted left until its leading~1 reaches
+position~$2^{54}$.
 
-@<0이 아닌 두 수를 더하고 돌려준다@>=
+@<Add nonzero numbers and |return|@>=
 if ye < ze || (ye == ze && yf < zf) {
-	@<|y|와 |z|를 맞바꾼다@>
+	@<Exchange |y| with |z|@>
 }
 d := ye - ze
 xs = ys
 xe := ye
 if d != 0 {
-	@<지수의 차이를 맞춘다@>
+	@<Adjust for difference in exponents@>
 }
 var xf Octa
 if ys == zs {
@@ -987,41 +1121,49 @@ if ys == zs {
 }
 return fpack(xf, xe, xs, r)
 
-@ 원본은 임시 변수를 써서 세 쌍을 차례로 맞바꾸었다. \GO/의 병렬 대입은 임시 변수를
-필요로 하지 않는다.
+@ Supplement: The original exchanged three pairs with the help of temporary
+variables. No temporary variables are needed with the parallel assignments of
+\GO/.
 
-@<|y|와 |z|를 맞바꾼다@>=
+@<Exchange |y| with |z|@>=
 yf, zf = zf, yf
 ye, ze = ze, ye
 ys, zs = zs, ys
 
-@ 올바르게 반올림하려면 |fpack|에 넘기는 소수 부분의 오른쪽에 두 비트가 있어야 한다.
-첫째는 결과의 참된 다음 비트다. 둘째는 ``끈끈이'' 비트로서, 참된 결과의 그 아래
-비트들 가운데 하나라도 0이 아니면 0이 아니다. 정수로 끈끈이 반올림을 한다는 것은
-$x$를 $\lfloor x/2\rfloor+\lceil x/2\rceil$로 바꾸는 것이다.
+@ Proper rounding requires two bits to the right of the fraction delivered
+to~|fpack|. The first is the true next bit of the result;
+the other is a ``sticky'' bit, which is nonzero if any further bits of the
+true result are nonzero. Sticky rounding to an integer takes
+$x$ into the number $\lfloor x/2\rfloor+\lceil x/2\rceil$.
 @^sticky bit@>
 
-끈끈이 비트가 왼쪽으로 옮겨지지 않도록 하려면 몇 가지 미묘한 점을 지켜야 한다.
-소수 부분 |zf|를 오른쪽으로 옮기기 전에 |yf|를 왼쪽으로 한 비트 옮기지 않았다면, 어떤
-경우에는 틀린 답이 나왔을 것이다. 예컨대 $|yf|=2^{54}$, $|zf|=2^{54}+2^{53}-4$,
-$d=52$일 때 그렇다.
+Some subtleties need to be observed here, in order to
+prevent the sticky bit from being shifted left. If we did not
+shift |yf| left~1 before shifting |zf| to the right, an incorrect
+answer would be obtained in certain cases---for example, if
+$|yf|=2^{54}$, $|zf|=2^{54}+2^{53}-4$, $d=52$.
 
-보충: 부호가 다른 두 수를 뺄 때는 결과가 작아져서 나중에 왼쪽으로 옮겨질 수 있다.
-그때 |zf|의 끈끈이 비트가 따라 올라가면, 끈끈이 비트가 진짜 비트처럼 행세하게 된다.
-미리 |yf|를 한 자리 올리고 |zf|를 한 자리 덜 내려 두면, 뺄셈 결과가 정규화될 때
-왼쪽으로 옮겨질 일이 적어도 한 자리 줄어든다. 두 수의 차가 2 이하이면 떨어지는 비트가
-두 비트 안이므로 정확하고, 54보다 크면 |zf|의 모든 비트가 끈끈이 비트 하나로
-줄어든다(``까다롭지만 괜찮다'').
+Supplement: When two numbers of opposite sign are subtracted, the result
+might become small, and then it will be shifted left. If the sticky bit of
+|zf| moved up at that time, it would masquerade as a genuine bit. By moving
+|yf| one place to the left in advance, and moving |zf| one place less to the
+right, we reduce by at least one the number of left shifts that will be
+needed to normalize the difference. If the exponents differ by 2 or less, the
+bits that are lost lie within the two extra bits, so the computation is
+exact; if they differ by more than~54, all bits of |zf| collapse into one
+sticky bit (``tricky but OK'').
 
-이 문턱에도 사연이 있다. 2013년판에서는 문턱이 53이었다. 그런데 $|zf|<2^{55}$이므로,
-$d=54$일 때 $|zf|/2^{54}$는 1 이상일 수 있다. 이 값을 끈끈이 비트 하나로 뭉개면, 부호가
-다른 두 수를 뺄 때 반올림이 틀린 쪽으로 갈 수 있다. 옮긴이의 무작위 시험이 찾아낸 예는
-$-2^{64}+1853.1765\ldots$였다. 참된 값은 $-2^{64}$보다 $-2^{64}+2048$에 훨씬 가까우므로
-답은 \Hex{c3efffffffffffff}이어야 하는데, 2013년판은 \Hex{c3f0000000000000}을 냈다.
-최신판은 문턱을 54로 올려, $d=54$일 때도 아래의 정밀한 길로 가게 했다. 위 문단의 예에
-나오는 수도 최신판에서 $2^{53}-1$이 $2^{53}-4$로 바뀌었다.
+(That threshold was 53 in the 2013 release of the original. But
+$|zf|<2^{55}$; so $|zf|/2^{54}$ can be 1 or more when $d=54$, and if we crush
+such a value into a single sticky bit, the difference of two numbers might be
+rounded in the wrong direction. The translator's random tests discovered the
+example $-2^{64}+1853.1765\ldots\,$, whose true value is much closer to
+$-2^{64}+2048$ than to~$-2^{64}$; the answer should be
+\Hex{c3efffffffffffff}, but the 2013 release gave \Hex{c3f0000000000000}.
+This had been reported by Joe Zbiciak in 2015, and the current version has
+the threshold~54.)
 
-@<지수의 차이를 맞춘다@>=
+@<Adjust for difference in exponents@>=
 if d <= 2 {
 	zf >>= d // exact result
 } else if d > 54 {
@@ -1039,34 +1181,41 @@ if d <= 2 {
 	}
 }
 
-@ 부동소수점 수를 $\epsilon$에 대해 비교하는 일은 부동소수점 덧셈이나 뺄셈과 성격이
-비슷하다. 어떤 면에서는 더 간단하고 어떤 면에서는 더 어렵다. 이왕 여기까지 왔으니
-지금 해치우자.
+@ The comparison of floating point numbers with respect to $\epsilon$
+shares some of the characteristics of floating point addition/subtraction.
+In some ways it is simpler, and in other ways it is more difficult;
+we might as well deal with it now.
 
-서브루틴 |FEpsComp(y,z,e,s)|는 |y|, |z|, |e| 가운데 NaN이 있거나 |e|가 음수이면 2를
-돌려준다. 인자 |s|가 거짓이고 $y\approx z\ (e)$이거나, |s|가 참이고 $y\sim z\ (e)$이면 1을
-돌려준다. 이 관계들은 {\sl Seminumerical Algorithms\/}의 4.2.2절에 정의되어 있다. 그 밖의
-경우에는 0을 돌려준다.
+Subroutine |FEpsComp(y,z,e,s)| returns 2 if |y|, |z|, or |e| is a NaN
+or |e| is negative. It returns 1 if |s=0| and $y\approx z\ (e)$ or if
+|s!=0| and $y\sim z\ (e)$,
+as defined in Section~4.2.2 of {\sl Seminumerical Algorithms\/};
+otherwise it returns~0.
 
-보충: 4.2.2절의 정의를 옮겨 둔다. 두 수를 $u=(e_u,f_u)$, $v=(e_v,f_v)$라 할 때, $u\sim
-v\ (\epsilon)$(``$u$와 $v$는 $\epsilon$에 대해 비슷하다'')는 $|v-u|\le\epsilon\cdot
-\min(b^{e_u-q},b^{e_v-q})$이고, $u\approx v\ (\epsilon)$(``$u$와 $v$는 대략 같다'')은
-$|v-u|\le\epsilon\cdot\max(b^{e_u-q},b^{e_v-q})$이다. 대략 말해, 비슷함은 둘 중 작은
-쪽의 크기에 비추어, 대략 같음은 큰 쪽의 크기에 비추어 차이를 잰다. 그래서 대략 같음이
-더 너그럽다. \MMIX의 \.{FCMPE}, \.{FEQLE}, \.{FUNE}가 이 서브루틴을 쓴다.
+Supplement: The argument |s| is a |bool| here. Let us recall the definitions
+of Section~4.2.2. If $u=(e_u,f_u)$ and $v=(e_v,f_v)$, the relation $u\sim v\
+(\epsilon)$ (``$u$ is similar to~$v$'') means that $|v-u|\le\epsilon\cdot
+\min(b^{e_u-q},b^{e_v-q})$, and $u\approx v\ (\epsilon)$ (``$u$ is
+approximately equal to~$v$'') means that
+$|v-u|\le\epsilon\cdot\max(b^{e_u-q},b^{e_v-q})$. Roughly speaking, the
+difference is measured against the smaller number in the case of similarity,
+against the larger number in the case of approximate equality; therefore
+approximate equality is more lenient. This subroutine is used by \MMIX's
+\.{FCMPE}, \.{FEQLE}, and \.{FUNE}.
 
-@<함수들@>=
+@<Subroutines@>=
 func FEpsComp(y, z, e Octa, s bool) int {
-	@<엡실론을 풀고, NaN이거나 음수이면 2를 돌려준다@>
+	@<Unpack epsilon, and |return| 2 if it is NaN or negative@>
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, zs := funpack(z)
-	@<0이나 무한대나 NaN이 끼는 경우를 처리한다@>
-	@<엡실론에 대해 두 수를 비교하고 돌려준다@>
+	@<Handle the cases that involve zero, infinity, or NaN@>
+	@<Compare two numbers with respect to epsilon and |return|@>
 }
 
-@ 무한대인 엡실론은 지수가 아주 큰 수처럼 다룬다.
+@ Supplement: An infinite epsilon is treated like a number with a very large
+exponent.
 
-@<엡실론을 풀고...@>=
+@<Unpack epsilon, and |return| 2 if it is NaN or negative@>=
 et, ef, ee, es := funpack(e)
 if es {
 	return 2
@@ -1078,11 +1227,13 @@ case inf:
 	ee = 10000
 }
 
-@ 두 무한대는 부호가 같거나 $\epsilon\ge2$이면 대략 같다. 무한대와 유한한 수는
-비슷함의 관계에서 $\epsilon\ge1$일 때만 비슷하다고 본다. 0과 0이 아닌 수는 비슷함의
-관계에서만 더 따져 본다.
+@ Supplement: Two infinities are approximately equal if they have the same
+sign or if $\epsilon\ge2$. An infinity and a finite number are considered
+similar only if $\epsilon\ge1$, and only with respect to the relation of
+similarity. A zero and a nonzero number are examined further only with
+respect to similarity.
 
-@<0이나 무한대나 NaN이 끼는 경우를 처리한다@>=
+@<Handle the cases that involve zero, infinity, or NaN@>=
 switch 4*yt + zt {
 	case 4*nan + nan, 4*nan + inf, 4*nan + num, 4*nan + zro,
 		4*inf + nan, 4*num + nan, 4*zro + nan:
@@ -1105,13 +1256,14 @@ switch 4*yt + zt {
 		}
 	}
 
-@ 관계 $y\approx z\ (\epsilon)$은 $y\sim z\ (\epsilon/2^d)$로 바뀐다. 여기서 $d$는 $y$와
-$z$의 지수 가운데 큰 것과 작은 것의 차이다.
+@ The relation $y\approx z\ (\epsilon)$ reduces to 
+$y\sim z\ (\epsilon/2^d)$, if $d$~is the difference between the
+larger and smaller exponents of $y$ and~$z$.
 
-@<엡실론에 대해 두 수를 비교하고 돌려준다@>=
-@<비정규수인 |y|와 |z|를 정규수 꼴로 되돌린다@>
+@<Compare two numbers with respect to epsilon and |return|@>=
+@<Unsubnormalize |y| and |z|, if they are subnormal@>
 if ye < ze || (ye == ze && yf < zf) {
-	@<|y|와 |z|를 맞바꾼다@>
+	@<Exchange |y| with |z|@>
 }
 if ze == zeroExponent {
 	ze = ye
@@ -1123,7 +1275,7 @@ if !s {
 if ee >= 1023 {
 	return 1 // if $\epsilon\ge2$, $z\in N_\epsilon(y)$
 }
-@<소수 부분의 차이 |o|를 계산한다@>
+@<Compute the difference of fraction parts, |o|@>
 if o == 0 {
 	return 1
 }
@@ -1140,12 +1292,14 @@ if o <= ef {
 }
 return 0
 
-@ 보충: 함수 |funpack|은 비정규수를 정규화하면서 지수를 음수로 만든다. 이 비교에서는
-비정규수를 지수 0에 소수 부분 $x\cdot4$인 것으로 되돌려야 차이의 크기가 올바로
-나온다. 결과 $x$를 두 비트 왼쪽으로 옮기면 부호 비트는 밖으로 밀려 나가고 지수 필드는
-0이므로, 소수 필드만 남는다.
+@ Supplement: The |funpack| routine normalizes a subnormal number, and
+thereby makes its exponent negative. For the purposes of this comparison we
+must restore a subnormal number to the form with exponent~0 and fraction part
+$x\cdot4$, in order to get the proper magnitude of the difference. When $x$
+is shifted left by two, the sign bit is pushed out; and the exponent field is
+zero, so only the fraction field remains.
 
-@<비정규수인 |y|와 |z|를 정규수 꼴로 되돌린다@>=
+@<Unsubnormalize |y| and |z|, if they are subnormal@>=
 if ye < 0 && yt != zro {
 	yf, ye = y<<2, 0
 }
@@ -1153,20 +1307,25 @@ if ze < 0 && zt != zro {
 	zf, ze = z<<2, 0
 }
 
-@ 이 시점에서 $y\sim z$는 다음 조건과 동치다.
+@ At this point $y\sim z$ if and only if
 $$|yf|+(-1)^{[ys=zs]}|zf|/2^d\le 2^{ee-1021}|ef|=2^{55}\epsilon.$$
-우리는 이 관계를, 흉내 낸 64비트 레지스터의 한계를 넘지 않고 평가해야 한다.
+We need to evaluate this relation without overstepping the bounds of
+our simulated 64-bit registers.
 
-지수 차이가 $d>2$이면 소수 부분의 차이가 옥타바이트에 정확히 들어가지 않을 수 있다. 그 경우에는
-$\epsilon>3/8$이 아닌 한 두 수는 비슷하지 않으며, 우리는 차이를 참된 결과의
-천장값(ceiling)으로 바꾼다. 오차 한계가 $\epsilon<1/8$일 때 우리 프로그램은 사실상 $2^{55}\epsilon$을
-$\lfloor2^{55}\epsilon\rfloor$로 바꾼다. 이 두 절삭은 동시에 필요하지 않다. 따라서 이
-논리는 다음 사실들로 정당화된다: $n$이 정수이면 $x\le n$은 $\lceil x\rceil\le n$과
-동치이고, $n\le x$는 $n\le\lfloor x\rfloor$와 동치다. (여기서는 ``끈끈이 비트''라는
-개념이 적절하지 {\it 않다\/}는 데 주의하라.)
+When $d>2$, the difference of fraction parts might not fit exactly
+in an octabyte;
+in that case the numbers are not similar unless $\epsilon>3/8$,
+and we replace the difference by the ceiling of the
+true result. When $\epsilon<1/8$, our program essentially replaces
+$2^{55}\epsilon$ by $\lfloor2^{55}\epsilon\rfloor$. These
+truncations are not needed simultaneously. Therefore the logic
+is justified by the facts that, if $n$ is an integer, we have
+$x\le n$ if and only if $\lceil x\rceil\le n$;
+$n\le x$ if and only if $n\le\lfloor x\rfloor$. (Notice that the
+concept of ``sticky bit'' is {\it not\/} appropriate here.)
 @^sticky bit@>
 
-@<소수 부분의 차이 |o|를 계산한다@>=
+@<Compute the difference of fraction parts, |o|@>=
 var o, oo Octa
 if d > 54 {
 	o, oo = 0, zf
@@ -1188,31 +1347,35 @@ if ys == zs {
 	o = yf + o
 }
 
-@*부동소수점 출력 변환. 함수 |FloatString|은 옥타바이트를 부동 십진 표현으로
-바꾸는데, 그 표현을 다시 입력하면 정확히 같은 값이 된다. 원본의 |print_float|는 그
-결과를 표준 출력에 바로 찍었다. 여기서는 문자열로 돌려주므로, 부르는 쪽이 원하는
-곳에 쓸 수 있다.
+@* Floating point output conversion.
+The |FloatString| routine converts an octabyte to a floating decimal
+representation that will be input as precisely the same value.
 @^binary-to-decimal conversion@>
 @^radix conversion@>
 @^multiprecision conversion@>
 
-@<함수들@>=
+Supplement: The original |print_float| printed its result on the standard
+output. Here the result is returned as a string, so the caller can write it
+anywhere.
+
+@<Subroutines@>=
 func FloatString(x Octa) string {
-	@<|FloatString|의 지역 변수@>
+	@<Local variables for |FloatString|@>
 	var sb strings.Builder
 	if x&SignBit != 0 {
 		sb.WriteByte('-')
 	}
-	@<지수 |e|를 뽑아내고 소수 구간 $[f\dts g]$ 또는 $(f\dts g)$를 정한다@>
-	@<$f$와 $g$를 다정밀도 정수로 저장한다@>
-	@<유효 숫자 |s|와 십진 지수 |e|를 계산한다@>
-	@<유효 숫자를 알맞은 꼴로 찍는다@>
+	@<Extract the exponent |e| and determine the fraction interval $[f\dts g]$ or $(f\dts g)$@>
+	@<Store $f$ and $g$ as multiprecise integers@>
+	@<Compute the significant digits |s| and decimal exponent |e|@>
+	@<Print the significant digits with proper context@>
 	return sb.String()
 }
 
-@ 여기서 풀려는 문제를 눈으로 그려 보는 한 방법은, 지수가 2비트이고 소수 부분이
-2비트뿐인 훨씬 단순한 경우를 생각하는 것이다. 그러면 열여섯 가지 4비트 조합은 다음과
-같이 해석된다.
+@ One way to visualize the problem being solved here is to consider
+the vastly simpler case in which there are only 2-bit exponents
+and 2-bit fractions. Then the sixteen possible 4-bit combinations
+have the following interpretations:
 $$\def\\{\;\dts\;}
 \vbox{\halign{#\qquad&$#$\hfil\cr
 0000&[0\\0.125]\cr
@@ -1231,28 +1394,36 @@ $$\def\\{\;\dts\;}
 1101&\rm NaN(0\\0.375)\cr
 1110&\rm NaN[0.375\\0.625]\cr
 1111&\rm NaN(0.625\\1)\cr}}$$
-소수 부분이 짝수이면 구간이 닫힌 구간 $[f\dts g]$이고, 홀수이면 열린 구간 $(f\dts g)$임에
-주목하라. 이렇게 짧은 지수와 소수 부분을 실제로 다룬다면, 이 열여섯 값의 출력은
-차례로 \.{0.}, \.{.2}, \.{.5}, \.{.7}, \.{1.}, \.{1.2}, \.{1.5}, \.{1.7},
-\.{2.}, \.{2.5}, \.{3.}, \.{3.5}, \.{Inf}, \.{NaN.2}, \.{NaN}, \.{NaN.8}이 될 것이다.
+Notice that the interval is closed, $[f\dts g]$, when the fraction part
+is even; it is open, $(f\dts g)$, when the fraction part is odd.
+The printed outputs for these sixteen values, if we actually were
+dealing with such short exponents and fractions, would be
+\.{0.}, \.{.2}, \.{.5}, \.{.7}, \.{1.}, \.{1.2}, \.{1.5}, \.{1.7},
+\.{2.}, \.{2.5}, \.{3.}, \.{3.5}, \.{Inf}, \.{NaN.2}, \.{NaN}, \.{NaN.8},
+respectively.
 
-보충: 구간은 그 비트 패턴으로 반올림되는 모든 실수의 모임이다. 이웃한 두 수의
-한가운데가 경계인데, 한가운데에 놓인 수는 짝수 쪽으로 반올림되므로 짝수 패턴의
-구간은 양 끝을 포함하고 홀수 패턴의 구간은 포함하지 않는다. 구간 안의 어떤 수를
-찍어도 다시 읽으면 같은 패턴이 되므로, 우리는 그 가운데 가장 짧게 쓸 수 있는 수를
-고른다. NaN의 ``값''은 소수 부분을 0과 1 사이의 분수로 읽은 것이다.
+Supplement: The interval is the set of all real numbers that are rounded to
+the given bit pattern. Its endpoints lie halfway between neighboring numbers;
+a number that is exactly halfway is rounded to even, so the interval of an
+even pattern includes its endpoints and the interval of an odd pattern
+doesn't. If we print any number in the interval, the same pattern will be
+obtained when it is read again; so we choose the one that can be written most
+briefly. The ``value'' of a NaN is its fraction part, regarded as a fraction
+between 0 and~1.
 
-코드에서 $f$와 $g$는 구간의 두 끝을 소수 부분 단위의 두 배로 나타낸다. 곧 $x$를 한 비트
-왼쪽으로 옮겨 부호를 떨어낸 뒤, 소수 부분의 두 배에서 1을 빼고 더해 이웃과의
-한가운데를 얻는다. 정규수이면 숨은 비트 $2^{53}$을 켠다. 비정규수는 지수 1인 수와
-같은 간격을 가지므로 $e=1$로 둔다.
+In the program, $f$ and $g$ represent the endpoints in units of half of the
+least significant fraction bit. Namely, we shift $x$ left by one to get rid
+of the sign; then we add and subtract~1, obtaining the points that are
+halfway to the neighbors. We insert the hidden bit $2^{53}$ if the number is
+normal. Subnormal numbers have the same spacing as the numbers with
+exponent~1, so we set $e=1$ for them.
 
-@<지수 |e|를 뽑아내고...@>=
+@<Extract the exponent |e| and determine the fraction interval $[f\dts g]$ or $(f\dts g)$@>=
 f = x << 1
 e = int(f >> 53)
 f &= 1<<53 - 1
 if f == 0 {
-	@<소수 부분이 0인 특별한 경우를 처리한다@>
+	@<Handle the special case when the fraction part is zero@>
 } else {
 	g = f + 1
 	f--
@@ -1270,20 +1441,22 @@ if f == 0 {
 	}
 }
 
-@ @<|FloatString|의 지역 변수@>=
+@ @<Local variables for |FloatString|@>=
 var f, g Octa // lower and upper bounds on the fraction part
 var e int     // exponent part
 var j, k int  // all purpose indices
 
-@ 지수가 바뀌는 곳은 2의 거듭제곱에 해당한다. 그런 곳에서 구간은 그 2의 거듭제곱의
-왼쪽으로 오른쪽의 절반만큼만 뻗는다. 예컨대 앞에서 생각한 4비트 최소 부동소수점
-수에서 경우 1000은 구간 $[1.875\;\dts\;2.25]$에 해당한다.
+@ The transition points between exponents correspond to powers of~2. At
+such points the interval extends only half as far to the left of that
+power of~2 as it does to the right. For example, in the 4-bit minifloat numbers
+considered above, case 1000 corresponds to the interval $[1.875\;\dts\;2.25]$.
 
-보충: 아래 이웃은 지수가 하나 작아 간격이 절반이므로, 지수를 하나 줄이고 소수
-부분의 단위를 절반으로 잡아 $f=2^{54}-1$, $g=2^{54}+2$로 둔다. 그러면 아래로는 한
-단위, 위로는 두 단위만큼 뻗는 구간이 된다.
+Supplement: The exponent of the neighbor below is one less, and the spacing
+there is only half as much. So we decrease the exponent by one, cut the unit
+of the fraction part in half, and set $f=2^{54}-1$ and $g=2^{54}+2$. The
+interval then extends one unit downward and two units upward.
 
-@<소수 부분이 0인 특별한 경우를 처리한다@>=
+@<Handle the special case when the fraction part is zero@>=
 if e == 0 {
 	sb.WriteString("0.")
 	return sb.String()
@@ -1296,58 +1469,73 @@ e--
 f = 1<<54 - 1
 g = 1<<54 + 2
 
-@ 우리는 주어진 수에 대응하는 구간에서 ``가장 단순한'' 값, 곧 십진 표기로 나타낼
-때 유효 숫자가 가장 적은 값을 찾고 싶다. 예컨대 부동소수점 수를 `\.{.1}'이나
-`\.{37e100}'처럼 비교적 짧은 문자열로 기술할 수 있다면, 그 표현을 찾아내고 싶다.
+@ We want to find the ``simplest'' value in the interval corresponding
+to the given number, in the sense that it has fewest significant
+digits when expressed in decimal notation. Thus, for example,
+if the floating point number can be described by a relatively
+short string such as `\.{.1}' or `\.{37e100}', we want to discover that
+representation.
 
-기본 발상은 구간의 두 끝점의 십진 표현을 만들어 가면서, 두 끝점이 일치하는 앞자리
-숫자들을 내보내고, 처음으로 달라지는 자리에서 마지막 결정을 내리는 것이다.
+The basic idea is to generate the decimal representations of the
+two endpoints of the interval, outputting the leading digits where
+both endpoints agree, then making a final decision at the first place where
+they disagree.
 
-``가장 단순한'' 값이 늘 하나뿐인 것은 아니다. 예컨대 4비트 최소 부동소수점 수의
-경우, 비트 패턴 0001은 \.{.2}로도 \.{.3}으로도 나타낼 수 있고, 1001은 똑같이 짧은 다섯
-가지 방법, \.{2.3}, \.{2.4}, \.{2.5}, \.{2.6}, \.{2.7}로 나타낼 수 있다. 아래의
-알고리즘은 이런 경우 가운데 것을 고르려고 한다.
+The ``simplest'' value is not always unique. For example, in the
+case of 4-bit minifloat numbers we could represent the bit pattern 0001 as
+either \.{.2} or \.{.3}, and we could represent 1001 in five equally short
+ways: \.{2.3} or \.{2.4} or \.{2.5} or \.{2.6} or \.{2.7}. The
+algorithm below tries to choose the middle possibility in such cases.
 
-[반올림을 짝수 쪽으로 하는 복잡함이 없는 고정소수점 표현에 대한 비슷한 문제의
-해법을, 커누스는 \TeX\ 프로그램에 썼다. {\sl Beauty is Our Business\/}(Springer,
-1990), 233--242쪽을 보라.]
+[A solution to the analogous problem for fixed-point representations,
+without the additional complication of round-to-even, was used by
+the author in the program for \TeX; see {\sl Beauty is Our Business\/}
+(Springer, 1990), 233--242.]
 @^Knuth, Donald Ervin@>
 
-$0\le f<g<1$인 두 분수 $f$와 $g$가 주어졌을 때, 닫힌 구간 $[f\dts g]$ 안의 가장 짧은
-십진 소수를 구하고 싶다고 하자. 분수가 $f=0$이면 끝이다. 아니면 $10f=d+f'$, $10g=e+g'$라
-하자. 여기서 $0\le f'<1$, $0\le g'<1$이다. 숫자가 $d<e$이면, 숫자 $d+1$, \dots,~$e$ 가운데
-아무것이나 내보내고 끝낼 수 있다. 아니면 공통 숫자 $d=e$를 내보내고, 분수 $0\le
-f'<g'<1$에 대해 이 과정을 되풀이한다. 열린 구간 $(f\dts g)$에 대해서도 비슷한 절차가
-통한다.
+Suppose we are given two fractions $f$ and $g$, where $0\le f<g<1$, and
+we want to compute the shortest decimal in the closed interval $[f\dts g]$.
+If $f=0$, we are done. Otherwise let $10f=d+f'$ and $10g=e+g'$, where
+$0\le f'<1$ and $0\le g'<1$. If $d<e$, we can terminate by outputting
+any of the digits $d+1$, \dots,~$e$; otherwise we output the
+common digit $d=e$, and repeat the process on the fractions $0\le f'<g'<1$.
+A similar procedure works with respect to the open interval $(f\dts g)$.
 
-@ 아래 프로그램은 28비트 자리 77개로 이루어진 정수에 대한 다정밀도 산술로 이
-알고리즘을 실행한다. 이렇게 고르면 10을 곱하기가 쉽고, 부동 이진수의 전체 범위를
-고정소수점 산술로 다룰 수 있다. 우리는 맨 앞 자리와 맨 끝 자리의 위치를 기억해
-두어서, 0에 대한 쓸데없는 연산을 피한다.
+@ The program below carries out the stated algorithm by using multiprecision
+arithmetic on 77-place integers with 28 bits each. This choice
+facilitates multiplication by~10, and allows us to deal with the whole range of
+floating binary numbers using fixed point arithmetic. We keep track of
+the leading and trailing digit positions so that trivial operations on
+zeros are avoided.
 
-포인터 |f|가 |bignum|을 가리키면, 그 기수 $2^{28}$ 자리들은 가장 높은 자리부터 가장 낮은
-자리까지 |f.dat[0]|부터 |f.dat[76]|까지다. 색인 |f.a|와 |f.b| 사이(양 끝 포함)에 있지
-않은 모든 자리는 0이라고 가정한다. 게다가 |f.a=f.b=bignumPrec-1|이 아닌 한,
-|f.dat[f.a]|와 |f.dat[f.b]|는 둘 다 0이 아니다.
+If |f| points to a |bignum|, its radix-$2^{28}$ digits are
+|f.dat[0]| through |f.dat[76]|, from most significant to least significant.
+We assume that all digit positions are zero unless they lie in the
+subarray between indices |f.a| and |f.b|, inclusive.
+Furthermore, both |f.dat[f.a]| and |f.dat[f.b]| are nonzero,
+unless |f.a=f.b=bignumPrec-1|.
 
-데이터 타입 |bignum|은 $2^{32}$보다 작은 어떤 기수로도 쓸 수 있다. 우리는 나중에
-이것을 기수 $10^9$로 쓸 것이다. 배열 |dat|는 두 쓰임새를 모두 담을 만큼 크게 잡는다.
+The |bignum| data type can be used with any radix less than
+$2^{32}$; we will use it later with radix~$10^9$. The |dat| array
+is made large enough to accommodate both applications.
 
-@<타입 정의@>=
+@<Type definitions@>=
 type bignum struct {
 	a   int               // index of the most significant digit
 	b   int               // index of the least significant digit; must be $\ge a$
 	dat [bignumPrec]Tetra // the digits; undefined except between |a| and |b|
 }
 
-@ @<상수@>=
+@ @<Constants@>=
 const bignumPrec = 157 // would be 77 if we cared only about |FloatString|
 
-@ 예를 들어 넘침이 일어나지 않고 기수가 $2^{28}$이라고 가정할 때, $f$에서 $10f$로
-가는 방법은 이렇다. 원본의 포인터 |p|와 |q|는 여기서 |dat|의 색인이 되었다. 루프가
-끝나면 |p|는 |f.a-1|을 가리키고, 거기에 마지막 올림을 넣는다.
+@ Here, for example, is how we go from $f$ to $10f$, assuming that
+overflow will not occur and that the radix is $2^{28}$:
 
-@<함수들@>=
+Supplement: The pointers |p| and~|q| of the original have become an index
+of~|dat|.
+
+@<Subroutines@>=
 func (f *bignum) timesTen() {
 	var carry Tetra
 	for p := f.b; p >= f.a; p-- {
@@ -1364,10 +1552,12 @@ func (f *bignum) timesTen() {
 	}
 }
 
-@ 그리고 어떤 기수로든 $f<g$인지, $f=g$인지, $f>g$인지를 시험하는 방법은 이렇다.
-돌려주는 값은 차례로 $-1$, 0, 1이다.
+@ And here is how we test whether $f<g$, $f=g$, or $f>g$, using any
+radix whatever.
 
-@<함수들@>=
+Supplement: The value returned is $-1$, 0, or~1, respectively.
+
+@<Subroutines@>=
 func (f *bignum) compare(g *bignum) int {
 	if f.a != g.a {
 		if f.a > g.a {
@@ -1392,10 +1582,10 @@ func (f *bignum) compare(g *bignum) int {
 	return -1
 }
 
-@ 다음 서브루틴은 주어진 기수 |r|을 써서 $f$에서 $g$를 뺀다. 두 수는 $f\ge g>0$이라고
-가정한다.
+@ The following subroutine subtracts $g$ from~$f$, assuming that
+$f\ge g>0$ and using a given radix.
 
-@<함수들@>=
+@<Subroutines@>=
 func (f *bignum) dec(g *bignum, r Tetra) {
 	for g.b > f.b {
 		f.b++
@@ -1419,13 +1609,14 @@ func (f *bignum) dec(g *bignum, r Tetra) {
 			f.dat[p] = r - 1
 		}
 	}
-	@<뺀 결과의 양 끝 색인을 바로잡는다@>
+	@<Correct the end indices after a subtraction@>
 }
 
-@ 뺄셈으로 앞자리들이 0이 되었을 수 있으므로 |a|를 올린다. 결과 전체가 0이면,
-약속대로 |a|와 |b|를 모두 마지막 자리에 둔다.
+@ Supplement: We increase |a|, because the leading digits might have become
+zero after the subtraction. If the entire result is zero, both |a| and |b|
+are set to the last digit position, as agreed above.
 
-@<뺀 결과의 양 끝 색인을 바로잡는다@>=
+@<Correct the end indices after a subtraction@>=
 for f.dat[f.a] == 0 {
 	if f.a == f.b { // the result is zero
 		f.a, f.b = bignumPrec-1, bignumPrec-1
@@ -1438,25 +1629,30 @@ for f.dat[f.b] == 0 {
 	f.b--
 }
 
-@ 이 서브루틴들로 무장했으니 문제를 풀 준비가 되었다. 첫 과제는 수들을 |bignum|
-꼴로 넣는 것이다. 지수가 |e|이면, 자리 |dat[k]|에 들어갈 수는 주어진 소수 부분을 어떤
-상수~$c$에 대해 $c-e-28k$비트만큼 오른쪽으로 옮긴 것의 오른쪽 28비트가 된다. 우리는
-$e$가 최댓값 \Hex{7ff}일 때 맨 앞 자리가 |dat[1]|에 들어가도록, 그리고 찍을 수가 정확히
-1일 때 $g$의 정수 부분도 정확히 1이 되도록 $c$를 고른다.
+@ Armed with these subroutines, we are ready to solve the problem.
+The first task is to put the numbers into |bignum| form.
+If the exponent is |e|, the number destined for digit |dat[k]| will
+consist of the rightmost 28 bits of the given fraction after it has
+been shifted right $c-e-28k$ bits, for some constant~$c$.
+We choose $c$ so that,
+when $e$ has its maximum value \Hex{7ff}, the leading digit will
+go into position |dat[1]|, and so that when the number to be printed
+is exactly~1 the integer part of~$g$ will also be exactly~1.
 
-보충: 소수 부분 $f$는 많아야 55비트이므로 28비트 자리 세 개, |dat[k-1]|, |dat[k]|,
-|dat[k+1]|에 걸친다. 색인을 $k=\lfloor(c-e)/28\rfloor$로 잡으면 $c-e-28k$는 0 이상 27 이하이므로,
-|dat[k-1]|에는 $28$--$55$비트, |dat[k]|에는 $0$--$27$비트 오른쪽으로 옮긴 것이 들어가고,
-|dat[k+1]|에는 $1$--$28$비트 왼쪽으로 옮긴 것이 들어간다. 기수점(radix point)은
-|dat[37]| 바로 뒤에 있다.
+Supplement: The fraction part $f$ has at most 55~bits, so it occupies three
+of the 28-bit digits: |dat[k-1]|, |dat[k]|, and |dat[k+1]|. If we choose
+$k=\lfloor(c-e)/28\rfloor$, the value of $c-e-28k$ lies between 0 and~27,
+inclusive; therefore |dat[k-1]| receives $f$ shifted right by 28 to 55~bits,
+|dat[k]| receives $f$ shifted right by 0 to 27~bits, and |dat[k+1]| receives
+$f$ shifted left by 1 to 28~bits. The radix point follows |dat[37]|.
 
-@<상수@>=
+@<Constants@>=
 const (
 	magicOffset = 2112 // the constant $c$ that makes it work
 	origin      = 37   // the radix point follows |dat[37]|
 )
 
-@ @<$f$와 $g$를 다정밀도 정수로 저장한다@>=
+@ @<Store $f$ and $g$ as multiprecise integers@>=
 k = (magicOffset - e) / 28
 ff.dat[k-1] = Tetra(f>>(magicOffset+28-e-28*k)) & 0xfffffff
 gg.dat[k-1] = Tetra(g>>(magicOffset+28-e-28*k)) & 0xfffffff
@@ -1464,9 +1660,9 @@ ff.dat[k] = Tetra(f>>(magicOffset-e-28*k)) & 0xfffffff
 gg.dat[k] = Tetra(g>>(magicOffset-e-28*k)) & 0xfffffff
 ff.dat[k+1] = Tetra(f<<(e+28*k-(magicOffset-28))) & 0xfffffff
 gg.dat[k+1] = Tetra(g<<(e+28*k-(magicOffset-28))) & 0xfffffff
-@<$f$와 $g$의 양 끝 색인을 정한다@>
+@<Set the end indices of $f$ and $g$@>
 
-@ @<$f$와 $g$의 양 끝 색인을 정한다@>=
+@ @<Set the end indices of $f$ and $g$@>=
 ff.a, ff.b, gg.a, gg.b = k, k, k, k
 if ff.dat[k-1] != 0 {
 	ff.a = k - 1
@@ -1481,26 +1677,33 @@ if gg.dat[k+1] != 0 {
 	gg.b = k + 1
 }
 
-@ 지수 $e$가 충분히 작으면 분수 $f$와 $g$는 1보다 작고, 앞에서 말한 알고리즘을 바로 쓸 수
-있다. 물론 $e$가 아주 작으면 앞쪽의 0을 많이 잘라 내야 한다. 최악의 경우 $f$와 $g$에
-10을 300번 넘게 곱해야 할 수도 있다. 하지만 뭐 어떤가, 그런 일이 아주 자주 생기지는
-않고, 요즘 컴퓨터는 꽤 빠르다.
+@ If $e$ is sufficiently small, the fractions $f$ and $g$ will be less than~1,
+and we can use the stated algorithm directly. Of course, if $e$ is
+extremely small, a lot of leading zeros need to be lopped off; in the
+worst case, we may have to multiply $f$ and~$g$ by~10 more than 300 times.
+But hey, we don't need to do that extremely often, and computers are
+pretty fast nowadays.
 
-작은 지수의 경우, 계산은 늘 $f$가 0이 되기 전에 끝난다. 구간의 끝점들이 어떤 $t>50$에
-대해 분모가 $2^t$인 분수이기 때문이다.
+In the small-exponent case, the computation always terminates before
+$f$ becomes zero, because the interval endpoints are fractions with
+denominator $2^t$ for some $t>50$.
 
-조건 |ff.a=origin|이거나 |gg.a=origin|일 때, 불변 관계 |ff.dat[ff.a]!=0|과 |gg.dat[gg.a]!=0|은
-여기서의 계산에서 지켜지지 않는다. 그러나 |compare|를 쓰지 않으므로 해가 없다.
+The invariant relations |ff.dat[ff.a]!=0| and |gg.dat[gg.a]!=0| are
+not maintained by the computation here, when |ff.a=origin| or |gg.a=origin|.
+But no harm is done, because |compare| is not used.
 
-보충: 루프는 두 끝점의 정수 부분(|dat[origin]|)을 보면서 돈다. 조건 |gg.a>origin|이면 아직
-$g<0.1$인 셈이어서 유효 숫자가 시작되지 않았으므로 십진 지수만 하나 줄인다. 그렇지
-않으면 두 정수 부분이 같은 동안 그 숫자를 내보내고 정수 부분을 지운다. 달라지면
-루프를 빠져나와, 두 숫자의 한가운데(올림)를 마지막 숫자로 삼는다. 원본은 숫자들을
-문자 배열 |s|에 넣고 포인터 |p|로 채웠다. 여기서는 바이트 조각(slice)에 덧붙인다.
+Supplement: The loop looks at the integer parts (|dat[origin]|) of the two
+endpoints. If |gg.a>origin|, we have $g<0.1$, so to speak; the significant
+digits haven't started yet, hence we only decrease the decimal exponent by
+one. Otherwise, as long as the two integer parts are equal, we output that
+digit and clear the integer parts. When they differ, we leave the loop, and
+the last digit is midway between the two (rounded up). The original stored
+the digits in an array of characters~|s|, with a pointer~|p|; here we append
+them to a slice of bytes.
 
-@<유효 숫자 |s|와...@>=
+@<Compute the significant digits |s| and decimal exponent |e|@>=
 if e > 0x401 {
-	@<큰 지수의 경우에 유효 숫자를 계산한다@>
+	@<Compute the significant digits in the large-exponent case@>
 } else { // if |e<=0x401| we have |gg.a>=origin| and |gg.dat[origin]<=8|
 	if ff.a > origin {
 		ff.dat[origin] = 0
@@ -1518,25 +1721,33 @@ if e > 0x401 {
 	s = append(s, byte((ff.dat[origin]+1+gg.dat[origin])>>1)+'0') // the middle digit
 }
 
-@ 지수 $e$가 크면, $f$와 $g$를 분모가 10의 거듭제곱인 분수로 보고 앞에서 말한 알고리즘을
-쓴다.
+@ When |e| is large, we use the stated algorithm by considering $f$ and
+$g$ to be fractions whose denominator is a power of~10.
 
-흥미로운 경우는 변환할 수가 \Hex{44ada56a4b0835bf}일 때 생긴다. 구간이
-$$ (69999999999999991611392\ \ \dts\ \ 70000000000000000000000)$$
-이 되기 때문이다. 이것이 닫힌 구간이라면 그냥 \.{7e22}라고 답하면 되겠지만, 짝수 쪽
-반올림 규칙 때문에 수 \.{7e22}는 실제로는 \Hex{44ada56a4b0835c0}에 대응한다. 따라서
-올바른 답은, 이를테면 \.{6.9999999999999995e22}이다. 이 예는 열린 구간의 경우 조금
-다른 전략이 필요함을 보여 준다. 끝점들의 십진 숫자가 처음으로 달라지는 자리만 보아서는
-안 된다. 그래서 열린 구간이 관련될 때는 불변 관계를 $0\le f<g\le 1$로 바꾸고, $f=0$이나
-$g=1$일 때 과정을 끝내지 않는다.
+An interesting case arises when the number to be converted is
+\Hex{44ada56a4b0835bf}, since the interval turns out to be
+$$ (69999999999999991611392\ \ \dts\ \ 70000000000000000000000).$$
+If this were a closed interval, we could simply give the answer
+\.{7e22}; but the number \.{7e22} actually corresponds to
+\Hex{44ada56a4b0835c0}
+because of the round-to-even rule. Therefore the correct answer is, say,
+\.{6.9999999999999995e22}. This example shows that we need a slightly
+different strategy in the case of open intervals; we cannot simply
+look at the first position in which the endpoints have different
+decimal digits. Therefore we change the invariant relation to $0\le f<g\le 1$,
+when open intervals are involved,
+and we do not terminate the process when $f=0$ or $g=1$.
 
-보충: 변수 |tt|는 분모 $10^e$이다. 먼저 $g$보다 크도록(열린 구간이면 $g$ 이상이 되도록)
-변수 |tt|에 10을 거듭 곱해 십진 지수 |e|를 정한다. 그런 다음 $f$와 $g$에 10을 곱하고, |tt|를
-뺄 수 있는 만큼 빼서 그 횟수를 숫자 |j|로 삼는다. 이것이 $10f=d+f'$에서 $d$를 구하는
-일이다. 원본은 닫힌 구간에서 $f$가 0이 되면 |goto done|으로 가운데 숫자를 고르는
-단계를 건너뛰었다. 여기서는 플래그 |done|을 쓴다.
+Supplement: The variable |tt| is the denominator~$10^e$. First we determine
+the decimal exponent~|e| by multiplying |tt| by~10 repeatedly until it
+exceeds~$g$ (or until it is at least~$g$, if the interval is open). Then we
+multiply $f$ and $g$ by~10, and subtract |tt| as often as possible; the
+number of subtractions is the digit~|j|. In other words, this is how we find
+$d$ in the formula $10f=d+f'$. The original said `|goto done|' when $f$
+became zero in a closed interval, thus skipping the step that chooses a
+middle digit. Here we use a flag called |done|.
 
-@<큰 지수의 경우에 유효 숫자를 계산한다@>=
+@<Compute the significant digits in the large-exponent case@>=
 open := int(x & 1)
 tt.dat[origin] = 10
 tt.a, tt.b = origin, origin
@@ -1561,37 +1772,43 @@ for {
 	}
 }
 if !done {
-	@<가운데 숫자를 고른다@>
+	@<Choose the middle digit@>
 }
 
-@ 끝점 $g$가 몇 번 더 |tt|를 담는지를 세어 $10g$의 정수 부분 |k|를 얻고, $d=|j|$와
-|k|의 한가운데를 올림하여 마지막 숫자로 삼는다.
+@ Supplement: We find the integer part~|k| of~$10g$ by counting how many more
+times $g$ contains~|tt|; the last digit is midway between $d=|j|$ and~|k|,
+rounded up.
 
-@<가운데 숫자를 고른다@>=
+@<Choose the middle digit@>=
 for k = j; gg.compare(&tt) >= open; k++ {
 	gg.dec(&tt, 0x10000000)
 }
 s = append(s, byte((j+1+k)>>1)) // the middle digit
 
-@ 문자열~|s|의 길이는 많아야 17이다. 두 수 $f$와 $g$가 17자리까지 일치한다면
-$g/f<1+10^{-16}$이지만, 비 $g/f$는 늘
-$\ge(1+2^{-52}+2^{-53})/(1+2^{-52}-2^{-53})>1+2\times10^{-16}$이기 때문이다.
+@ The length of string~|s| will be at most 17. For if $f$ and $g$
+agree to 17 places, we have $g/f<1+10^{-16}$; but the
+ratio $g/f$ is always $\ge(1+2^{-52}+2^{-53})/(1+2^{-52}-2^{-53})
+>1+2\times10^{-16}$.
 
-@<|FloatString|의 지역 변수@>=
+@<Local variables for |FloatString|@>=
 var ff, gg bignum      // fractions or numerators of fractions
 var tt bignum          // power of ten (used as the denominator)
 s := make([]byte, 0, 17) // significant digits
 
-@ 이 시점에서 유효 숫자들은 문자열 |s|에 있고, |s[0]!='0'|이다. 문자열 |s|의 왼쪽에 소수점을
-찍으면, 그 결과에 $10^e$을 곱한 것이 찍으려는 값이다.
+@ At this point the significant digits are in string |s|, and |s[0]!='0'|.
+If we put a decimal point at the left of~|s|, the result should
+be multiplied by $10^e$.
 
-우리는 `\.{3e2}'보다 `\.{300.}'을, `\.{3e-2}'보다 `\.{.03}'을 좋아한다. 일반적으로
-출력은, 지수를 쓰지 않은 꼴이 18글자보다 길어질 때만 지수를 명시적으로 쓴다.
+We prefer the output `\.{300.}' to the form `\.{3e2}', and we prefer
+`\.{.03}' to `\.{3e-2}'. In general, the output will use an
+explicit exponent only if the alternative would take more than
+18~characters.
 
-원본의 |printf| 서식 네 개는 \GO/의 |fmt|에서도 거의 그대로 통한다. 너비와 정밀도를
-인자로 받는 |*|도 \GO/에 있다.
+Supplement: The four \CEE/ |printf| formats of the original work almost
+without change in the |fmt| package of~\GO/, which also has the~|*| for
+widths and precisions that are given as arguments.
 
-@<유효 숫자를 알맞은 꼴로...@>=
+@<Print the significant digits with proper context@>=
 switch s, n := string(s), len(s); {
 case e > 17 || e < n-17:
 	dot := ""
@@ -1607,11 +1824,12 @@ default:
 	fmt.Fprintf(&sb, "%s%0*d.", s, e-n, 0)
 }
 
-@*부동소수점 입력 변환. 이번에는 반대 방향으로, 주어진 십진수를 그와 같은 부동
-이진수로 바꾸고 싶다. 다음 문법을 받아들인다.
+@* Floating point input conversion. Going the other way, we want to
+be able to convert a given decimal number into its floating binary
 @^decimal-to-binary conversion@>
 @^radix conversion@>
 @^multiprecision conversion@>
+equivalent. The following syntax is supported:
 $$\vbox{\halign{$#$\hfil\cr
 \<digit>\is\.0\mid\.1\mid\.2\mid\.3\mid\.4\mid
         \.5\mid\.6\mid\.7\mid\.8\mid\.9\cr
@@ -1627,45 +1845,55 @@ $$\vbox{\halign{$#$\hfil\cr
 \<floating constant>\is\<optional sign>\<floating magnitude>\cr
 \<decimal constant>\is\<optional sign>\<digit string>\cr
 }}$$
-예를 들어 `\.{-3.}'은 부동 상수 \Hex{c008000000000000}이고, `\.{1e3}'과 `\.{1000}'은
-둘 다 \Hex{408f400000000000}과 같다. `\.{NaN}'과 `\.{+NaN.5}'는 둘 다
-\Hex{7ff8000000000000}과 같다.
+For example, `\.{-3.}' is the floating constant \Hex{c008000000000000}\thinspace;
+`\.{1e3}' and `\.{1000}' are both equivalent to \Hex{408f400000000000}\thinspace;
+`\.{NaN}' and `\.{+NaN.5}' are both equivalent to \Hex{7ff8000000000000}.
 
-함수 |ScanConst|는 주어진 문자열을 보고, \<decimal constant>나 \<floating
-constant>의 문법에 맞는 가장 긴 앞부분 문자열을 찾는다. 그리고 그에 해당하는 값
-|val|과, 처음으로 읽지 않은 문자의 위치 |next|를 돌려준다. (원본은 이 둘을 전역 변수
-|val|과 전역 포인터 |next_char|에 넣었다.) 셋째 반환값 |kind|는 부동 상수를 찾았으면
-|FloatConst|(원본의 1), 십진 상수를 찾았으면 |DecimalConst|(원본의 0), 아무것도 못
-찾았으면 |NoConst|(원본의 $-1$)다. 옥타바이트에 들어가지 않는 십진 상수는 $2^{64}$을
-법으로 계산한다.
+The |ScanConst| routine looks at a given string and finds the
+longest initial substring that matches the syntax of either \<decimal
+constant> or \<floating constant>. It puts the corresponding value
+into the global octabyte variable~|val|; it also puts the position of the first
+unscanned character in the global pointer variable |next|.
+It returns 1 if a floating constant was found, 0~if a decimal constant
+was found, $-1$ if nothing was found. A decimal constant that doesn't
+fit in an octabyte is computed modulo~$2^{64}$.
 @^syntax of floating point constants@>
 
-원본은 ``|scan_const|가 설정한 |exceptions| 값은 꼭 옳지는 않다''고 적었다. 그래서
-여기서는 예외를 아예 돌려주지 않는다.
+The value of |exceptions| set by |ScanConst| is not necessarily correct.
 
-@<타입 정의@>=
+Supplement: Here |ScanConst| returns |val| and |next| as its first two
+values, instead of setting global variables; |next| is the position of the
+first unscanned character. The third value, |kind|, is |FloatConst|,
+|DecimalConst|, or |NoConst|, corresponding to 1, 0, or~$-1$ in the original.
+Since the exceptions weren't necessarily correct, we don't return them at
+all.
+
+@<Type definitions@>=
 type ConstKind int // kind of constant found by |ScanConst|
 
-@ @<상수@>=
+@ @<Constants@>=
 const (
 	NoConst      ConstKind = -1 // no constant was found
 	DecimalConst ConstKind = 0  // decimal constant
 	FloatConst   ConstKind = 1  // floating constant
 )
 
-@ 원본은 \CEE/ 문자열 끝의 널 문자 덕분에 |*(p+1)|처럼 한 글자 앞을 마음 놓고 볼 수
-있었다. 여기서도 문자열 끝에 널 문자 하나를 파수꾼으로 붙여서 같은 편리를 얻는다.
-파수꾼은 숫자도 부호도 아니므로 어떤 문법 규칙도 그것을 넘어가지 않는다. 따라서
-|next|는 늘 원래 문자열 안(또는 바로 끝)을 가리킨다.
+@ Supplement: Thanks to the null character at the end of a \CEE/ string, the
+original could freely look one character ahead with expressions like
+|*(p+1)|. We get the same convenience by appending a null character to the
+string, as a sentinel. The sentinel is neither a digit nor a sign, so no rule
+of the syntax goes past it; hence |next| always points inside of the original
+string (or just to its end).
 
-원본의 흐름은 |goto packit|, |goto make_it_zero|, |goto make_it_infinite|로 여러 곳에서
-마지막 포장 단계로 뛰었다. 여기서는 |switch| 문의 각 경우가 날 지수 |exp|와 소수
-|val|을 마련하고, |switch| 다음의 공통 꼬리가 그것을 포장한다. 십진 상수와 상수 없음의
-경우만 |switch| 안에서 바로 돌아간다.
+The original jumped to the final packing step from many places, with |goto
+packit| and |goto make_it_infinite|. Here each case of the |switch| prepares
+the raw exponent |exp| and the fraction~|val|, and the common ending after
+the |switch| packs them. Only the cases of a decimal constant and of no
+constant at all return directly from within the |switch|.
 
-@<함수들@>=
+@<Subroutines@>=
 func ScanConst(s string) (val Octa, next int, kind ConstKind) {
-	@<|ScanConst|의 지역 변수@>
+	@<Local variables for |ScanConst|@>
 	s += "\x00" // a sentinel at the end, like a \CEE/ string
 	p := 0
 	sign := byte('+')
@@ -1679,63 +1907,76 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 	}
 	switch {
 	case isDigit(s[p]) && !NaN || s[p] == '.' && isDigit(s[p+1]):
-		@<수를 읽는다; 십진 상수이면 돌려준다@>
+		@<Scan a number; |return| if it is a decimal constant@>
 	case NaN:
-		@<표준 NaN을 마련한다@>
+		@<Prepare the standard NaN@>
 	case strings.HasPrefix(s[p:], "Inf"):
-		@<무한대를 마련한다@>
+		@<Prepare infinity@>
 	default:
 		return 0, 0, NoConst
 	}
-	@<답을 포장하고 반올림한다@>
+	@<Pack and round the answer@>
 	return val, next, FloatConst
 }
 
-@ 원본은 표준 라이브러리 \.{ctype.h}의 |isdigit|을 썼다.
+@ Supplement: The original used |isdigit| from the standard library
+\.{ctype.h}.
 
-@<함수들@>=
+@<Subroutines@>=
 func isDigit(c byte) bool { return '0' <= c && c <= '9' }
 
-@ 원본의 지역 변수 |p|와 |q|는 한 포인터가 입력 문자열과 버퍼를 번갈아 가리켰다.
-여기서는 |p|가 입력 문자열의 색인이고, |q|와 |decPt|는 버퍼 |buf|의 색인이다. 원본은
-소수점이 없음을 널 포인터로 나타냈는데, 여기서는 $-1$로 나타낸다.
+@ Supplement: The local variables |p| and~|q| of the original were pointers,
+sometimes to the input string and sometimes to the buffer. Here |p| is an
+index of the input string, while |q| and |decPt| are indices of the
+buffer~|buf|. The original represented the absence of a decimal point by a
+null pointer; here it is~$-1$.
 
-@<|ScanConst|의 지역 변수@>=
+@<Local variables for |ScanConst|@>=
 var q int     // where we put the next digit in |buf|
 var decPt int // position of decimal point in |buf|; $-1$ if none
 
-@ 표준 NaN은 소수 부분이 $1.5\cdot2^{54}$, 날 지수가 \Hex{3fe}인 수, 곧 $1.5$를 포장한
-다음 NaN으로 만들어 얻는다. 포장 뒤의 처리는 조금 뒤에 나온다.
+@ Supplement: The standard NaN is obtained by packing the number whose
+fraction part is $1.5\cdot2^{54}$ and whose raw exponent is \Hex{3fe},
+namely~$1.5$, and then turning it into a NaN. What happens after the packing
+will be seen shortly.
 
-@<표준 NaN을 마련한다@>=
+@<Prepare the standard NaN@>=
 next = p
 val, exp = 0x60000000000000, 0x3fe
 
-@ 무한대는 날 지수를 아주 크게 잡아서 |fpack|이 넘침으로 처리하게 한다.
+@ Supplement: For infinity we choose a raw exponent so large that |fpack|
+will treat it as an overflow.
 
-@<무한대를 마련한다@>=
+@<Prepare infinity@>=
 next = p + 3
 exp = 99999
 
-@ 앞에서 우리는 출력할 때 부동소수점 수 하나를 특징짓는 데에는 많아야 17자리의
-문자열이면 충분함을 보았다. 그러나 입력할 때는 숫자를 담을 훨씬 긴 버퍼가 필요하다.
-예를 들어 경계에 걸린 양 $(1+2^{-53})/2^{1022}$을 생각해 보자. 그 십진 전개를 정확히
-써 내면 유효 숫자가 750개를 넘는다: \.{2.2250738585...8125e-308}. 그 숫자들 가운데
-{\it 어느 하나라도\/} 커지거나, \.{2.2250738585...81250000001e-308}처럼 0이 아닌 숫자가
-뒤에 더 붙으면, 반올림된 값이 \Hex{0010000000000000}에서 \Hex{0010000000000001}로
-바뀌어야 한다.
+@ We saw above that a string of at most 17 digits is enough to characterize
+a floating point number, for purposes of output. But a much longer buffer
+for digits is needed when we're doing input. For example, consider the
+borderline quantity $(1+2^{-53})/2^{1022}$; its decimal expansion, when
+written out exactly, is a number with more than 750 significant digits:
+\.{2.2250738585...8125e-308}.
+If {\it any one\/} of those digits is increased, or if
+additional nonzero digits are added as in
+\.{2.2250738585...81250000001e-308},
+the rounded value is supposed to change from \Hex{0010000000000000}
+to \Hex{0010000000000001}.
 
-우리는 사용자가 빠르지만 거의 맞는 답보다 완전히 맞는 답을 좋아한다고 가정하고,
-가장 일반적인 경우를 구현한다.
+We assume here that the user prefers a perfectly correct answer to
+a speedy almost-correct one, so we implement the most general case.
 
-보충: 정수 부분의 숫자들을 읽으면서 두 가지 일을 함께 한다. 하나는 십진 상수일
-경우를 대비해 값을 $2^{64}$을 법으로 쌓는 것이다(|val*10+d|를 원본은 ``5를 곱하고''
-|val+(val<<2)|, ``2를 곱해 숫자를 더하는'' |(val<<1)+d|로 계산했고 여기서도 그렇게
-한다). 다른 하나는 부동 상수일 경우를 대비해 유효 숫자들을 버퍼에 모으는 것이다. 앞쪽
-0은 모으지 않는다. 버퍼가 차면 더 이상 숫자를 늘리지 않되, 마지막 칸이 0일 때 0이
-아닌 숫자가 오면 그것으로 바꿔 둔다. 마지막 칸이 ``끈끈이 숫자'' 구실을 하는 것이다.
+Supplement: We do two things at once while scanning the digits of the integer
+part. On the one hand we accumulate the value modulo~$2^{64}$, in case it's a
+decimal constant. (The original computed |val*10+d| by first multiplying
+by~5, with |val+(val<<2)|, and then multiplying by~2 and adding the digit,
+with |(val<<1)+d|. We do it in the same way.) On the other hand we collect
+the significant digits in the buffer, in case it's a floating constant.
+Leading zeros aren't collected. When the buffer is full, no more digits are
+added; but if its last digit is~0 and a nonzero digit comes along, the
+nonzero digit replaces it. Thus the last position acts as a ``sticky digit.''
 
-@<수를 읽는다; 십진 상수이면 돌려준다@>=
+@<Scan a number; |return| if it is a decimal constant@>=
 q, decPt = buf0, -1
 for ; isDigit(s[p]); p++ {
 	val = val + val<<2 // multiply by 5
@@ -1754,12 +1995,12 @@ if NaN {
 	q++
 }
 if s[p] == '.' {
-	@<소수 부분을 읽는다@>
+	@<Scan a fraction part@>
 }
 next = p
 exp = 0
 if s[p] == 'e' && !NaN {
-	@<지수를 읽는다@>
+	@<Scan an exponent@>
 }
 if decPt < 0 {
 	if sign == '-' {
@@ -1767,11 +2008,12 @@ if decPt < 0 {
 	}
 	return val, next, DecimalConst
 }
-@<버퍼의 숫자들을 이진 소수와 이진 지수로 바꾼다@>
+@<Convert the digits in the buffer to a binary fraction and binary exponent@>
 
-@ 소수점 바로 뒤의 앞쪽 0들은 버퍼에 넣지 않고 |zeros|에 개수만 센다.
+@ Supplement: The zeros that come immediately after the decimal point don't
+go into the buffer; we merely count them in |zeros|.
 
-@<소수 부분을 읽는다@>=
+@<Scan a fraction part@>=
 decPt = q
 p++
 for zeros = 0; isDigit(s[p]); p++ {
@@ -1785,33 +2027,39 @@ for zeros = 0; isDigit(s[p]); p++ {
 	}
 }
 
-@ 버퍼에는 왼쪽에 채움용 숫자 여덟 개, 그다음 유효 숫자 $1022+53-307$개까지, 그다음
-위치 |bufMax-1|에 ``끈끈이'' 숫자 하나, 그리고 채움용 숫자 여덟 개가 더 들어갈 자리가
-필요하다.
+@ The buffer needs room for eight digits of padding at the left, followed
+by up to $1022+53-307$ significant digits, followed by a ``sticky'' digit
+at position |bufMax-1|, and eight more digits of padding.
 
-원본은 이 버퍼를 전역 정적 배열로 두고 부를 때마다 다시 썼다. 여기서는 부를 때마다
-지역 배열을 새로 마련하고, 원본의 초깃값 |"00000000"|을 앞에 채운다.
+Supplement: The buffer of the original was a global static array, used again
+in each call. Here every call gets a fresh local array, whose first positions
+are filled with |"00000000"|, the initial value in the original.
 
-@<상수@>=
+@<Constants@>=
 const (
 	buf0   = 8   // index in |buf| where significant digits begin
 	bufMax = 777 // index in |buf| where significant digits end
 )
 
-@ @<|ScanConst|의 지역 변수@>=
+@ @<Local variables for |ScanConst|@>=
 var buf [785]byte // where we put significant input digits
 copy(buf[:], "00000000")
 var exp int   // scanned exponent; later used for raw binary exponent
 var zeros int // leading zeros removed after decimal point
 
-@ 여기서는 문법에 맞는 지수가 있다는 것을 알기 전에는 |next|를 옮기지 않고 소수점도
-강제하지 않는다. 예컨대 \.{1e}는 십진 상수 1이고 |next|는 \.e를 가리킨다.
+@ Here we don't advance |next| and force a decimal point until we
+know that a syntactically correct exponent exists.
 
-이 코드는 `\.{9e+9999999999999999}' 같은 엄청나게 큰 입력을 $\infty$로, 엄청나게
-작은 입력을 0으로 바꾼다. `\.{-00.0e9999999}' 같은 이상한 입력도 받아들여야 한다.
-(그러나 앞쪽 0이 10억 개 이상 있을 때까지 정확한 답을 내려고 애쓰지는 {\it 않는다}.)
+The code here will convert extra-large inputs like
+`\.{9e+9999999999999999}' into $\infty$ and extra-small inputs into zero.
+Strange inputs like `\.{-00.0e9999999}' must also be accommodated.
+(But we {\it don't\/} try to deliver precise answers when there are
+a billion or more leading zeros.)
 
-@<지수를 읽는다@>=
+Supplement: For example, \.{1e} is the decimal constant~1, and |next| points
+to the~\.e.
+
+@<Scan an exponent@>=
 p++
 expSign := byte('+')
 if s[p] == '+' || s[p] == '-' {
@@ -1834,30 +2082,30 @@ if isDigit(s[p]) {
 	next = p
 }
 
-@ 이제 이진 소수 비트들을 계산할 준비로, 읽어 들인 숫자들을 필요한 범위 전체에 걸친
-다정밀도 고정소수점 누산기 |ff|에 넣는다. 이 단계가 끝나면, 부동 이진수로 바꾸려는
-수가 |ff.dat[ff.a]|, |ff.dat[ff.a+1]|, \dots, |ff.dat[ff.b]|에 나타난다.
-자리 ${\it ff}[36-k]$의 기수 $10^9$ 자리는 $10^{9k}$이 곱해진 것으로 이해한다. 여기서
-$36\ge k\ge-120$이다.
+@ Now we get ready to compute the binary fraction bits, by putting the
+scanned input digits into a multiprecision fixed-point
+accumulator |ff| that spans the full necessary range.
+After this step, the number that we want to convert to floating binary
+will appear in |ff.dat[ff.a]|, |ff.dat[ff.a+1]|, \dots,
+|ff.dat[ff.b]|.
+The radix-$10^9$ digit in ${\it ff}[36-k]$ is understood to be multiplied
+by $10^{9k}$, for $36\ge k\ge-120$.
 
-보충: 값 |x|는 첫 유효 숫자가 |buf|에서 어느 칸에 떨어지는지를 재는 척도다. 버퍼의
-숫자들이 나타내는 수는 $0.d_1d_2\ldots\times10^{333-x}$이다. 그러므로 |x|가 크면 수가
-작고, $x\ge1413$이면 수가 $10^{-1080}$보다 작아서 0으로 반올림된다. 원본은 $x<0$일
-때 무한대로 보냈다.
+Supplement: The value of~|x| measures where the first significant digit
+of~|buf| falls. The digits in the buffer represent the number
+$0.d_1d_2\ldots\times10^{333-x}$; thus the number is small when |x| is large.
+If $x\ge1413$, the number is less than $10^{-1080}$, so it is rounded to
+zero. If $x<24$, the number is at least $10^{309}$, which exceeds the largest
+finite floating point number; so it is infinite.
 
-옮긴이는 여기서 원본의 문턱을 $x<0$에서 $x<10$으로 바꾸었다. 까닭은 이렇다.
-지수가 $0\le x\le9$이면 |ff.a=x/9|가 0이나 1이 되는데, 뒤이은 배가(doubling) 과정에서 올림이
-|dat[-1]|에 쓰일 수 있다. \CEE/에서 |dat[-1]|은 배열 밖이다. 대개의 컴파일러에서는
-구조체 안에서 배열 바로 앞에 놓인 필드 |b|가 그 자리를 차지하므로 원본은 |b|를
-덮어쓰게 되고, 그 뒤의 동작은 정의되지 않는다. 옮긴이의 기계에서 원본을 컴파일해
-보니, `\.{9e332}' 같은 입력은 운 좋게 무한대를 냈지만 `\.{.64352139e333}'을 넣자
-프로그램이 버스 오류로 죽었다. 그런 수는 적어도 $10^{323}$이어서 어차피 무한대로
-넘쳐야 하는 수들이다. \GO/는 배열 색인을 검사하므로 같은 코드가 공황을 일으킬
-것이다. 문턱을 10으로 올리면 이런 수들은 곧바로 무한대가 된다. 그리고 $x\ge10$인
-수는 모두 $10^{323}$보다 작아서, 배가하는 동안의 값이 $2\times10^{323}$을 넘지 않으므로
-누산기 안에 넉넉히 들어간다. 그 밖의 입력에 대해서는 결과가 원본과 똑같다.
+(Knuth's release of June 2025 tested for $x<0$ instead of $x<24$. But if
+$0\le x\le9$, the index |ff.a=x/9| is 0 or~1, and the doubling that follows
+could store a carry into |dat[-1]|, outside the array. On the translator's
+machine an input like `\.{9e332}' was lucky enough to give infinity, while
+`\.{.64352139e333}' crashed the program with a bus error. The maintained
+version corrected this in November, 2026.)
 
-@<버퍼의 숫자들을 이진 소수와 이진 지수로 바꾼다@>=
+@<Convert the digits in the buffer to a binary fraction and binary exponent@>=
 x := 341 + zeros - decPt - exp
 switch {
 case q == buf0 || x >= 1413:
@@ -1865,17 +2113,19 @@ case q == buf0 || x >= 1413:
 case x < 24:
 	exp = 99999 // make it infinity
 default:
-	@<|buf|의 숫자들을 |ff|로 옮긴다@>
-	@<이진 소수와 이진 지수를 정한다@>
+	@<Move the digits from |buf| to |ff|@>
+	@<Determine the binary fraction and binary exponent@>
 }
 
-@ 보충: 아홉 자리씩 묶어 기수 $10^9$의 자리를 만드는데, 그 묶음의 경계가 소수점에
-맞도록 |buf0-x%9|에서 읽기 시작한다. 그 앞은 채움용 0이다. 뒤쪽에도 0을 여덟 개
-채워 마지막 묶음이 모자라지 않게 한다. 누산기 끝(|dat[156]|)을 넘어가는 숫자들
-가운데 0이 아닌 것이 있으면, 마지막 자리에 1을 더해 끈끈이로 남긴다.
+@ Supplement: We make radix-$10^9$ digits from groups of nine decimal digits.
+To align the groups with the decimal point, we start reading at |buf0-x%9|;
+the padding there consists of zeros. Eight zeros are appended at the right,
+too, so that the last group will be complete. If any of the digits that go
+beyond the end of the accumulator (|dat[156]|) is nonzero, we add~1 to the
+last position, to make it sticky.
 @^sticky bit@>
 
-@<|buf|의 숫자들을 |ff|로 옮긴다@>=
+@<Move the digits from |buf| to |ff|@>=
 ff.a = x / 9
 for i := q; i < q+8; i++ {
 	buf[i] = '0' // pad with trailing zeros
@@ -1883,7 +2133,7 @@ for i := q; i < q+8; i++ {
 q = q - 1 - (q+341+zeros-decPt-exp)%9 // compute stopping place in |buf|
 i, k := buf0-x%9, ff.a
 for ; i <= q && k <= 156; i, k = i+9, k+1 {
-	@<아홉 자리 수 |buf[i]|\thinspace\dots\thinspace|buf[i+8]|을 |ff.dat[k]|에 넣는다@>
+	@<Put the 9-digit number |buf[i]|\thinspace\dots\thinspace|buf[i+8]| into |ff.dat[k]|@>
 }
 ff.b = k - 1
 x = 0
@@ -1897,20 +2147,20 @@ for ff.dat[ff.b] == 0 {
 	ff.b--
 }
 
-@ @<아홉 자리 수...@>=
+@ @<Put the 9-digit number |buf[i]|\thinspace\dots\thinspace|buf[i+8]| into |ff.dat[k]|@>=
 d := Tetra(buf[i] - '0')
 for j := i + 1; j < i+9; j++ {
 	d = 10*d + Tetra(buf[j]-'0')
 }
 ff.dat[k] = d
 
-@ @<|ScanConst|의 지역 변수@>=
+@ @<Local variables for |ScanConst|@>=
 var ff, tt bignum
 
-@ 다음은 |timesTen|과 짝을 이루는 서브루틴이다. 넘침이 일어나지 않고 기수가 $10^9$라고
-가정할 때, $f$를~$2f$로 바꾼다.
+@ Here's a subroutine that is dual to |timesTen|. It changes $f$
+to~$2f$, assuming that overflow will not occur and that the radix is $10^9$.
 
-@<함수들@>=
+@<Subroutines@>=
 func (f *bignum) double() {
 	var carry Tetra
 	for p := f.b; p >= f.a; p-- {
@@ -1930,21 +2180,26 @@ func (f *bignum) double() {
 	}
 }
 
-@ 보충: 수가 1 이상이면(|ff.a<=36|이 아니면 수는 1보다 작다) 경우가 둘로 나뉜다.
+@ Supplement: There are two cases, depending on whether the number is less
+than~1.
 
-수가 1보다 작으면(|ff.a>36|) 정수 부분 |ff.dat[36]|이 1이 될 때까지 배가하면서 지수를
-줄인다. 그다음에는 배가할 때마다 정수 부분이 다음 이진 비트가 된다. 이것은 초등학교에서
-배운, 소수에 2를 거듭 곱해 이진 소수를 얻는 방법 그대로다.
+If it is (that is, if |ff.a>36|), we double it until its integer part
+|ff.dat[36]| becomes~1, decreasing the exponent each time. After that, the
+integer part after each doubling is the next binary bit. This is just the
+method we learned in school for obtaining a binary fraction, by multiplying
+repeatedly by~2.
 
-수가 1 이상이면, 2의 거듭제곱 |tt|를 수보다 커질 때까지 배가하면서 지수를 늘린다.
-그다음에는 수를 배가할 때마다 |tt|와 비교해서, |tt| 이상이면 그 비트를 켜고 |tt|를
-뺀다. 이것은 이진 긴 나눗셈이다.
+If the number is 1 or more, we double a power of two,~|tt|, until it exceeds
+the number, increasing the exponent each time. After that, we compare the
+number with~|tt| after each doubling; if it is at least~|tt|, we set the
+corresponding bit and subtract~|tt|. This is binary long division.
 
-어느 쪽이든 54비트를 모두 얻기 전에 나머지가 0이 되면 일찍 멈춘다. 54비트를 모두
-얻었는데(|k=0|) 나머지가 남아 있으면 끈끈이 비트를 켠다.
+In either case we stop early if the remainder becomes zero before all 54~bits
+have been found. If we have found all 54~bits (|k=0|) and a remainder is
+still left, the sticky bit is set.
 @^sticky bit@>
 
-@<이진 소수와 이진 지수를 정한다@>=
+@<Determine the binary fraction and binary exponent@>=
 val = 0
 if ff.a > 36 {
 	for exp = 0x3fe; ff.a > 36; exp-- {
@@ -1980,21 +2235,24 @@ if k == 0 {
 	val |= 1 // add sticky bit if |ff| nonzero
 }
 
-@ 다음 입력이 반올림되어 올라가지 않도록 조심해야 한다.
-$$\hbox{`\.{NaN.999999999999999999999}'}$$
-이것은 \Hex{7fffffffffffffff}을 내야 한다.
+@ We need to be careful that the input `\.{NaN.999999999999999999999}' doesn't
+get rounded up; it is supposed to yield \Hex{7fffffffffffffff}.
 
-입력 `\.{NaN.0}'은 엄밀히 말하면 문법에 맞지 않지만, 우리는 이것을 조용히
-\Hex{7ff0000000000001}로 바꾼다. 이 수는 `\.{NaN.0000000000000002}'로 출력될 것이다.
+Although the input `\.{NaN.0}' is illegal, strictly speaking, we silently
+convert it to \Hex{7ff0000000000001}---a number that would be
+output as `\.{NaN.0000000000000002}'.
 
-보충: NaN은 우선 $1.xxx$라는 보통 수로 포장된다(버퍼 앞에 숫자 \.1을 붙였던 것을
-떠올리자). 그 수의 지수는 \Hex{3ff}이므로, 거기에 $2^{62}$ 비트를 켜면 지수가
-\Hex{7ff}가 되어 NaN이 된다. 소수 부분이 반올림되어 2.0이 되어 버리면 지수가
-\Hex{400}이 되므로, 가장 큰 NaN으로 바꾼다. 소수 부분이 0이면(\.{NaN.0}) 무한대가 되어
-버리므로 맨 아래 비트를 켠다. 원본은 첫 조건에서 높은 쪽 테트라바이트만 보았으므로,
-여기서도 |val>>32|만 본다.
+Supplement: A NaN is first packed as an ordinary number of the form $1.xxx$.
+(Recall that the digit~\.1 was placed at the front of the buffer.) The
+exponent of that number is \Hex{3ff}, so by setting the $2^{62}$ bit we
+change it to \Hex{7ff}, and the number becomes a NaN. If the fraction part
+was rounded up to 2.0, the exponent has become \Hex{400}; in that case we
+change it to the largest NaN. If the fraction part is zero (\.{NaN.0}), the
+result would be infinity, so we set the least significant bit. The first
+condition of the original looked only at the high tetrabyte; therefore we
+look only at |val>>32|.
 
-@<답을 포장하고 반올림한다@>=
+@<Pack and round the answer@>=
 val, _ = fpack(val, exp, sign == '-', RoundNear)
 if NaN {
 	switch {
@@ -2007,19 +2265,22 @@ if NaN {
 	}
 }
 
-@*부동소수점 나머지. 이 장에서는 부동소수점 연산의 나머지를 구현한다. 그중 하나는
-마침 나머지를 구하는 연산이다.
+@* Floating point remainders. In this section we implement the remainder
+of the floating point operations---one of which happens to be the
+operation of taking the remainder.
 
-남은 과제 가운데 가장 쉬운 것은 부동소수점 수 두 개를 비교하는 일이다. 함수
-|FComp|는 $y<z$이면 $-1$을, $y=z$이면 0을, $y>z$이면 $+1$을, $y$와~$z$가 순서를 매길 수
-없으면(unordered) $+2$를 돌려준다.
+The easiest task remaining is to compare two floating point quantities.
+Routine |FComp| returns $-1$~if~$y<z$, 0~if~$y=z$, $+1$~if~$y>z$, and
+$+2$~if $y$ and~$z$ are unordered.
 
-보충: 두 0은 부호와 상관없이 같다. 그 밖에는, 부호가 다르면 양수 쪽이 크다. 부호가
-같으면 IEEE 형식의 멋진 성질 하나를 쓴다. 지수가 소수 부분보다 위에 있으므로, 음이
-아닌 두 부동소수점 수의 크기는 비트 패턴을 부호 없는 정수로 비교한 것과 같다. 두 수가
-음수이면 그 순서를 뒤집는다.
+Supplement: Two zeros are equal, regardless of their signs. Otherwise, if the
+signs differ, the positive number is larger. If the signs are equal, we use a
+splendid property of the IEEE format: The exponent is to the left of the
+fraction, so nonnegative floating point numbers can be compared by comparing
+their bit patterns as unsigned integers. The order is reversed when both
+numbers are negative.
 
-@<함수들@>=
+@<Subroutines@>=
 func FComp(y, z Octa) int {
 	yt, _, _, ys := funpack(y)
 	zt, _, _, zs := funpack(z)
@@ -2049,10 +2310,11 @@ func FComp(y, z Octa) int {
 	return x
 }
 
-@ 여러 \MMIX\ 연산은 부동소수점 수 하나에 작용하고, 아무 반올림 방식이나 받아들인다.
-예를 들어 가장 가까운 부동소수점 정수로 반올림하는 연산을 생각해 보자.
+@ Several \MMIX\ operations act on a single floating point number and
+accept an arbitrary rounding mode. For example, consider the
+operation of rounding to the nearest floating point integer.
 
-@<함수들@>=
+@<Subroutines@>=
 func FIntegerize(z Octa, r Round) (x Octa, exc int) {
 	zt, zf, ze, zs := funpack(z)
 	switch zt {
@@ -2065,20 +2327,23 @@ func FIntegerize(z Octa, r Round) (x Octa, exc int) {
 	case inf, zro:
 		return z, exc
 	}
-	@<정수로 만들고 돌려준다@>
+	@<Integerize and |return|@>
 }
 
-@ 보충: 지수가 1074 이상이면 소수 부분에 소수점 아래 비트가 없으므로 이미 정수다.
-그렇지 않으면 소수점 아래 비트들을 끈끈이 비트로 모으고, |fpack|과 같은 방식으로
-반올림한 뒤 두 반올림용 비트를 지운다. 지수가 1022 이상이면 결과가 1 이상일 수
-있으므로 도로 왼쪽으로 옮겨 |fpack|으로 포장한다. 지수가 그보다 작으면 수의 크기가
-$1/2$보다 작아서, 반올림 결과는 0 아니면 1이다.
+@ Supplement: If the exponent is 1074 or more, the fraction part has no bits
+after the radix point, so the number is already an integer. Otherwise we
+gather the bits after the radix point into a sticky bit, round in the same
+way as |fpack|, and clear the two bits that were used for rounding. If the
+exponent is 1022 or more, the result can be 1 or more, so we shift it back to
+the left and pack it with |fpack|. If the exponent is smaller, the magnitude
+of the number is less than~$1/2$, so it is rounded to either 0 or~1.
 
-원본의 이 루틴은 부정확 예외를 기록하지 않는다. 반올림용 비트를 지운 뒤 포장하므로
-|fpack|도 부정확을 보지 못한다. \MMIX의 정의가 \.{FINT}에 대해 어떻게 말하든, 이
-번역은 원본의 동작을 따른다.
+This routine of the original doesn't record inexactness; |fpack| doesn't
+notice it either, because the two bits for rounding have been cleared before
+the packing. The translation follows the behavior of the original, no matter
+what the definition of \MMIX\ says about \.{FINT}.
 
-@<정수로 만들고 돌려준다@>=
+@<Integerize and |return|@>=
 if ze >= 1074 {
 	return fpack(zf, ze, zs, RoundOff) // already an integer
 }
@@ -2091,7 +2356,7 @@ if ze <= 1020 {
 		xf |= 1 // sticky bit
 	}
 }
-@<|xf|를 |r|에 따라 반올림한다@>
+@<Round |xf| according to |r|@>
 xf &^= 3
 if ze >= 1022 {
 	return fpack(xf<<(1074-ze), ze, zs, RoundOff)
@@ -2104,7 +2369,7 @@ if zs {
 }
 return xf, exc
 
-@ @<|xf|를 |r|에 따라 반올림한다@>=
+@ @<Round |xf| according to |r|@>=
 switch r {
 case RoundDown:
 	if zs {
@@ -2122,16 +2387,19 @@ case RoundNear:
 	}
 }
 
-@ 부동소수점을 고정소수점으로 바꾸는 데에는 |FixIt|을 쓴다.
+@ To convert floating point to fixed point, we use |FixIt|.
 
-보충: 먼저 |FIntegerize|로 정수로 만든다. 원본은 그 결과를 다시 |funpack|하면서
-|exceptions|를 지웠으므로, 이때 생긴 예외는 버려진다. 그다음에 소수 부분을 알맞게 옮겨
-정수를 얻는다. 결과가 $-2^{63}$ 이상 $2^{63}$ 미만이 아니면 |WBit|을 기록한다. 이때도
-결과는 참된 값을 $2^{64}$을 법으로 줄인 것이다. 지수가 1140 이상이면 그 값은 0이다.
-원본의 첫 |switch| 문은 |num|의 경우에 모든 일을 했지만, \GO/의 함수는 모든 경로가
-|return|으로 끝나야 하므로 |num|의 경우를 |switch| 뒤로 뺐다.
+Supplement: First we make the number an integer, with |FIntegerize|. The
+original cleared |exceptions| when it unpacked that result, so the exceptions
+that arose in that step are discarded. Then we shift the fraction part
+appropriately to get the integer. If the result is not between $-2^{63}$
+(inclusive) and $2^{63}$ (exclusive), |WBit| is recorded; but the result is
+still the true value reduced modulo~$2^{64}$. If the exponent is 1140 or
+more, that value is~0. The original did all the work inside case |num| of its
+|switch| statement, but every path through a \GO/ function must end with
+|return|, so the case |num| comes after the |switch| here.
 
-@<함수들@>=
+@<Subroutines@>=
 func FixIt(z Octa, r Round) (Octa, int) {
 	zt, _, _, _ := funpack(z)
 	switch zt {
@@ -2145,10 +2413,10 @@ func FixIt(z Octa, r Round) (Octa, int) {
 	if wt == zro {
 		return 0, 0
 	}
-	@<정수로 만든 수를 고정소수점으로 옮긴다@>
+	@<Shift the integerized number to fixed point@>
 }
 
-@ @<정수로 만든 수를 고정소수점으로 옮긴다@>=
+@ @<Shift the integerized number to fixed point@>=
 var o Octa
 exc := 0
 if ze <= 1076 {
@@ -2167,14 +2435,16 @@ if zs {
 }
 return o, exc
 
-@ 반대 방향으로 갈 때는 반올림 방식뿐 아니라, 주어진 고정소수점 옥타바이트가
-부호 있는 수인지 부호 없는 수인지, 결과를 짧은 정밀도로 반올림할지도 지정할 수 있다.
+@ Going the other way, we can specify not only a rounding mode but whether
+the given fixed point octabyte is signed or unsigned, and whether the
+result should be rounded to short precision.
 
-보충: 수를 $2^{54}\le z<2^{55}$이 되도록 정규화한다. 오른쪽으로 옮길 때는 떨어지는
-비트를 끈끈이로 남긴다. 부호 있는 $-2^{63}$은 부호를 바꾸어도 $2^{63}$ 그대로이지만,
-부호 없는 수로 다루므로 문제가 없다.
+Supplement: The number is normalized so that $2^{54}\le z<2^{55}$. When
+shifting right, we let the bits that are lost become sticky. Changing the
+sign of the signed number $-2^{63}$ leaves it as~$2^{63}$, but that does no
+harm because we treat it as unsigned.
 
-@<함수들@>=
+@<Subroutines@>=
 func FloatIt(z Octa, r Round, unsigned, short bool) (Octa, int) {
 	if z == 0 {
 		return 0, 0
@@ -2194,25 +2464,26 @@ func FloatIt(z Octa, r Round, unsigned, short bool) (Octa, int) {
 	}
 	exc := 0
 	if short {
-		@<짧은 부동소수점 수로 바꾼다@>
+		@<Convert to short float@>
 	}
 	x, ex := fpack(z, e, s, r)
 	return x, exc | ex
 }
 
-@ 짧은 정밀도로 한 번 반올림한 다음, 그것을 도로 풀어서 긴 정밀도로 포장한다. 원본은
-|sfunpack|이 |exceptions|를 지우기 전에 |sfpack|이 남긴 예외를 저장해 두었다가
-되살렸다. 여기서는 |sfpack|이 예외를 돌려주므로 그냥 받아 두면 된다. 두 번째 포장은
-정확하므로 새 예외를 보태지 않는다.
+@ Supplement: We round to short precision, then unpack that number and pack
+it in long precision. The original had to save the exceptions left by
+|sfpack| and restore them later, because |sfunpack| cleared |exceptions|.
+Here |sfpack| returns its exceptions, so we simply keep them. The second
+packing is exact, so it adds no new exceptions.
 
-@<짧은 부동소수점 수로 바꾼다@>=
+@<Convert to short float@>=
 var t Tetra
 t, exc = sfpack(z, e, s, r)
 _, z, e, s = sfunpack(t)
 
-@ 제곱근 연산은 더 흥미롭다.
+@ The square root operation is more interesting.
 
-@<함수들@>=
+@<Subroutines@>=
 func FRoot(z Octa, r Round) (x Octa, exc int) {
 	zt, zf, ze, zs := funpack(z)
 	if zs && zt != zro {
@@ -2229,7 +2500,7 @@ func FRoot(z Octa, r Round) (x Octa, exc int) {
 		case inf, zro:
 			x = z
 		case num:
-			@<제곱근을 구하고 돌려준다@>
+			@<Take the square root and |return|@>
 		}
 	}
 	if zs {
@@ -2238,26 +2509,31 @@ func FRoot(z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-@ 제곱근은 옛날 종이와 연필로 하던 방법을 고쳐 써서 구할 수 있다. 어떤 수 $s$가 정수이고
-$n=\lfloor\sqrt s\rfloor$이면 $s=n^2+r$이고 $0\le r\le2n$이다. 이 불변 관계는 $s$를
-$4s+(0,1,2,3)$으로, $n$을 $2n+(0,1)$로 바꾸면서 유지할 수 있다. 아래 코드는 이
-발상을 구현하는데, |xf|에 $2n$을, |rf|에 $r$을 둔다. (이것을 두 배쯤 빠르게 만들기는
-쉬울 것이다.)
+@ The square root can be found by an adaptation of the old pencil-and-paper
+method. If $n=\lfloor\sqrt s\rfloor$, where $s$ is an integer,
+we have $s=n^2+r$ where $0\le r\le2n$;
+this invariant can be maintained if we replace $s$ by $4s+(0,1,2,3)$
+and $n$ by $2n+(0,1)$. The following code implements this idea with
+$2n$ in~|xf| and $r$ in~|rf|. (It could easily be made to run about
+twice as fast.)
 
-보충: 값 $s$를 $4s+t$로, $n$을 $2n$으로 바꾸면 $r$은 $4r+t$가 된다. 이것이 $2\cdot(2n)$
-곧 새 |xf|보다 크면 $n$을 $2n+1$로 늘려야 한다. 그러면 $r$에서
-$(2n+1)^2-(2n)^2=4n+1$을 빼야 하는데, 코드는 |xf|에 1을 더한 $4n+1$을 빼고 다시 1을
-더해 |xf|를 $2(2n+1)$로 만든다. 소수 부분 |zf|를 두 비트씩 위에서부터 꺼내 $t$로
-쓴다. 지수가 홀수이면 |zf|를 한 비트 먼저 옮겨 지수를 짝수로 맞춘다.
+Supplement: When $s$ is replaced by $4s+t$ and $n$ by~$2n$, the value of $r$
+becomes $4r+t$. If this exceeds twice the new~$n$, namely the new |xf|, we
+must increase $n$ to $2n+1$. Then $(2n+1)^2-(2n)^2=4n+1$ must be subtracted
+from~$r$; the program adds~1 to |xf|, subtracts the result, which is $4n+1$,
+and adds~1 again so that |xf| is $2(2n+1)$. The values of~$t$ are the bits
+of~|zf|, taken two at a time from the left. If the exponent is odd, |zf| is
+first shifted by one so that the exponent becomes even.
 
-원본은 |zf|의 높은 쪽과 낮은 쪽에서 두 비트씩 꺼내느라 |k>=43|과 |k>=27|의 두 경우를
-나누었다. 높은 쪽의 비트 $2(k-43)$은 옥타바이트의 비트 $2(k-43)+32=2(k-27)$이므로,
-64비트에서는 두 경우가 |(zf>>(2*(k-27)))&3| 하나로 합쳐진다. 색인이 $k<27$이면 꺼낼 비트가
-없으므로 0을 보탠다. 루프가 끝났을 때 |rf|가 0이 아니면 근은 정확하지 않으므로
-끈끈이 비트를 켠다.
+The original distinguished the two cases |k>=43| and |k>=27|, because it took
+the pairs of bits from the high half and the low half of |zf|. Bit $2(k-43)$
+of the high half is bit $2(k-43)+32=2(k-27)$ of the octabyte, so both cases
+become |(zf>>(2*(k-27)))&3| with 64~bits. When $k<27$ there are no more bits,
+so we supply~0. If |rf| is nonzero when the loop ends, the root isn't exact,
+and we set the sticky bit.
 @^sticky bit@>
 
-@<제곱근을 구하고 돌려준다@>=
+@<Take the square root and |return|@>=
 xf := Octa(2)
 xe := (ze + 0x3fe) >> 1
 if ze&1 != 0 {
@@ -2281,29 +2557,32 @@ if rf != 0 {
 }
 return fpack(xf, xe, false, r)
 
-@ 그리고 마지막으로, 진짜 부동소수점 나머지다. 서브루틴 |FRemStep|은 $y\,{\rm
-rem}\,z$를 계산하거나, $y$를 $z$에 대한 나머지가 같은 더 작은 수로 줄인다. 후자의
-경우에는 예외 값에 |EBit|을 켠다. 셋째 매개변수 |delta|는 불완전한 결과에 대해
-받아들일 수 있는 지수 감소량을 준다. 인자 |delta|가 충분히 크면, 이를테면 2500이면,
-|FRemStep| 한 걸음으로 늘 올바른 결과를 얻는다.
+@ And finally, the genuine floating point remainder. Subroutine |FRemStep|
+either calculates $y\,{\rm rem}\,z$ or reduces $y$ to a smaller number
+having the same remainder with respect to~$z$. In the latter case
+the |EBit| is set in |exceptions|. A third parameter, |delta|,
+gives a decrease in exponent that is acceptable for incomplete results;
+if |delta| is sufficiently large, say 2500, the correct result will
+always be obtained in one step of |FRemStep|.
 
-보충: IEEE의 나머지 $y\,{\rm rem}\,z$는 $y-nz$이다. 여기서 $n$은 $y/z$에 가장 가까운
-정수이고, 동률이면 짝수다. 그래서 나머지의 크기는 $|z|/2$를 넘지 않고, 결과는 늘
-정확하다.
+Supplement: The IEEE remainder $y\,{\rm rem}\,z$ is $y-nz$, where $n$ is the
+integer nearest to~$y/z$, and $n$ is even in case of a tie. Therefore the
+magnitude of the remainder is never more than $|z|/2$, and the result is
+always exact.
 
-@<함수들@>=
+@<Subroutines@>=
 func FRemStep(y, z Octa, delta int) (x Octa, exc int) {
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, _ := funpack(z)
 	switch 4*yt + zt {
-	@<흔한 NaN 경우들@>
+	@<The usual NaN cases@>
 	case 4*zro + zro, 4*num + zro, 4*inf + zro, 4*inf + num, 4*inf + inf:
 		x = StandardNaN
 		exc |= IBit
 	case 4*zro + num, 4*zro + inf, 4*num + inf:
 		return y, exc
 	case 4*num + num:
-		@<0이 아닌 두 수의 나머지를 구하고 돌려준다@>
+		@<Remainderize nonzero numbers and |return|@>
 	}
 	if ys {
 		x |= SignBit
@@ -2311,36 +2590,42 @@ func FRemStep(y, z Octa, delta int) (x Octa, exc int) {
 	return
 }
 
-@ 지수 차이가 엄청나게 크고 나머지가 0이 아니면 이 계산은 오래 걸린다. 큰 $n$에
-대해서는 $z$를 법으로 하는 곱셈 $O(\log n)$번으로 $(2^ny)\,{\rm rem}\,z$를 훨씬 빨리
-계산할 수 있겠지만, 부동소수점 나머지 연산은 그렇게 비싼 하드웨어를 정당화할 만큼
-중요하지 않다.
+@ If there's a huge difference in exponents and the remainder is nonzero,
+this computation will take a long time. One could compute 
+$(2^ny)\,{\rm rem}\,z$ much more quickly for large~$n$ by using $O(\log n)$
+multiplications modulo~$z$, but the floating remainder operation isn't
+important enough to justify such expensive hardware.
 
-부동소수점 나머지의 결과는 늘 정확하므로 반올림 방식은 상관이 없다.
+Results of floating remainder are always exact, so the rounding mode
+is immaterial.
 
-보충: 루프는 이진 긴 나눗셈과 같다. 수 $y$의 지수를 $z$의 지수 쪽으로 한 자리씩 내리면서
-$z$를 뺄 수 있으면 뺀다. 수 $y$의 지수가 $z$의 지수와 같아졌을 때 뺐다면 몫의 맨 아래
-비트가 1, 곧 $z$의 홀수 배를 뺀 것이다. 원본은 루프 안에서 |goto zero_out|과
-|goto try_complement|로 뛰어나왔다. 여기서는 플래그 |zero|와 |complement|를 세우고
-|break|로 루프를 빠져나온다. 나머지가 0이면 |x|는 0 그대로이고, |switch| 다음에서
-$y$의 부호를 받는다.
+Supplement: The loop is like binary long division. We bring the exponent
+of~$y$ down to the exponent of~$z$, one step at a time, and subtract $z$
+whenever possible. If we subtracted when the exponents were equal, the least
+significant bit of the quotient is~1; that is, an odd multiple of~$z$ has
+been subtracted. The original jumped out of the loop with |goto zero_out| and
+|goto try_complement|. Here we set a flag |zero| or |complement| and say
+|break|. If the remainder is zero, |x|~stays zero, and it receives the sign
+of~$y$ after the |switch|.
 
-@<0이 아닌 두 수의 나머지를...@>=
+@<Remainderize nonzero numbers and |return|@>=
 odd := false // becomes true if we've subtracted an odd multiple of~$z$ from $y$
 zero, complement := false, false
 thresh := max(ye-delta, ze)
 for ye >= thresh {
-	@<|(ye,yf)|를 |zf|의 배수만큼 줄인다@>
+	@<Reduce |(ye,yf)| by a multiple of |zf|@>
 }
 if !zero {
-	@<나머지를 마무리하고 돌려준다@>
+	@<Finish the remainder and |return|@>
 }
 
-@ 여기서는 |y|의 부호를 바꾸지 않도록 조심한다. 0인 나머지는 원래 |y|의 부호를
-이어받아야 하기 때문이다. 나머지가 0이 되면 |zero|를, 보수를 시도할 때가 되면
-|complement|를 세우고 루프를 멈춘다.
+@ Here we are careful not to change the sign of |y|, because a remainder
+of~0 is supposed to inherit the original sign of~|y|.
 
-@<|(ye,yf)|를 |zf|의 배수만큼...@>=
+Supplement: If the remainder is zero we set |zero|, and if it's time to try
+the complement we set |complement|; the loop stops in both cases.
+
+@<Reduce |(ye,yf)| by a multiple of |zf|@>=
 if yf == zf {
 	zero = true
 	break
@@ -2362,16 +2647,19 @@ for yf < 1<<54 {
 	yf <<= 1
 }
 
-@ 보충: 루프가 문턱에 걸려 끝났는데 $y$의 지수가 아직 $z$의 지수 이상이면, 일을 다
-마치지 못한 것이다. 비트 |EBit|을 켜고 지금까지 줄인 수를 돌려준다. 수 $y$가 $z/4$보다
-작아졌으면 그대로 답이다. 그 사이(지수가 하나 작음)면 소수 부분을 한 비트 옮겨
-지수를 $z$에 맞춘다.
+@ Supplement: If the loop ended because of the threshold and the exponent
+of~$y$ is still at least as large as that of~$z$, the job isn't finished; we
+set |EBit| and return the number as reduced so far. If $y$ has become less
+than~$z/4$, it is the answer. In between (when the exponent is one less), we
+shift the fraction part by one bit, to match the exponent of~$z$.
 
-그다음 ``보수를 시도''한다. 나머지 후보 $y$와 $z-y$ 가운데 크기가 작은 쪽이 답이다.
-차 $z-y$ 쪽을 고르면 부호가 바뀐다. 둘이 같으면 몫이 짝수가 되는 쪽을 고른다. 지금까지
-$z$의 홀수 배를 뺐으면 한 번 더 빼서(곧 $z-y$) 짝수로 만든다.
+Then we ``try the complement.'' The answer is $y$ or $z-y$, whichever has the
+smaller magnitude; the sign changes if it is $z-y$. If they are equal we
+choose the one that makes the quotient even. Namely, if an odd multiple
+of~$z$ has been subtracted so far, we subtract once more (giving $z-y$) to
+make it even.
 
-@<나머지를 마무리하고 돌려준다@>=
+@<Finish the remainder and |return|@>=
 if !complement {
 	if ye >= ze {
 		exc |= EBit
@@ -2393,18 +2681,22 @@ for xf < 1<<54 {
 }
 return fpack(xf, xe, xs, RoundOff)
 
-@* 시험. 원본에는 시험 프로그램이 따로 없었다. 원본의 서브루틴들은 \.{silly.mms}처럼
-\MMIX\ 시뮬레이터 전체를 돌리는 시험으로 검증되었다. 옮긴이는 64비트로 다시 쓴 이
-패키지가 원본과 똑같이 동작하는지를 세 겹으로 확인한다.
+@* Testing. The original had no test program of its own. Its subroutines were
+verified by running the entire \MMIX\ simulator on programs such as
+\.{silly.mms}. The translator checks in three ways that this package,
+rewritten for 64~bits, behaves exactly like the original.
 
-첫째는 커누스가 본문에 든 예들이다. 이것들을 그대로 못박는다. 둘째는 호스트 기계의
-IEEE 부동소수점 장치와 \GO/ 표준 라이브러리를 오라클로 삼는 무작위 시험이다. 호스트
-장치는 반올림 방식을 바꾸거나 예외를 읽을 수 없지만, 가장 가까운 쪽 반올림의 결과
-값은 정확히 알려 준다. 셋째는 이 문서 밖에서 한 일이다. 커누스의 최신판 \CEE/ 코드를
-컴파일해 두 구현에 같은 무작위 입력을 넣고, 3400만 번이 넘는 호출에서 네 반올림 방식
-모두의 결과 값과 예외 비트, 출력 문자열, |next| 위치까지 한 비트도 다르지 않음을
-확인했다. (다만 앞에서 말한 $0\le x\le9$인 입력은 원본이 정의되지 않은 동작을 하므로,
-그때는 원본에 같은 문턱 수정을 입혀 비교했다.)
+First there are the examples that Knuth gives in his commentary; all of them
+are tested below. Second, there are random tests that use the IEEE floating
+point unit of the host machine and the standard library of \GO/ as oracles.
+We can't change the rounding mode of the host, nor read its exceptions, but
+it does tell us the exact results of rounding to nearest. The third check was
+made outside of this document: The \CEE/ code of the original was compiled,
+and the same random inputs were given to both implementations. Results and
+exception bits in all four rounding modes, output strings, and the positions
+|next| agreed in every bit. More than 34 million calls were compared with
+Knuth's release of June 2025, and 3 million with the version of November
+2026.
 
 @(mmixarith_test.go@>=
 package mmixarith
@@ -2419,7 +2711,8 @@ import (
 	"testing"
 )
 
-@ 먼저 커누스가 본문에서 든 예들이다. 입력 변환의 예부터 본다.
+@ First come the examples that Knuth mentions in his commentary. We begin
+with input conversion.
 
 @(mmixarith_test.go@>=
 func TestScanConstExamples(t *testing.T) {
@@ -2447,14 +2740,15 @@ func TestScanConstExamples(t *testing.T) {
 	} {
 		v, n, k := ScanConst(c.in)
 		if v != c.val || n != c.next || k != c.kind {
-			t.Errorf("ScanConst(%q) = %#x, %d, %d; 원함 %#x, %d, %d",
+			t.Errorf("ScanConst(%q) = %#x, %d, %d; want %#x, %d, %d",
 				c.in, v, n, k, c.val, c.next, c.kind)
 		}
 	}
 }
 
-@ 출력 변환의 예들이다. 커누스가 든 열린 구간의 예 \Hex{44ada56a4b0835bf}와, 그
-이웃 \Hex{44ada56a4b0835c0}을 함께 넣었다.
+@ Here are examples of output conversion. They include Knuth's example of an
+open interval, \Hex{44ada56a4b0835bf}, together with its neighbor
+\Hex{44ada56a4b0835c0}.
 
 @(mmixarith_test.go@>=
 func TestFloatStringExamples(t *testing.T) {
@@ -2474,15 +2768,17 @@ func TestFloatStringExamples(t *testing.T) {
 		{0x3ff0000000000000, "1."},
 	} {
 		if s := FloatString(c.in); s != c.out {
-			t.Errorf("FloatString(%#x) = %q; 원함 %q", c.in, s, c.out)
+			t.Errorf("FloatString(%#x) = %q; want %q", c.in, s, c.out)
 		}
 	}
 }
 
-@ 경계에 걸린 양 $(1+2^{-53})/2^{1022}$의 정확한 십진 전개는 $(2^{53}+1)\cdot5^{1075}$을
-$10^{1075}$으로 나눈 것이다. 타입 |big.Int|로 그 숫자들을 만들어 넣으면 정확히 가운데이므로
-짝수 쪽인 \Hex{0010000000000000}이 나와야 하고, 마지막 숫자를 하나 키우거나 0이
-아닌 숫자를 뒤에 붙이면 \Hex{0010000000000001}이 나와야 한다.
+@ The exact decimal expansion of the borderline quantity
+$(1+2^{-53})/2^{1022}$ is $(2^{53}+1)\cdot5^{1075}$ divided by~$10^{1075}$.
+We make its digits with type |big.Int|. The number is exactly halfway, so the
+result should be the even number, \Hex{0010000000000000}; but if the last
+digit is increased, or if a nonzero digit is appended, the result should be
+\Hex{0010000000000001}.
 
 @(mmixarith_test.go@>=
 func TestBorderline(t *testing.T) {
@@ -2491,7 +2787,7 @@ func TestBorderline(t *testing.T) {
 	n.Mul(n, new(big.Int).Exp(big.NewInt(5), big.NewInt(1075), nil))
 	digits := n.String()
 	if len(digits) <= 750 {
-		t.Fatalf("유효 숫자가 %d개뿐이다", len(digits))
+		t.Fatalf("only %d significant digits", len(digits))
 	}
 	frac := "." + strings.Repeat("0", 1075-len(digits))
 	bumped := digits[:len(digits)-1] + string(digits[len(digits)-1]+1)
@@ -2504,47 +2800,48 @@ func TestBorderline(t *testing.T) {
 		{frac + digits + "0000001", 0x0010000000000001},
 	} {
 		if v, _, _ := ScanConst(c.in); v != c.want {
-			t.Errorf("경계값: %#x; 원함 %#x", v, c.want)
+			t.Errorf("borderline value: %#x; want %#x", v, c.want)
 		}
 	}
 }
 
-@ 나눗셈에서 드문 보정 단계가 필요한 커누스의 예와, 부호 있는 곱셈·나눗셈의 넘침,
-예외 비트 몇 가지를 확인한다. 2013년판과 최신판이 갈리는 두 곳---짧은 수의 작음 판정과
-덧셈의 문턱---도 최신판의 동작대로 못박는다.
+@ We check Knuth's example of a division that needs the rare correction step,
+the overflow of signed multiplication and division, and several exception
+bits. We also test the two places where the 2013 release was wrong---the
+tininess of short floats and the threshold for addition.
 
 @(mmixarith_test.go@>=
 func TestArithExamples(t *testing.T) {
 	q, r := Div(0, 0x7fff800100000000, 0x800080020005)
 	if q != 0x7fff800100000000/0x800080020005 || r != 0x7fff800100000000%0x800080020005 {
-		t.Errorf("Div 보정 예: %#x, %#x", q, r)
+		t.Errorf("Div's correction example: %#x, %#x", q, r)
 	}
 	if q, r := Div(5, 7, 5); q != 5 || r != 7 {
-		t.Errorf("x>=z일 때 자명한 답이 아니다: %d, %d", q, r)
+		t.Errorf("answer isn't trivial when x>=z: %d, %d", q, r)
 	}
 	if _, _, ov := SignedDiv(SignBit, NegOne); !ov {
-		t.Error("-2^63/-1은 넘쳐야 한다")
+		t.Error("-2^63/-1 should overflow")
 	}
 	if _, ov := SignedMult(1<<32, 1<<31); !ov {
-		t.Error("2^63은 부호 있는 곱으로 넘쳐야 한다")
+		t.Error("2^63 should overflow as a signed product")
 	}
 	if _, ov := SignedMult(1<<32, 0xffffffff80000000); ov {
-		t.Error("-2^63은 부호 있는 곱으로 넘치지 않는다")
+		t.Error("-2^63 should not overflow as a signed product")
 	}
 	one, three := Octa(0x3ff0000000000000), Octa(0x4008000000000000)
 	if _, e := FDivide(one, 0, RoundNear); e != ZBit {
-		t.Errorf("1/0의 예외 %#x", e)
+		t.Errorf("exceptions of 1/0: %#x", e)
 	}
 	if _, e := FDivide(one, three, RoundNear); e != XBit {
-		t.Errorf("1/3의 예외 %#x", e)
+		t.Errorf("exceptions of 1/3: %#x", e)
 	}
 	if _, e := FPlus(InfOcta, InfOcta|SignBit, RoundNear); e != IBit {
-		t.Errorf("inf-inf의 예외 %#x", e)
+		t.Errorf("exceptions of inf-inf: %#x", e)
 	}
-	@<2013년판과 최신판이 갈리는 곳을 못박는다@>
+	@<Check two bugs of the 2013 release@>
 }
 
-@ @<2013년판과 최신판이 갈리는 곳을 못박는다@>=
+@ @<Check two bugs of the 2013 release@>=
 if z, e := StoreSF(0x3800000000000000, RoundNear); z != 0x00400000 || e != UBit {
 	t.Errorf("StoreSF(2^-127) = %#x, %#x", z, e)
 }
@@ -2552,9 +2849,10 @@ if x, _ := FPlus(0xc3f0000000000000, 0x409cf4b4d61b9dbe, RoundNear); x != 0xc3ef
 	t.Errorf("-2^64+1853.17... = %#x", x)
 }
 
-@ 무작위 시험에 쓸 옥타바이트를 만든다. 순전히 무작위인 64비트 패턴은 거의 언제나
-평범한 정규수이므로, 특별한 값들, 비정규수, 1 근처의 수, 지수가 가까운 두 수를
-일부러 섞는다. 이 함수는 여러 시험에서 부른다.
+@ This function makes octabytes for the random tests. A completely random
+64-bit pattern is almost always an ordinary normal number; so we deliberately
+mix in special values, subnormal numbers, numbers near~1, and pairs of
+numbers with nearly equal exponents. It is called by several tests.
 
 @(mmixarith_test.go@>=
 var specials = [...]Octa{0, InfOcta, StandardNaN, 0x7ff0000000000001, 1,
@@ -2586,10 +2884,11 @@ func randPair(r *rand.Rand) (Octa, Octa) {
 	return y, r.Uint64()&0x800fffffffffffff | Octa(e)<<52
 }
 
-@ 이제 호스트 기계와 비교한다. 결과가 둘 다 NaN이면 넘어간다. 호스트의 NaN 비트
-패턴은 기계마다 다르고 \MMIX의 규칙과도 다르기 때문이다. \GO/ 명세는 여러 부동소수점
-연산을 하나로 합쳐(fused) 계산하는 것을 허락하지만, 여기서는 연산을 하나씩만 하므로
-그럴 일이 없다.
+@ Now we make comparisons with the host machine. If both results are NaNs we
+skip them, because the bit patterns of the host's NaNs differ from machine to
+machine, and they differ from the rules of \MMIX. The specification of \GO/
+allows several floating point operations to be fused into one, but that can't
+happen here because we do only one operation at a time.
 
 @(mmixarith_test.go@>=
 func same(got Octa, want float64) bool {
@@ -2602,13 +2901,13 @@ func TestAgainstHardware(t *testing.T) {
 	f := math.Float64frombits
 	for range 300000 {
 		y, z := randPair(rng)
-		@<네 가지 산술 연산과 제곱근을 호스트와 비교한다@>
-		@<정수화와 고정·부동 변환을 호스트와 비교한다@>
-		@<짧은 수의 적재와 저장을 호스트와 비교한다@>
+		@<Compare the four arithmetic operations and the square root with the host@>
+		@<Compare integerization and fixed/float conversion with the host@>
+		@<Compare the loading and storing of short floats with the host@>
 	}
 }
 
-@ @<네 가지 산술 연산과...@>=
+@ @<Compare the four arithmetic operations and the square root with the host@>=
 if x, _ := FPlus(y, z, RoundNear); !same(x, f(y)+f(z)) {
 	t.Fatalf("FPlus(%#x, %#x) = %#x", y, z, x)
 }
@@ -2637,8 +2936,9 @@ if c := FComp(y, z); c != want {
 	t.Fatalf("FComp(%#x, %#x) = %d", y, z, c)
 }
 
-@ 반올림 방식 넷 모두를 호스트의 |math| 함수와 비교할 수 있는 것이 정수화다.
-고정소수점으로 바꾸는 것은 결과가 |int64| 범위 안일 때만 비교한다.
+@ Integerization can be compared with |math| functions of the host in all
+four rounding modes. Conversion to fixed point is compared only when the
+result lies in the range of |int64|.
 
 @(mmixarith_test.go@>=
 var integerizers = map[Round]func(float64) float64{
@@ -2646,7 +2946,7 @@ var integerizers = map[Round]func(float64) float64{
 	RoundDown: math.Floor, RoundNear: math.RoundToEven,
 }
 
-@ @<정수화와 고정·부동...@>=
+@ @<Compare integerization and fixed/float conversion with the host@>=
 for mode, g := range integerizers {
 	if x, _ := FIntegerize(z, mode); !same(x, g(f(z))) {
 		t.Fatalf("FIntegerize(%#x, %d) = %#x", z, mode, x)
@@ -2661,13 +2961,13 @@ if x, _ := FloatIt(y, RoundNear, false, false); !same(x, float64(int64(y))) {
 	t.Fatalf("FloatIt(%#x) = %#x", y, x)
 }
 if x, _ := FloatIt(y, RoundNear, true, false); !same(x, float64(y)) {
-	t.Fatalf("FloatIt(%#x, 부호 없음) = %#x", y, x)
+	t.Fatalf("FloatIt(%#x, unsigned) = %#x", y, x)
 }
 if x, _ := FloatIt(y, RoundNear, false, true); !same(x, float64(float32(int64(y)))) {
-	t.Fatalf("FloatIt(%#x, 짧음) = %#x", y, x)
+	t.Fatalf("FloatIt(%#x, short) = %#x", y, x)
 }
 
-@ @<짧은 수의 적재와...@>=
+@ @<Compare the loading and storing of short floats with the host@>=
 if s, _ := StoreSF(z, RoundNear); f(z) == f(z) && s != math.Float32bits(float32(f(z))) {
 	t.Fatalf("StoreSF(%#x) = %#x", z, s)
 }
@@ -2676,10 +2976,12 @@ if w := Tetra(y); math.Float32frombits(w) == math.Float32frombits(w) &&
 	t.Fatalf("LoadSF(%#x) = %#x", w, LoadSF(w))
 }
 
-@ 출력 변환에는 두 가지를 요구한다. 찍은 문자열을 |ScanConst|로 다시 읽으면 원래
-값이 정확히 나와야 한다(NaN도 포함). 그리고 유효 숫자의 개수가, 가장 짧은 표현을 찾는
-|strconv.FormatFloat|의 것과 같아야 한다. 입력 변환은 무작위 십진 문자열에 대해
-|strconv.ParseFloat|와 비교한다. 둘 다 정확히 반올림하므로 결과가 같아야 한다.
+@ Two things are required of output conversion: If the printed string is read
+again with |ScanConst|, the original value must be obtained exactly (even if
+it's a NaN); and the number of significant digits must be the same as that of
+|strconv.FormatFloat|, which finds the shortest representation. Input
+conversion is compared with |strconv.ParseFloat| on random decimal strings;
+both are correctly rounded, so the results must be the same.
 
 @(mmixarith_test.go@>=
 func sigDigits(s string) int {
@@ -2706,7 +3008,7 @@ func TestFloatStringRoundTrip(t *testing.T) {
 		fx := math.Float64frombits(x)
 		if fx == fx && !math.IsInf(fx, 0) && fx != 0 {
 			if a, b := sigDigits(s), sigDigits(strconv.FormatFloat(fx, 'e', -1, 64)); a != b {
-				t.Fatalf("%#x -> %q: 유효 숫자 %d개, strconv는 %d개", x, s, a, b)
+				t.Fatalf("%#x -> %q: %d significant digits, but strconv has %d", x, s, a, b)
 			}
 		}
 	}
@@ -2729,14 +3031,16 @@ func TestScanConstAgainstStrconv(t *testing.T) {
 		v, _, _ := ScanConst(s)
 		w, _ := strconv.ParseFloat(s, 64)
 		if v != math.Float64bits(w) {
-			t.Fatalf("ScanConst(%q) = %#x; strconv는 %#x", s, v, math.Float64bits(w))
+			t.Fatalf("ScanConst(%q) = %#x; strconv says %#x", s, v, math.Float64bits(w))
 		}
 	}
 }
 
-@ 끝으로 정수 연산과 비트 연산을 느리지만 뻔한 방법과 비교한다. 부호 있는 곱셈은
-|big.Int|로, 부호 있는 나눗셈은 몫을 $-\infty$쪽으로 내리는 정의로, 바이트·와이드
-차이와 \.{MOR}·\.{MXOR}는 자리 하나씩 계산하는 방법으로 확인한다.
+@ Finally, we compare the integer and bitwise operations with methods that
+are slow but obvious. Signed multiplication is checked with |big.Int|, signed
+division by the definition in which the quotient is rounded toward $-\infty$,
+and the byte and wyde differences, \.{MOR}, and \.{MXOR} by computing one
+position at a time.
 
 @(mmixarith_test.go@>=
 func TestIntegerOps(t *testing.T) {
@@ -2746,19 +3050,19 @@ func TestIntegerOps(t *testing.T) {
 		if rng.IntN(4) == 0 {
 			z >>= rng.IntN(64)
 		}
-		@<부호 있는 곱셈을 확인한다@>
-		@<부호 있는 나눗셈을 확인한다@>
-		@<바이트·와이드 차이와 불 행렬 곱을 확인한다@>
+		@<Check signed multiplication@>
+		@<Check signed division@>
+		@<Check the byte and wyde differences and the Boolean matrix product@>
 	}
 }
 
-@ @<부호 있는 곱셈을 확인한다@>=
+@ @<Check signed multiplication@>=
 p := new(big.Int).Mul(big.NewInt(int64(y)), big.NewInt(int64(z)))
 if x, ov := SignedMult(y, z); x != Octa(int64(y)*int64(z)) || ov != !p.IsInt64() {
 	t.Fatalf("SignedMult(%#x, %#x) = %#x, %v", y, z, x, ov)
 }
 
-@ @<부호 있는 나눗셈을 확인한다@>=
+@ @<Check signed division@>=
 if z != 0 && !(y == SignBit && z == NegOne) {
 	a, b := int64(y), int64(z)
 	wq, wr := a/b, a%b
@@ -2770,7 +3074,7 @@ if z != 0 && !(y == SignBit && z == NegOne) {
 	}
 }
 
-@ @<바이트·와이드 차이와 불 행렬 곱을 확인한다@>=
+@ @<Check the byte and wyde differences and the Boolean matrix product@>=
 var bd, wd, mor, mxor Octa
 for i := 0; i < 64; i += 8 {
 	bd |= Octa(max(int(y>>i&0xff)-int(z>>i&0xff), 0)) << i
@@ -2787,7 +3091,8 @@ for i := 0; i < 64; i += 16 {
 if ByteDiff(y, z) != bd || WydeDiff(y, z) != wd ||
 	BoolMult(y, z, false) != mor || BoolMult(y, z, true) != mxor ||
 	bits.OnesCount64(y&^z) != bits.OnesCount64(y)-bits.OnesCount64(y&z) {
-	t.Fatalf("비트 연산 (%#x, %#x)", y, z)
+	t.Fatalf("bitwise operations (%#x, %#x)", y, z)
 }
 
-@* 찾아보기.
+@* Index.
+

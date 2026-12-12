@@ -1,4 +1,4 @@
-//line mmixarith.gw:44
+//line mmixarith.gw:58
 package mmixarith
 
 import (
@@ -7,27 +7,27 @@ import (
 	"strings"
 )
 
-//line mmixarith.gw:71
+//line mmixarith.gw:89
 type Tetra = uint32 // tetrabyte: 32 bits
 type Octa = uint64  // two tetrabytes make one octabyte
 
-//line mmixarith.gw:398
+//line mmixarith.gw:478
 type Round int // rounding mode
 
-//line mmixarith.gw:618
+//line mmixarith.gw:723
 type ftype int // kind of floating point value
 
-//line mmixarith.gw:1337
+//line mmixarith.gw:1523
 type bignum struct {
 	a   int               // index of the most significant digit
 	b   int               // index of the least significant digit; must be $\ge a$
 	dat [bignumPrec]Tetra // the digits; undefined except between |a| and |b|
 }
 
-//line mmixarith.gw:1647
+//line mmixarith.gw:1872
 type ConstKind int // kind of constant found by |ScanConst|
 
-//line mmixarith.gw:79
+//line mmixarith.gw:98
 const (
 	SignBit     Octa = 1 << 63            // the sign bit
 	NegOne      Octa = ^Octa(0)           // $-1$, i.e., all 64 bits are 1
@@ -35,7 +35,7 @@ const (
 	StandardNaN Octa = 0x7ff8000000000000 // floating point NaN(.5)
 )
 
-//line mmixarith.gw:401
+//line mmixarith.gw:481
 const (
 	RoundOff  Round = 1 // round toward zero
 	RoundUp   Round = 2 // round toward $+\infty$
@@ -43,7 +43,7 @@ const (
 	RoundNear Round = 4 // round to nearest, ties to even
 )
 
-//line mmixarith.gw:441
+//line mmixarith.gw:533
 const (
 	XBit = 1 << 8  // floating inexact
 	ZBit = 1 << 9  // floating division by zero
@@ -56,7 +56,7 @@ const (
 	EBit = 1 << 18 // external (dynamic) trap bit
 )
 
-//line mmixarith.gw:621
+//line mmixarith.gw:726
 const (
 	zro ftype = iota // 0
 	num              // a nonzero finite number
@@ -66,29 +66,29 @@ const (
 
 const zeroExponent = -1000 // zero is assumed to have this exponent
 
-//line mmixarith.gw:1344
+//line mmixarith.gw:1530
 const bignumPrec = 157 // would be 77 if we cared only about |FloatString|
 
-//line mmixarith.gw:1454
+//line mmixarith.gw:1650
 const (
 	magicOffset = 2112 // the constant $c$ that makes it work
 	origin      = 37   // the radix point follows |dat[37]|
 )
 
-//line mmixarith.gw:1650
+//line mmixarith.gw:1875
 const (
 	NoConst      ConstKind = -1 // no constant was found
 	DecimalConst ConstKind = 0  // decimal constant
 	FloatConst   ConstKind = 1  // floating constant
 )
 
-//line mmixarith.gw:1796
+//line mmixarith.gw:2039
 const (
 	buf0   = 8   // index in |buf| where significant digits begin
 	bufMax = 777 // index in |buf| where significant digits end
 )
 
-//line mmixarith.gw:111
+//line mmixarith.gw:141
 func ShiftRight(y Octa, s int, u bool) Octa {
 	if u {
 		return y >> s
@@ -96,7 +96,7 @@ func ShiftRight(y Octa, s int, u bool) Octa {
 	return Octa(int64(y) >> s)
 }
 
-//line mmixarith.gw:149
+//line mmixarith.gw:191
 func SignedMult(y, z Octa) (x Octa, overflow bool) {
 	hi, lo := bits.Mul64(y, z)
 	if y&SignBit != 0 {
@@ -108,7 +108,7 @@ func SignedMult(y, z Octa) (x Octa, overflow bool) {
 	return lo, hi != Octa(int64(lo)>>63)
 }
 
-//line mmixarith.gw:187
+//line mmixarith.gw:239
 func Div(x, y, z Octa) (q, r Octa) {
 	if x >= z {
 		return x, y // trivial answer
@@ -116,7 +116,7 @@ func Div(x, y, z Octa) (q, r Octa) {
 	return bits.Div64(x, y, z)
 }
 
-//line mmixarith.gw:216
+//line mmixarith.gw:273
 func SignedDiv(y, z Octa) (q, r Octa, overflow bool) {
 	var yy, zz Octa
 	var sy, sz int
@@ -146,16 +146,16 @@ func SignedDiv(y, z Octa) (q, r Octa, overflow bool) {
 		}
 	}
 
-//line mmixarith.gw:251
+//line mmixarith.gw:309
 	if r != 0 {
 		return ^q, r, false // $-q-1$
 	}
 	return -q, r, false
 
-//line mmixarith.gw:245
+//line mmixarith.gw:302
 }
 
-//line mmixarith.gw:309
+//line mmixarith.gw:378
 func ByteDiff(y, z Octa) Octa {
 	d := (y & 0x00ff00ff00ff00ff) + 0x0100010001000100 - (z & 0x00ff00ff00ff00ff)
 	m := d & 0x0100010001000100
@@ -165,7 +165,7 @@ func ByteDiff(y, z Octa) Octa {
 	return x + ((d & (m - (m >> 8))) << 8)
 }
 
-//line mmixarith.gw:342
+//line mmixarith.gw:414
 func WydeDiff(y, z Octa) Octa {
 	d := (y & 0x0000ffff0000ffff) + 0x0001000000010000 - (z & 0x0000ffff0000ffff)
 	m := d & 0x0001000000010000
@@ -175,7 +175,7 @@ func WydeDiff(y, z Octa) Octa {
 	return x + ((d & (m - (m >> 16))) << 16)
 }
 
-//line mmixarith.gw:367
+//line mmixarith.gw:443
 func BoolMult(y, z Octa, xor bool) Octa {
 	var x Octa
 	for k, o := 0, y; o != 0; k, o = k+1, o>>8 {
@@ -192,7 +192,7 @@ func BoolMult(y, z Octa, xor bool) Octa {
 	return x
 }
 
-//line mmixarith.gw:461
+//line mmixarith.gw:554
 func fpack(f Octa, e int, s bool, r Round) (o Octa, exc int) {
 	if e > 0x7fd {
 		e, o = 0x7ff, 0
@@ -212,7 +212,7 @@ func fpack(f Octa, e int, s bool, r Round) (o Octa, exc int) {
 		}
 	}
 
-//line mmixarith.gw:499
+//line mmixarith.gw:597
 	if o&3 != 0 {
 		exc |= XBit
 	}
@@ -244,10 +244,10 @@ func fpack(f Octa, e int, s bool, r Round) (o Octa, exc int) {
 	}
 	return
 
-//line mmixarith.gw:480
+//line mmixarith.gw:573
 }
 
-//line mmixarith.gw:542
+//line mmixarith.gw:642
 func sfpack(f Octa, e int, s bool, r Round) (o Tetra, exc int) {
 	if e > 0x47d {
 		e, o = 0x47f, 0
@@ -270,7 +270,7 @@ func sfpack(f Octa, e int, s bool, r Round) (o Tetra, exc int) {
 		}
 	}
 
-//line mmixarith.gw:577
+//line mmixarith.gw:678
 	if o&3 != 0 {
 		exc |= XBit
 	}
@@ -302,10 +302,10 @@ func sfpack(f Octa, e int, s bool, r Round) (o Tetra, exc int) {
 	}
 	return
 
-//line mmixarith.gw:564
+//line mmixarith.gw:664
 }
 
-//line mmixarith.gw:637
+//line mmixarith.gw:745
 func funpack(x Octa) (t ftype, f Octa, e int, s bool) {
 	s = x&SignBit != 0
 	f = (x << 2) & (1<<54 - 1)
@@ -336,7 +336,7 @@ func funpack(x Octa) (t ftype, f Octa, e int, s bool) {
 	return num, f, ee, s
 }
 
-//line mmixarith.gw:671
+//line mmixarith.gw:781
 func sfunpack(x Tetra) (t ftype, f Octa, e int, s bool) {
 	s = x&(1<<31) != 0
 	f = (Octa(x) << 31) & (1<<54 - 1)
@@ -367,7 +367,7 @@ func sfunpack(x Tetra) (t ftype, f Octa, e int, s bool) {
 	return num, f, ee + 0x380, s
 }
 
-//line mmixarith.gw:711
+//line mmixarith.gw:823
 func LoadSF(z Tetra) Octa {
 	t, f, e, s := sfunpack(z)
 	var x Octa
@@ -388,7 +388,7 @@ func LoadSF(z Tetra) Octa {
 	return x
 }
 
-//line mmixarith.gw:738
+//line mmixarith.gw:852
 func StoreSF(x Octa, r Round) (z Tetra, exc int) {
 	t, f, e, s := funpack(x)
 	switch t {
@@ -411,14 +411,14 @@ func StoreSF(x Octa, r Round) (z Tetra, exc int) {
 	return
 }
 
-//line mmixarith.gw:772
+//line mmixarith.gw:890
 func FMult(y, z Octa, r Round) (x Octa, exc int) {
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, zs := funpack(z)
 	xs := ys != zs
 	switch 4*yt + zt {
 
-//line mmixarith.gw:803
+//line mmixarith.gw:923
 	case 4*nan + nan:
 		if y&(1<<51) == 0 {
 			exc |= IBit // |y| is signaling
@@ -437,7 +437,7 @@ func FMult(y, z Octa, r Round) (x Octa, exc int) {
 		}
 		return y, exc
 
-//line mmixarith.gw:778
+//line mmixarith.gw:896
 	case 4*zro + zro, 4*zro + num, 4*num + zro:
 		x = 0
 	case 4*num + inf, 4*inf + num, 4*inf + inf:
@@ -447,7 +447,7 @@ func FMult(y, z Octa, r Round) (x Octa, exc int) {
 		exc |= IBit
 	case 4*num + num:
 
-//line mmixarith.gw:832
+//line mmixarith.gw:955
 		xe := ye + ze - 0x3fd // the raw exponent
 		aux, lo := bits.Mul64(yf, zf<<9)
 		var xf Octa
@@ -462,7 +462,7 @@ func FMult(y, z Octa, r Round) (x Octa, exc int) {
 		}
 		return fpack(xf, xe, xs, r)
 
-//line mmixarith.gw:787
+//line mmixarith.gw:905
 	}
 	if xs {
 		x |= SignBit
@@ -470,14 +470,14 @@ func FMult(y, z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-//line mmixarith.gw:850
+//line mmixarith.gw:974
 func FDivide(y, z Octa, r Round) (x Octa, exc int) {
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, zs := funpack(z)
 	xs := ys != zs
 	switch 4*yt + zt {
 
-//line mmixarith.gw:803
+//line mmixarith.gw:923
 	case 4*nan + nan:
 		if y&(1<<51) == 0 {
 			exc |= IBit // |y| is signaling
@@ -496,7 +496,7 @@ func FDivide(y, z Octa, r Round) (x Octa, exc int) {
 		}
 		return y, exc
 
-//line mmixarith.gw:856
+//line mmixarith.gw:980
 	case 4*zro + inf, 4*zro + num, 4*num + inf:
 		x = 0
 	case 4*num + zro:
@@ -509,7 +509,7 @@ func FDivide(y, z Octa, r Round) (x Octa, exc int) {
 		exc |= IBit
 	case 4*num + num:
 
-//line mmixarith.gw:881
+//line mmixarith.gw:1007
 		xe := ye - ze + 0x3fd // the raw exponent
 		xf, aux := Div(yf, 0, zf<<9)
 		if xf >= 1<<55 {
@@ -522,7 +522,7 @@ func FDivide(y, z Octa, r Round) (x Octa, exc int) {
 		}
 		return fpack(xf, xe, xs, r)
 
-//line mmixarith.gw:868
+//line mmixarith.gw:992
 	}
 	if xs {
 		x |= SignBit
@@ -530,14 +530,14 @@ func FDivide(y, z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-//line mmixarith.gw:903
+//line mmixarith.gw:1032
 func FPlus(y, z Octa, r Round) (x Octa, exc int) {
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, zs := funpack(z)
 	var xs bool
 	switch 4*yt + zt {
 
-//line mmixarith.gw:803
+//line mmixarith.gw:923
 	case 4*nan + nan:
 		if y&(1<<51) == 0 {
 			exc |= IBit // |y| is signaling
@@ -556,17 +556,17 @@ func FPlus(y, z Octa, r Round) (x Octa, exc int) {
 		}
 		return y, exc
 
-//line mmixarith.gw:909
+//line mmixarith.gw:1038
 
-//line mmixarith.gw:933
+//line mmixarith.gw:1063
 	case 4*zro + num:
 		return fpack(zf, ze, zs, RoundOff) // may underflow
 	case 4*num + zro:
 		return fpack(yf, ye, ys, RoundOff) // may underflow
 
-//line mmixarith.gw:910
+//line mmixarith.gw:1039
 
-//line mmixarith.gw:942
+//line mmixarith.gw:1073
 	case 4*inf + inf:
 		if ys != zs {
 			exc |= IBit
@@ -579,26 +579,26 @@ func FPlus(y, z Octa, r Round) (x Octa, exc int) {
 	case 4*inf + num, 4*inf + zro:
 		x, xs = InfOcta, ys
 
-//line mmixarith.gw:911
+//line mmixarith.gw:1040
 	case 4*num + num:
 		if y != z^SignBit {
 
-//line mmixarith.gw:960
+//line mmixarith.gw:1094
 			if ye < ze || (ye == ze && yf < zf) {
 
-//line mmixarith.gw:994
+//line mmixarith.gw:1129
 				yf, zf = zf, yf
 				ye, ze = ze, ye
 				ys, zs = zs, ys
 
-//line mmixarith.gw:962
+//line mmixarith.gw:1096
 			}
 			d := ye - ze
 			xs = ys
 			xe := ye
 			if d != 0 {
 
-//line mmixarith.gw:1025
+//line mmixarith.gw:1167
 				if d <= 2 {
 					zf >>= d // exact result
 				} else if d > 54 {
@@ -616,7 +616,7 @@ func FPlus(y, z Octa, r Round) (x Octa, exc int) {
 					}
 				}
 
-//line mmixarith.gw:968
+//line mmixarith.gw:1102
 			}
 			var xf Octa
 			if ys == zs {
@@ -639,7 +639,7 @@ func FPlus(y, z Octa, r Round) (x Octa, exc int) {
 			}
 			return fpack(xf, xe, xs, r)
 
-//line mmixarith.gw:914
+//line mmixarith.gw:1043
 		}
 		fallthrough
 	case 4*zro + zro:
@@ -656,10 +656,10 @@ func FPlus(y, z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-//line mmixarith.gw:1059
+//line mmixarith.gw:1207
 func FEpsComp(y, z, e Octa, s bool) int {
 
-//line mmixarith.gw:1070
+//line mmixarith.gw:1219
 	et, ef, ee, es := funpack(e)
 	if es {
 		return 2
@@ -671,11 +671,11 @@ func FEpsComp(y, z, e Octa, s bool) int {
 		ee = 10000
 	}
 
-//line mmixarith.gw:1061
+//line mmixarith.gw:1209
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, zs := funpack(z)
 
-//line mmixarith.gw:1086
+//line mmixarith.gw:1237
 	switch 4*yt + zt {
 	case 4*nan + nan, 4*nan + inf, 4*nan + num, 4*nan + zro,
 		4*inf + nan, 4*num + nan, 4*zro + nan:
@@ -698,9 +698,9 @@ func FEpsComp(y, z, e Octa, s bool) int {
 		}
 	}
 
-//line mmixarith.gw:1064
+//line mmixarith.gw:1212
 
-//line mmixarith.gw:1149
+//line mmixarith.gw:1303
 	if ye < 0 && yt != zro {
 		yf, ye = y<<2, 0
 	}
@@ -708,15 +708,15 @@ func FEpsComp(y, z, e Octa, s bool) int {
 		zf, ze = z<<2, 0
 	}
 
-//line mmixarith.gw:1113
+//line mmixarith.gw:1265
 	if ye < ze || (ye == ze && yf < zf) {
 
-//line mmixarith.gw:994
+//line mmixarith.gw:1129
 		yf, zf = zf, yf
 		ye, ze = ze, ye
 		ys, zs = zs, ys
 
-//line mmixarith.gw:1115
+//line mmixarith.gw:1267
 	}
 	if ze == zeroExponent {
 		ze = ye
@@ -729,7 +729,7 @@ func FEpsComp(y, z, e Octa, s bool) int {
 		return 1 // if $\epsilon\ge2$, $z\in N_\epsilon(y)$
 	}
 
-//line mmixarith.gw:1170
+//line mmixarith.gw:1329
 	var o, oo Octa
 	if d > 54 {
 		o, oo = 0, zf
@@ -751,7 +751,7 @@ func FEpsComp(y, z, e Octa, s bool) int {
 		o = yf + o
 	}
 
-//line mmixarith.gw:1127
+//line mmixarith.gw:1279
 	if o == 0 {
 		return 1
 	}
@@ -768,35 +768,35 @@ func FEpsComp(y, z, e Octa, s bool) int {
 	}
 	return 0
 
-//line mmixarith.gw:1065
+//line mmixarith.gw:1213
 }
 
-//line mmixarith.gw:1200
+//line mmixarith.gw:1362
 func FloatString(x Octa) string {
 
-//line mmixarith.gw:1274
+//line mmixarith.gw:1445
 	var f, g Octa // lower and upper bounds on the fraction part
 	var e int     // exponent part
 	var j, k int  // all purpose indices
 
-//line mmixarith.gw:1581
+//line mmixarith.gw:1794
 	var ff, gg bignum        // fractions or numerators of fractions
 	var tt bignum            // power of ten (used as the denominator)
 	s := make([]byte, 0, 17) // significant digits
 
-//line mmixarith.gw:1202
+//line mmixarith.gw:1364
 	var sb strings.Builder
 	if x&SignBit != 0 {
 		sb.WriteByte('-')
 	}
 
-//line mmixarith.gw:1251
+//line mmixarith.gw:1422
 	f = x << 1
 	e = int(f >> 53)
 	f &= 1<<53 - 1
 	if f == 0 {
 
-//line mmixarith.gw:1287
+//line mmixarith.gw:1460
 		if e == 0 {
 			sb.WriteString("0.")
 			return sb.String()
@@ -809,7 +809,7 @@ func FloatString(x Octa) string {
 		f = 1<<54 - 1
 		g = 1<<54 + 2
 
-//line mmixarith.gw:1256
+//line mmixarith.gw:1427
 	} else {
 		g = f + 1
 		f--
@@ -827,9 +827,9 @@ func FloatString(x Octa) string {
 		}
 	}
 
-//line mmixarith.gw:1207
+//line mmixarith.gw:1369
 
-//line mmixarith.gw:1460
+//line mmixarith.gw:1656
 	k = (magicOffset - e) / 28
 	ff.dat[k-1] = Tetra(f>>(magicOffset+28-e-28*k)) & 0xfffffff
 	gg.dat[k-1] = Tetra(g>>(magicOffset+28-e-28*k)) & 0xfffffff
@@ -838,7 +838,7 @@ func FloatString(x Octa) string {
 	ff.dat[k+1] = Tetra(f<<(e+28*k-(magicOffset-28))) & 0xfffffff
 	gg.dat[k+1] = Tetra(g<<(e+28*k-(magicOffset-28))) & 0xfffffff
 
-//line mmixarith.gw:1470
+//line mmixarith.gw:1666
 	ff.a, ff.b, gg.a, gg.b = k, k, k, k
 	if ff.dat[k-1] != 0 {
 		ff.a = k - 1
@@ -853,12 +853,12 @@ func FloatString(x Octa) string {
 		gg.b = k + 1
 	}
 
-//line mmixarith.gw:1208
+//line mmixarith.gw:1370
 
-//line mmixarith.gw:1502
+//line mmixarith.gw:1705
 	if e > 0x401 {
 
-//line mmixarith.gw:1540
+//line mmixarith.gw:1751
 		open := int(x & 1)
 		tt.dat[origin] = 10
 		tt.a, tt.b = origin, origin
@@ -884,16 +884,16 @@ func FloatString(x Octa) string {
 		}
 		if !done {
 
-//line mmixarith.gw:1571
+//line mmixarith.gw:1783
 			for k = j; gg.compare(&tt) >= open; k++ {
 				gg.dec(&tt, 0x10000000)
 			}
 			s = append(s, byte((j+1+k)>>1)) // the middle digit
 
-//line mmixarith.gw:1565
+//line mmixarith.gw:1776
 		}
 
-//line mmixarith.gw:1504
+//line mmixarith.gw:1707
 	} else { // if |e<=0x401| we have |gg.a>=origin| and |gg.dat[origin]<=8|
 		if ff.a > origin {
 			ff.dat[origin] = 0
@@ -911,9 +911,9 @@ func FloatString(x Octa) string {
 		s = append(s, byte((ff.dat[origin]+1+gg.dat[origin])>>1)+'0') // the middle digit
 	}
 
-//line mmixarith.gw:1209
+//line mmixarith.gw:1371
 
-//line mmixarith.gw:1595
+//line mmixarith.gw:1812
 	switch s, n := string(s), len(s); {
 	case e > 17 || e < n-17:
 		dot := ""
@@ -929,11 +929,11 @@ func FloatString(x Octa) string {
 		fmt.Fprintf(&sb, "%s%0*d.", s, e-n, 0)
 	}
 
-//line mmixarith.gw:1210
+//line mmixarith.gw:1372
 	return sb.String()
 }
 
-//line mmixarith.gw:1351
+//line mmixarith.gw:1539
 func (f *bignum) timesTen() {
 	var carry Tetra
 	for p := f.b; p >= f.a; p-- {
@@ -950,7 +950,7 @@ func (f *bignum) timesTen() {
 	}
 }
 
-//line mmixarith.gw:1371
+//line mmixarith.gw:1561
 func (f *bignum) compare(g *bignum) int {
 	if f.a != g.a {
 		if f.a > g.a {
@@ -975,7 +975,7 @@ func (f *bignum) compare(g *bignum) int {
 	return -1
 }
 
-//line mmixarith.gw:1399
+//line mmixarith.gw:1589
 func (f *bignum) dec(g *bignum, r Tetra) {
 	for g.b > f.b {
 		f.b++
@@ -1000,7 +1000,7 @@ func (f *bignum) dec(g *bignum, r Tetra) {
 		}
 	}
 
-//line mmixarith.gw:1429
+//line mmixarith.gw:1620
 	for f.dat[f.a] == 0 {
 		if f.a == f.b { // the result is zero
 			f.a, f.b = bignumPrec-1, bignumPrec-1
@@ -1013,26 +1013,26 @@ func (f *bignum) dec(g *bignum, r Tetra) {
 		f.b--
 	}
 
-//line mmixarith.gw:1423
+//line mmixarith.gw:1613
 }
 
-//line mmixarith.gw:1667
+//line mmixarith.gw:1895
 func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 
-//line mmixarith.gw:1704
+//line mmixarith.gw:1935
 	var q int     // where we put the next digit in |buf|
 	var decPt int // position of decimal point in |buf|; $-1$ if none
 
-//line mmixarith.gw:1802
+//line mmixarith.gw:2045
 	var buf [785]byte // where we put significant input digits
 	copy(buf[:], "00000000")
 	var exp int   // scanned exponent; later used for raw binary exponent
 	var zeros int // leading zeros removed after decimal point
 
-//line mmixarith.gw:1908
+//line mmixarith.gw:2158
 	var ff, tt bignum
 
-//line mmixarith.gw:1669
+//line mmixarith.gw:1897
 	s += "\x00" // a sentinel at the end, like a \CEE/ string
 	p := 0
 	sign := byte('+')
@@ -1047,7 +1047,7 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 	switch {
 	case isDigit(s[p]) && !NaN || s[p] == '.' && isDigit(s[p+1]):
 
-//line mmixarith.gw:1739
+//line mmixarith.gw:1980
 		q, decPt = buf0, -1
 		for ; isDigit(s[p]); p++ {
 			val = val + val<<2 // multiply by 5
@@ -1067,7 +1067,7 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 		}
 		if s[p] == '.' {
 
-//line mmixarith.gw:1775
+//line mmixarith.gw:2017
 			decPt = q
 			p++
 			for zeros = 0; isDigit(s[p]); p++ {
@@ -1081,13 +1081,13 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 				}
 			}
 
-//line mmixarith.gw:1758
+//line mmixarith.gw:1999
 		}
 		next = p
 		exp = 0
 		if s[p] == 'e' && !NaN {
 
-//line mmixarith.gw:1815
+//line mmixarith.gw:2063
 			p++
 			expSign := byte('+')
 			if s[p] == '+' || s[p] == '-' {
@@ -1110,7 +1110,7 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 				next = p
 			}
 
-//line mmixarith.gw:1763
+//line mmixarith.gw:2004
 		}
 		if decPt < 0 {
 			if sign == '-' {
@@ -1119,7 +1119,7 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 			return val, next, DecimalConst
 		}
 
-//line mmixarith.gw:1861
+//line mmixarith.gw:2109
 		x := 341 + zeros - decPt - exp
 		switch {
 		case q == buf0 || x >= 1413:
@@ -1128,7 +1128,7 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 			exp = 99999 // make it infinity
 		default:
 
-//line mmixarith.gw:1879
+//line mmixarith.gw:2129
 			ff.a = x / 9
 			for i := q; i < q+8; i++ {
 				buf[i] = '0' // pad with trailing zeros
@@ -1137,14 +1137,14 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 			i, k := buf0-x%9, ff.a
 			for ; i <= q && k <= 156; i, k = i+9, k+1 {
 
-//line mmixarith.gw:1901
+//line mmixarith.gw:2151
 				d := Tetra(buf[i] - '0')
 				for j := i + 1; j < i+9; j++ {
 					d = 10*d + Tetra(buf[j]-'0')
 				}
 				ff.dat[k] = d
 
-//line mmixarith.gw:1887
+//line mmixarith.gw:2137
 			}
 			ff.b = k - 1
 			x = 0
@@ -1158,9 +1158,9 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 				ff.b--
 			}
 
-//line mmixarith.gw:1869
+//line mmixarith.gw:2117
 
-//line mmixarith.gw:1948
+//line mmixarith.gw:2203
 			val = 0
 			if ff.a > 36 {
 				for exp = 0x3fe; ff.a > 36; exp-- {
@@ -1196,29 +1196,29 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 				val |= 1 // add sticky bit if |ff| nonzero
 			}
 
-//line mmixarith.gw:1870
+//line mmixarith.gw:2118
 		}
 
-//line mmixarith.gw:1683
+//line mmixarith.gw:1911
 	case NaN:
 
-//line mmixarith.gw:1711
+//line mmixarith.gw:1944
 		next = p
 		val, exp = 0x60000000000000, 0x3fe
 
-//line mmixarith.gw:1685
+//line mmixarith.gw:1913
 	case strings.HasPrefix(s[p:], "Inf"):
 
-//line mmixarith.gw:1717
+//line mmixarith.gw:1951
 		next = p + 3
 		exp = 99999
 
-//line mmixarith.gw:1687
+//line mmixarith.gw:1915
 	default:
 		return 0, 0, NoConst
 	}
 
-//line mmixarith.gw:1998
+//line mmixarith.gw:2256
 	val, _ = fpack(val, exp, sign == '-', RoundNear)
 	if NaN {
 		switch {
@@ -1231,14 +1231,14 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 		}
 	}
 
-//line mmixarith.gw:1691
+//line mmixarith.gw:1919
 	return val, next, FloatConst
 }
 
-//line mmixarith.gw:1697
+//line mmixarith.gw:1926
 func isDigit(c byte) bool { return '0' <= c && c <= '9' }
 
-//line mmixarith.gw:1914
+//line mmixarith.gw:2164
 func (f *bignum) double() {
 	var carry Tetra
 	for p := f.b; p >= f.a; p-- {
@@ -1258,7 +1258,7 @@ func (f *bignum) double() {
 	}
 }
 
-//line mmixarith.gw:2023
+//line mmixarith.gw:2284
 func FComp(y, z Octa) int {
 	yt, _, _, ys := funpack(y)
 	zt, _, _, zs := funpack(z)
@@ -1288,7 +1288,7 @@ func FComp(y, z Octa) int {
 	return x
 }
 
-//line mmixarith.gw:2056
+//line mmixarith.gw:2318
 func FIntegerize(z Octa, r Round) (x Octa, exc int) {
 	zt, zf, ze, zs := funpack(z)
 	switch zt {
@@ -1302,7 +1302,7 @@ func FIntegerize(z Octa, r Round) (x Octa, exc int) {
 		return z, exc
 	}
 
-//line mmixarith.gw:2082
+//line mmixarith.gw:2347
 	if ze >= 1074 {
 		return fpack(zf, ze, zs, RoundOff) // already an integer
 	}
@@ -1316,7 +1316,7 @@ func FIntegerize(z Octa, r Round) (x Octa, exc int) {
 		}
 	}
 
-//line mmixarith.gw:2108
+//line mmixarith.gw:2373
 	switch r {
 	case RoundDown:
 		if zs {
@@ -1334,7 +1334,7 @@ func FIntegerize(z Octa, r Round) (x Octa, exc int) {
 		}
 	}
 
-//line mmixarith.gw:2095
+//line mmixarith.gw:2360
 	xf &^= 3
 	if ze >= 1022 {
 		return fpack(xf<<(1074-ze), ze, zs, RoundOff)
@@ -1347,10 +1347,10 @@ func FIntegerize(z Octa, r Round) (x Octa, exc int) {
 	}
 	return xf, exc
 
-//line mmixarith.gw:2069
+//line mmixarith.gw:2331
 }
 
-//line mmixarith.gw:2135
+//line mmixarith.gw:2403
 func FixIt(z Octa, r Round) (Octa, int) {
 	zt, _, _, _ := funpack(z)
 	switch zt {
@@ -1365,7 +1365,7 @@ func FixIt(z Octa, r Round) (Octa, int) {
 		return 0, 0
 	}
 
-//line mmixarith.gw:2152
+//line mmixarith.gw:2420
 	var o Octa
 	exc := 0
 	if ze <= 1076 {
@@ -1384,10 +1384,10 @@ func FixIt(z Octa, r Round) (Octa, int) {
 	}
 	return o, exc
 
-//line mmixarith.gw:2149
+//line mmixarith.gw:2417
 }
 
-//line mmixarith.gw:2178
+//line mmixarith.gw:2448
 func FloatIt(z Octa, r Round, unsigned, short bool) (Octa, int) {
 	if z == 0 {
 		return 0, 0
@@ -1408,18 +1408,18 @@ func FloatIt(z Octa, r Round, unsigned, short bool) (Octa, int) {
 	exc := 0
 	if short {
 
-//line mmixarith.gw:2209
+//line mmixarith.gw:2480
 		var t Tetra
 		t, exc = sfpack(z, e, s, r)
 		_, z, e, s = sfunpack(t)
 
-//line mmixarith.gw:2198
+//line mmixarith.gw:2468
 	}
 	x, ex := fpack(z, e, s, r)
 	return x, exc | ex
 }
 
-//line mmixarith.gw:2216
+//line mmixarith.gw:2487
 func FRoot(z Octa, r Round) (x Octa, exc int) {
 	zt, zf, ze, zs := funpack(z)
 	if zs && zt != zro {
@@ -1437,7 +1437,7 @@ func FRoot(z Octa, r Round) (x Octa, exc int) {
 			x = z
 		case num:
 
-//line mmixarith.gw:2261
+//line mmixarith.gw:2537
 			xf := Octa(2)
 			xe := (ze + 0x3fe) >> 1
 			if ze&1 != 0 {
@@ -1461,7 +1461,7 @@ func FRoot(z Octa, r Round) (x Octa, exc int) {
 			}
 			return fpack(xf, xe, false, r)
 
-//line mmixarith.gw:2233
+//line mmixarith.gw:2504
 		}
 	}
 	if zs {
@@ -1470,13 +1470,13 @@ func FRoot(z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-//line mmixarith.gw:2295
+//line mmixarith.gw:2574
 func FRemStep(y, z Octa, delta int) (x Octa, exc int) {
 	yt, yf, ye, ys := funpack(y)
 	zt, zf, ze, _ := funpack(z)
 	switch 4*yt + zt {
 
-//line mmixarith.gw:803
+//line mmixarith.gw:923
 	case 4*nan + nan:
 		if y&(1<<51) == 0 {
 			exc |= IBit // |y| is signaling
@@ -1495,7 +1495,7 @@ func FRemStep(y, z Octa, delta int) (x Octa, exc int) {
 		}
 		return y, exc
 
-//line mmixarith.gw:2300
+//line mmixarith.gw:2579
 	case 4*zro + zro, 4*num + zro, 4*inf + zro, 4*inf + num, 4*inf + inf:
 		x = StandardNaN
 		exc |= IBit
@@ -1503,13 +1503,13 @@ func FRemStep(y, z Octa, delta int) (x Octa, exc int) {
 		return y, exc
 	case 4*num + num:
 
-//line mmixarith.gw:2329
+//line mmixarith.gw:2612
 		odd := false // becomes true if we've subtracted an odd multiple of~$z$ from $y$
 		zero, complement := false, false
 		thresh := max(ye-delta, ze)
 		for ye >= thresh {
 
-//line mmixarith.gw:2344
+//line mmixarith.gw:2629
 			if yf == zf {
 				zero = true
 				break
@@ -1531,11 +1531,11 @@ func FRemStep(y, z Octa, delta int) (x Octa, exc int) {
 				yf <<= 1
 			}
 
-//line mmixarith.gw:2334
+//line mmixarith.gw:2617
 		}
 		if !zero {
 
-//line mmixarith.gw:2375
+//line mmixarith.gw:2663
 			if !complement {
 				if ye >= ze {
 					exc |= EBit
@@ -1557,10 +1557,10 @@ func FRemStep(y, z Octa, delta int) (x Octa, exc int) {
 			}
 			return fpack(xf, xe, xs, RoundOff)
 
-//line mmixarith.gw:2337
+//line mmixarith.gw:2620
 		}
 
-//line mmixarith.gw:2307
+//line mmixarith.gw:2586
 	}
 	if ys {
 		x |= SignBit

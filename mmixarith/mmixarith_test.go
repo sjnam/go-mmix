@@ -1,4 +1,4 @@
-//line mmixarith.gw:2410
+//line mmixarith.gw:2702
 package mmixarith
 
 import (
@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-//line mmixarith.gw:2425
+//line mmixarith.gw:2718
 func TestScanConstExamples(t *testing.T) {
 	for _, c := range []struct {
 		in   string
@@ -37,13 +37,13 @@ func TestScanConstExamples(t *testing.T) {
 	} {
 		v, n, k := ScanConst(c.in)
 		if v != c.val || n != c.next || k != c.kind {
-			t.Errorf("ScanConst(%q) = %#x, %d, %d; 원함 %#x, %d, %d",
+			t.Errorf("ScanConst(%q) = %#x, %d, %d; want %#x, %d, %d",
 				c.in, v, n, k, c.val, c.next, c.kind)
 		}
 	}
 }
 
-//line mmixarith.gw:2460
+//line mmixarith.gw:2754
 func TestFloatStringExamples(t *testing.T) {
 	for _, c := range []struct {
 		in  Octa
@@ -61,19 +61,19 @@ func TestFloatStringExamples(t *testing.T) {
 		{0x3ff0000000000000, "1."},
 	} {
 		if s := FloatString(c.in); s != c.out {
-			t.Errorf("FloatString(%#x) = %q; 원함 %q", c.in, s, c.out)
+			t.Errorf("FloatString(%#x) = %q; want %q", c.in, s, c.out)
 		}
 	}
 }
 
-//line mmixarith.gw:2488
+//line mmixarith.gw:2784
 func TestBorderline(t *testing.T) {
 	n := new(big.Int).Lsh(big.NewInt(1), 53)
 	n.Add(n, big.NewInt(1))
 	n.Mul(n, new(big.Int).Exp(big.NewInt(5), big.NewInt(1075), nil))
 	digits := n.String()
 	if len(digits) <= 750 {
-		t.Fatalf("유효 숫자가 %d개뿐이다", len(digits))
+		t.Fatalf("only %d significant digits", len(digits))
 	}
 	frac := "." + strings.Repeat("0", 1075-len(digits))
 	bumped := digits[:len(digits)-1] + string(digits[len(digits)-1]+1)
@@ -86,41 +86,41 @@ func TestBorderline(t *testing.T) {
 		{frac + digits + "0000001", 0x0010000000000001},
 	} {
 		if v, _, _ := ScanConst(c.in); v != c.want {
-			t.Errorf("경계값: %#x; 원함 %#x", v, c.want)
+			t.Errorf("borderline value: %#x; want %#x", v, c.want)
 		}
 	}
 }
 
-//line mmixarith.gw:2517
+//line mmixarith.gw:2814
 func TestArithExamples(t *testing.T) {
 	q, r := Div(0, 0x7fff800100000000, 0x800080020005)
 	if q != 0x7fff800100000000/0x800080020005 || r != 0x7fff800100000000%0x800080020005 {
-		t.Errorf("Div 보정 예: %#x, %#x", q, r)
+		t.Errorf("Div's correction example: %#x, %#x", q, r)
 	}
 	if q, r := Div(5, 7, 5); q != 5 || r != 7 {
-		t.Errorf("x>=z일 때 자명한 답이 아니다: %d, %d", q, r)
+		t.Errorf("answer isn't trivial when x>=z: %d, %d", q, r)
 	}
 	if _, _, ov := SignedDiv(SignBit, NegOne); !ov {
-		t.Error("-2^63/-1은 넘쳐야 한다")
+		t.Error("-2^63/-1 should overflow")
 	}
 	if _, ov := SignedMult(1<<32, 1<<31); !ov {
-		t.Error("2^63은 부호 있는 곱으로 넘쳐야 한다")
+		t.Error("2^63 should overflow as a signed product")
 	}
 	if _, ov := SignedMult(1<<32, 0xffffffff80000000); ov {
-		t.Error("-2^63은 부호 있는 곱으로 넘치지 않는다")
+		t.Error("-2^63 should not overflow as a signed product")
 	}
 	one, three := Octa(0x3ff0000000000000), Octa(0x4008000000000000)
 	if _, e := FDivide(one, 0, RoundNear); e != ZBit {
-		t.Errorf("1/0의 예외 %#x", e)
+		t.Errorf("exceptions of 1/0: %#x", e)
 	}
 	if _, e := FDivide(one, three, RoundNear); e != XBit {
-		t.Errorf("1/3의 예외 %#x", e)
+		t.Errorf("exceptions of 1/3: %#x", e)
 	}
 	if _, e := FPlus(InfOcta, InfOcta|SignBit, RoundNear); e != IBit {
-		t.Errorf("inf-inf의 예외 %#x", e)
+		t.Errorf("exceptions of inf-inf: %#x", e)
 	}
 
-//line mmixarith.gw:2548
+//line mmixarith.gw:2845
 	if z, e := StoreSF(0x3800000000000000, RoundNear); z != 0x00400000 || e != UBit {
 		t.Errorf("StoreSF(2^-127) = %#x, %#x", z, e)
 	}
@@ -128,10 +128,10 @@ func TestArithExamples(t *testing.T) {
 		t.Errorf("-2^64+1853.17... = %#x", x)
 	}
 
-//line mmixarith.gw:2545
+//line mmixarith.gw:2842
 }
 
-//line mmixarith.gw:2560
+//line mmixarith.gw:2858
 var specials = [...]Octa{0, InfOcta, StandardNaN, 0x7ff0000000000001, 1,
 	0x000fffffffffffff, 0x0010000000000000, 0x7fefffffffffffff,
 	0x3ff0000000000000, 0x43e0000000000000, 0x43f0000000000000}
@@ -161,7 +161,7 @@ func randPair(r *rand.Rand) (Octa, Octa) {
 	return y, r.Uint64()&0x800fffffffffffff | Octa(e)<<52
 }
 
-//line mmixarith.gw:2595
+//line mmixarith.gw:2894
 func same(got Octa, want float64) bool {
 	g := math.Float64frombits(got)
 	return got == math.Float64bits(want) || (g != g && want != want)
@@ -173,7 +173,7 @@ func TestAgainstHardware(t *testing.T) {
 	for range 300000 {
 		y, z := randPair(rng)
 
-//line mmixarith.gw:2612
+//line mmixarith.gw:2911
 		if x, _ := FPlus(y, z, RoundNear); !same(x, f(y)+f(z)) {
 			t.Fatalf("FPlus(%#x, %#x) = %#x", y, z, x)
 		}
@@ -202,9 +202,9 @@ func TestAgainstHardware(t *testing.T) {
 			t.Fatalf("FComp(%#x, %#x) = %d", y, z, c)
 		}
 
-//line mmixarith.gw:2606
+//line mmixarith.gw:2905
 
-//line mmixarith.gw:2650
+//line mmixarith.gw:2950
 		for mode, g := range integerizers {
 			if x, _ := FIntegerize(z, mode); !same(x, g(f(z))) {
 				t.Fatalf("FIntegerize(%#x, %d) = %#x", z, mode, x)
@@ -219,15 +219,15 @@ func TestAgainstHardware(t *testing.T) {
 			t.Fatalf("FloatIt(%#x) = %#x", y, x)
 		}
 		if x, _ := FloatIt(y, RoundNear, true, false); !same(x, float64(y)) {
-			t.Fatalf("FloatIt(%#x, 부호 없음) = %#x", y, x)
+			t.Fatalf("FloatIt(%#x, unsigned) = %#x", y, x)
 		}
 		if x, _ := FloatIt(y, RoundNear, false, true); !same(x, float64(float32(int64(y)))) {
-			t.Fatalf("FloatIt(%#x, 짧음) = %#x", y, x)
+			t.Fatalf("FloatIt(%#x, short) = %#x", y, x)
 		}
 
-//line mmixarith.gw:2607
+//line mmixarith.gw:2906
 
-//line mmixarith.gw:2671
+//line mmixarith.gw:2971
 		if s, _ := StoreSF(z, RoundNear); f(z) == f(z) && s != math.Float32bits(float32(f(z))) {
 			t.Fatalf("StoreSF(%#x) = %#x", z, s)
 		}
@@ -236,17 +236,17 @@ func TestAgainstHardware(t *testing.T) {
 			t.Fatalf("LoadSF(%#x) = %#x", w, LoadSF(w))
 		}
 
-//line mmixarith.gw:2608
+//line mmixarith.gw:2907
 	}
 }
 
-//line mmixarith.gw:2644
+//line mmixarith.gw:2944
 var integerizers = map[Round]func(float64) float64{
 	RoundOff: math.Trunc, RoundUp: math.Ceil,
 	RoundDown: math.Floor, RoundNear: math.RoundToEven,
 }
 
-//line mmixarith.gw:2685
+//line mmixarith.gw:2987
 func sigDigits(s string) int {
 	if i := strings.IndexAny(s, "e"); i >= 0 {
 		s = s[:i]
@@ -271,13 +271,13 @@ func TestFloatStringRoundTrip(t *testing.T) {
 		fx := math.Float64frombits(x)
 		if fx == fx && !math.IsInf(fx, 0) && fx != 0 {
 			if a, b := sigDigits(s), sigDigits(strconv.FormatFloat(fx, 'e', -1, 64)); a != b {
-				t.Fatalf("%#x -> %q: 유효 숫자 %d개, strconv는 %d개", x, s, a, b)
+				t.Fatalf("%#x -> %q: %d significant digits, but strconv has %d", x, s, a, b)
 			}
 		}
 	}
 }
 
-//line mmixarith.gw:2716
+//line mmixarith.gw:3018
 func TestScanConstAgainstStrconv(t *testing.T) {
 	rng := rand.New(rand.NewPCG(308, 324))
 	for range 200000 {
@@ -294,12 +294,12 @@ func TestScanConstAgainstStrconv(t *testing.T) {
 		v, _, _ := ScanConst(s)
 		w, _ := strconv.ParseFloat(s, 64)
 		if v != math.Float64bits(w) {
-			t.Fatalf("ScanConst(%q) = %#x; strconv는 %#x", s, v, math.Float64bits(w))
+			t.Fatalf("ScanConst(%q) = %#x; strconv says %#x", s, v, math.Float64bits(w))
 		}
 	}
 }
 
-//line mmixarith.gw:2742
+//line mmixarith.gw:3046
 func TestIntegerOps(t *testing.T) {
 	rng := rand.New(rand.NewPCG(64, 32))
 	for range 300000 {
@@ -308,15 +308,15 @@ func TestIntegerOps(t *testing.T) {
 			z >>= rng.IntN(64)
 		}
 
-//line mmixarith.gw:2756
+//line mmixarith.gw:3060
 		p := new(big.Int).Mul(big.NewInt(int64(y)), big.NewInt(int64(z)))
 		if x, ov := SignedMult(y, z); x != Octa(int64(y)*int64(z)) || ov != !p.IsInt64() {
 			t.Fatalf("SignedMult(%#x, %#x) = %#x, %v", y, z, x, ov)
 		}
 
-//line mmixarith.gw:2750
+//line mmixarith.gw:3054
 
-//line mmixarith.gw:2762
+//line mmixarith.gw:3066
 		if z != 0 && !(y == SignBit && z == NegOne) {
 			a, b := int64(y), int64(z)
 			wq, wr := a/b, a%b
@@ -328,9 +328,9 @@ func TestIntegerOps(t *testing.T) {
 			}
 		}
 
-//line mmixarith.gw:2751
+//line mmixarith.gw:3055
 
-//line mmixarith.gw:2774
+//line mmixarith.gw:3078
 		var bd, wd, mor, mxor Octa
 		for i := 0; i < 64; i += 8 {
 			bd |= Octa(max(int(y>>i&0xff)-int(z>>i&0xff), 0)) << i
@@ -347,9 +347,9 @@ func TestIntegerOps(t *testing.T) {
 		if ByteDiff(y, z) != bd || WydeDiff(y, z) != wd ||
 			BoolMult(y, z, false) != mor || BoolMult(y, z, true) != mxor ||
 			bits.OnesCount64(y&^z) != bits.OnesCount64(y)-bits.OnesCount64(y&z) {
-			t.Fatalf("비트 연산 (%#x, %#x)", y, z)
+			t.Fatalf("bitwise operations (%#x, %#x)", y, z)
 		}
 
-//line mmixarith.gw:2752
+//line mmixarith.gw:3056
 	}
 }
