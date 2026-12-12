@@ -566,9 +566,14 @@ was found in that version on 2026-12-12.
   `b.l&=-8; a=incr(b,8);` for every system call. But in `Fputs` and `Fputws`
   the register `b` is the address of the string, not of a pair of octabytes,
   so a string that doesn't start at a multiple of 8 is printed from the wrong
-  place.
+  place. In `Fseek` it is not an address at all but the offset, which is
+  rounded down to a multiple of 8; `Fseek(h,-1)`, the way to go to the end of
+  a file, becomes `Fseek(h,-8)`.
 - **Reproduce:** `mmix hello` prints `hello` instead of `hello, world`. The
   string `", world"` is at #114, and `Fputs(StdOut,#110)` finds a zero byte.
+  The title and the blanks printed by `primes.mms` are wrong, too. The trace
+  of `iotest.mms` (option `-t1`) says `Fseek(StdIn,-8)` and `Fseek(StdIn,0)`
+  where the program asks for -1 and 2.
 - **Proposed patch:** align only when the memory arguments are fetched.
 
   ```text
@@ -586,4 +591,5 @@ was found in that version on 2026-12-12.
   ```
 
 - **mmix-config §4, a typo:** "number of processes that can simultaneous query
-  the cache" should say "simultaneously", as it did in the June 2025 release.
+  the cache" should say "simultaneously", as in the June 2025 release. The
+  typo has been in the repository since its first commit (`d13e590`).
