@@ -1,4 +1,4 @@
-//line nnixfs/nnixfs.gw:37
+//line nnixfs.gw:42
 package main
 
 import (
@@ -11,7 +11,7 @@ import (
 	"strconv"
 )
 
-//line nnixfs/nnixfs.gw:107
+//line nnixfs.gw:120
 const (
 	bsize     = 1024       // bytes per block
 	magic     = "NNIXFS01" // the superblock's label
@@ -24,7 +24,7 @@ const (
 	maxBlocks = 4096       // number of blocks the kernel can handle
 )
 
-//line nnixfs/nnixfs.gw:122
+//line nnixfs.gw:136
 type fsys struct {
 	b         []byte // the whole image
 	nblocks   int    // number of blocks
@@ -34,7 +34,7 @@ type fsys struct {
 	dataStart int    // block where the data begins
 }
 
-//line nnixfs/nnixfs.gw:162
+//line nnixfs.gw:178
 func load(name string) (*fsys, error) {
 	b, err := os.ReadFile(name)
 	if err != nil {
@@ -68,7 +68,7 @@ func (f *fsys) block(i int) []byte {
 	return f.b[i*bsize:][:bsize]
 }
 
-//line nnixfs/nnixfs.gw:199
+//line nnixfs.gw:216
 func (f *fsys) lookup(name string) int {
 	for i := 0; i < dirBlocks*bsize/entSize; i++ {
 		if e := f.entry(i); e[0] != 0 && entName(e) == name {
@@ -86,7 +86,7 @@ func entName(e []byte) string {
 	return string(e[:n])
 }
 
-//line nnixfs/nnixfs.gw:219
+//line nnixfs.gw:237
 func (f *fsys) free(b uint32) {
 	for b != fatEnd && b != fatFree {
 		next := f.fat(int(b))
@@ -95,7 +95,7 @@ func (f *fsys) free(b uint32) {
 	}
 }
 
-//line nnixfs/nnixfs.gw:53
+//line nnixfs.gw:58
 func main() {
 	os.Exit(nnixfs(os.Args, os.Stdout, os.Stderr))
 }
@@ -103,18 +103,18 @@ func main() {
 func nnixfs(args []string, stdout, stderr io.Writer) int {
 	if len(args) < 3 {
 
-//line nnixfs/nnixfs.gw:85
+//line nnixfs.gw:90
 		fmt.Fprintf(stderr, "Usage: nnixfs mkfs|put|get|ls|rm image ...\n")
 		return 2
 
-//line nnixfs/nnixfs.gw:60
+//line nnixfs.gw:65
 	}
 	img := args[2]
 	var err error
 	switch args[1] {
 	case "mkfs":
 
-//line nnixfs/nnixfs.gw:136
+//line nnixfs.gw:151
 		n := 1024
 		if len(args) > 3 {
 			if n, err = strconv.Atoi(args[3]); err != nil {
@@ -137,17 +137,17 @@ func nnixfs(args []string, stdout, stderr io.Writer) int {
 		}
 		err = os.WriteFile(img, f.b, 0o644)
 
-//line nnixfs/nnixfs.gw:66
+//line nnixfs.gw:71
 	case "put":
 
-//line nnixfs/nnixfs.gw:231
+//line nnixfs.gw:250
 		if len(args) < 4 {
 
-//line nnixfs/nnixfs.gw:85
+//line nnixfs.gw:90
 			fmt.Fprintf(stderr, "Usage: nnixfs mkfs|put|get|ls|rm image ...\n")
 			return 2
 
-//line nnixfs/nnixfs.gw:233
+//line nnixfs.gw:252
 		}
 		name := filepath.Base(args[3])
 		if len(args) > 4 {
@@ -170,7 +170,7 @@ func nnixfs(args []string, stdout, stderr io.Writer) int {
 			f.free(binary.BigEndian.Uint32(f.entry(i)[48:]))
 		} else {
 
-//line nnixfs/nnixfs.gw:264
+//line nnixfs.gw:283
 			for i = 0; i < dirBlocks*bsize/entSize && f.entry(i)[0] != 0; i++ {
 			}
 			if i == dirBlocks*bsize/entSize {
@@ -178,13 +178,13 @@ func nnixfs(args []string, stdout, stderr io.Writer) int {
 				break
 			}
 
-//line nnixfs/nnixfs.gw:255
+//line nnixfs.gw:274
 		}
 		e := f.entry(i)
 		clear(e)
 		copy(e, name)
 
-//line nnixfs/nnixfs.gw:275
+//line nnixfs.gw:295
 		var first, prev uint32
 		for off := 0; off < len(data); off += bsize {
 			b := f.dataStart
@@ -211,21 +211,21 @@ func nnixfs(args []string, stdout, stderr io.Writer) int {
 		}
 		binary.BigEndian.PutUint32(e[48:], first)
 
-//line nnixfs/nnixfs.gw:260
+//line nnixfs.gw:279
 		binary.BigEndian.PutUint64(e[56:], uint64(len(data)))
 		err = os.WriteFile(img, f.b, 0o644)
 
-//line nnixfs/nnixfs.gw:68
+//line nnixfs.gw:73
 	case "get":
 
-//line nnixfs/nnixfs.gw:304
+//line nnixfs.gw:325
 		if len(args) < 4 {
 
-//line nnixfs/nnixfs.gw:85
+//line nnixfs.gw:90
 			fmt.Fprintf(stderr, "Usage: nnixfs mkfs|put|get|ls|rm image ...\n")
 			return 2
 
-//line nnixfs/nnixfs.gw:306
+//line nnixfs.gw:327
 		}
 		var f *fsys
 		if f, err = load(img); err != nil {
@@ -255,10 +255,10 @@ func nnixfs(args []string, stdout, stderr io.Writer) int {
 		}
 		err = os.WriteFile(out, data, 0o644)
 
-//line nnixfs/nnixfs.gw:70
+//line nnixfs.gw:75
 	case "ls":
 
-//line nnixfs/nnixfs.gw:336
+//line nnixfs.gw:357
 		var f *fsys
 		if f, err = load(img); err != nil {
 			break
@@ -269,17 +269,17 @@ func nnixfs(args []string, stdout, stderr io.Writer) int {
 			}
 		}
 
-//line nnixfs/nnixfs.gw:72
+//line nnixfs.gw:77
 	case "rm":
 
-//line nnixfs/nnixfs.gw:347
+//line nnixfs.gw:368
 		if len(args) < 4 {
 
-//line nnixfs/nnixfs.gw:85
+//line nnixfs.gw:90
 			fmt.Fprintf(stderr, "Usage: nnixfs mkfs|put|get|ls|rm image ...\n")
 			return 2
 
-//line nnixfs/nnixfs.gw:349
+//line nnixfs.gw:370
 		}
 		var f *fsys
 		if f, err = load(img); err != nil {
@@ -294,14 +294,14 @@ func nnixfs(args []string, stdout, stderr io.Writer) int {
 		clear(f.entry(i))
 		err = os.WriteFile(img, f.b, 0o644)
 
-//line nnixfs/nnixfs.gw:74
+//line nnixfs.gw:79
 	default:
 
-//line nnixfs/nnixfs.gw:85
+//line nnixfs.gw:90
 		fmt.Fprintf(stderr, "Usage: nnixfs mkfs|put|get|ls|rm image ...\n")
 		return 2
 
-//line nnixfs/nnixfs.gw:76
+//line nnixfs.gw:81
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "nnixfs: %v\n", err)
