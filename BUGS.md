@@ -614,9 +614,30 @@ do not depend on the compiler or the platform; the third one does.
   | GCC 14.2, clang 19.1 | Linux, x86-64, i386, s390x | `-g -fPIE`, `-O2` | no crash | no crash |
 
 - **Reproduce:** build `mmix` with `-O2` on Linux arm64 and run `mmix hello`.
-  GCC also finds the mismatch by itself: with `-O2 -flto` it warns "type of
-  'mmix_fputs' does not match original declaration", and so on for the nine
-  functions, in `mmix` and in `mmmix`.
+  Docker can do this on other machines, too, if it can emulate arm64. Run the
+  following in the directory of Martin Ruckert's repository. It is mounted
+  read-only, and the build happens inside the container; installing the
+  compiler and `texlive-binaries` (for `ctangle`) takes a few minutes.
+
+  ```sh
+  docker run --rm --platform linux/arm64 -v "$PWD":/src:ro \
+    -e CC=clang debian:trixie sh -c '
+    apt-get update -qq &&
+    apt-get install -y -qq make $CC texlive-binaries >/dev/null 2>&1 &&
+    cp -r /src /tmp/mmix && cd /tmp/mmix &&
+    make CC=$CC CFLAGS="-O2 -std=gnu89 -w" mmixal mmix mmmix \
+      >/dev/null 2>&1 &&
+    ./mmixal hello.mms && ./mmix -Dhello.mmb hello &&
+    ./mmix hello; echo "mmix: exit status $?"
+    printf "10000\nq\n" | ./mmmix plain.mmconfig hello.mmb
+    echo "mmmix: exit status $?"'
+  ```
+
+  Both programs end with exit status 139, a segmentation fault. With `CC=gcc`
+  only `mmix` does.
+- **Found by GCC, too:** with `-O2 -flto`, GCC warns "type of 'mmix_fputs'
+  does not match original declaration", and so on for the nine functions, in
+  `mmix` and in `mmmix`.
 - **Proposed patch:** change `unsigned char` to `unsigned int` in the
   declarations of all functions but `mmix_fclose`: lines 2445 and 2447–2454
   of `mmix-sim.w`, lines 6602 and 6604–6611 of `mmix-pipe.w`. Then the
