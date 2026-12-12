@@ -1,14 +1,17 @@
-% sh: NNIX의 작은 셸.
+% sh: A small shell for NNIX.
 %
-% 프롬프트를 찍고 표준 입력에서 한 줄을 읽어 빈칸으로 낱말을 나눈다. 첫 낱말이 exit이면
-% 끝내고, 아니면 Fork한 뒤 자식은 그 낱말들을 argv로 삼아 Exec하고 부모는 Wait한다.
-% Exec은 디스크에서 첫 낱말의 이름(없으면 그 이름에 .mmo를 붙인 것)을 찾는다.
+% It prints a prompt, reads a line from the standard input, and splits it into words at
+% blank spaces. If the first word is exit, we stop. Otherwise we Fork; the child does an
+% Exec with those words as its argv, and the parent does a Wait. Exec looks on the disk
+% for the name that is the first word (or, if it isn't there, for that name followed by
+% .mmo).
 %
 %   mmixal -b 250 sh.mms && mmixsim -Dsh.mmb sh
 %   nnixfs mkfs disk.img && nnixfs put disk.img hello.mmo
 %   mmmix -knnix.mmo -ddisk.img plain.mmconfig sh.mmb
 %
-% mmmix의 표준 입력은 끝나도 EOF를 알리지 않으므로(옛 줄을 되풀이한다) exit으로 끝낸다.
+% The standard input of mmmix doesn't report EOF when it ends (the last line is
+% repeated), so finish with exit.
 
 Fork    IS    11
 Exec    IS    12
@@ -23,13 +26,13 @@ ExitW   BYTE  "exit",0
         LOC   (@+7)&-8
 ArgL    OCTA  Line,256          Fgets(StdIn,Line,256)
         GREG  @
-Argv    LOC   @+8*33            낱말의 포인터들과 끝의 0
+Argv    LOC   @+8*33            pointers to the words, with 0 at the end
         GREG  @
 Line    LOC   @+256
 
-p       IS    $2                줄을 훑는 자리
+p       IS    $2                current place in the line
 a       IS    $3                Argv
-n       IS    $4                낱말의 수
+n       IS    $4                number of words
 c       IS    $5
 t       IS    $6
 s       IS    $7
@@ -40,7 +43,8 @@ Main    LDA   $255,Prompt
         LDA   $255,ArgL
         TRAP  0,Fgets,StdIn
         BN    $255,Done
-% 줄을 낱말로 나눈다. 빈칸과 줄 바꿈은 널 문자로 바꾸고 낱말의 처음을 Argv에 적는다.
+% Split the line into words. Blanks and newlines are changed to null characters, and the
+% beginning of each word is recorded in Argv.
         LDA   p,Line
         LDA   a,Argv
         SET   n,0
@@ -51,9 +55,9 @@ Main    LDA   $255,Prompt
         CMP   t,c,#a
         BZ    t,3F
         CMP   t,n,32
-        BNN   t,4F              낱말은 32개까지
+        BNN   t,4F              at most 32 words
         SLU   t,n,3
-        STOU  p,a,t             낱말이 시작한다
+        STOU  p,a,t             a word begins
         ADD   n,n,1
 2H      ADD   p,p,1
         LDBU  c,p,0
@@ -67,9 +71,9 @@ Main    LDA   $255,Prompt
         ADD   p,p,1
         JMP   1B
 4H      SLU   t,n,3
-        STCO  0,a,t             Argv의 끝
-        BZ    n,Main            빈 줄
-% 첫 낱말이 exit인가?
+        STCO  0,a,t             end of Argv
+        BZ    n,Main            an empty line
+% Is the first word "exit"?
         LDOU  s,a,0
         LDA   e,ExitW
 5H      LDBU  c,s,0
@@ -82,11 +86,11 @@ Main    LDA   $255,Prompt
         JMP   5B
 6H      TRAP  0,Fork,0
         BZ    $255,Child
-        BN    $255,Main         Fork할 수 없으면 그냥 넘어간다
+        BN    $255,Main         if we can't Fork, just go on
         TRAP  0,Wait,0
         JMP   Main
 Child   LDA   $255,Argv
-        TRAP  0,Exec,0          돌아오면 실패한 것이다
+        TRAP  0,Exec,0          if it returns, it has failed
         LDA   $255,NoExec
         TRAP  0,Fputs,StdErr
         LDOU  $255,a,0
