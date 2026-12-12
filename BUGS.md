@@ -531,7 +531,8 @@ fixed already in the June 2025 release.
 
 Martin Ruckert's repository <https://gitlab.lrz.de/mmix/mmixware> includes
 fixes for most of the items above (commit `a492025`, 2026-11-30). The following
-was found in that version on 2026-12-12.
+was found in that version on 2026-12-12 and 2026-12-13. The first two items
+do not depend on the compiler or the platform; the third one does.
 
 - **mmixal, redefining a predefined symbol with IS or GREG:** "Define the
   label" (line 2735) now restores `cur_loc=acc` before it reports an error.
@@ -589,6 +590,37 @@ was found in that version on 2026-12-12.
     b.l&=-8, a.l&=-8;
   @z
   ```
+
+- **mmix-io, declarations that disagree:** since commit `c2d1050` (March
+  2013) the functions of `mmix-io.w` take the handle as an `unsigned int`.
+  But `mmix-sim.w` (lines 2445–2454) and `mmix-pipe.w` (lines 6602–6611)
+  still declare them with `unsigned char`. Only `mmix_fclose` agrees. Knuth's
+  release of June 2025 has `unsigned char` everywhere and is not affected.
+
+  A call through a declaration that doesn't match is undefined behavior. On
+  Linux arm64 the calling convention lets the caller leave garbage in the
+  upper 24 bits of an `unsigned char` argument. So `mmix_fputs` receives the
+  handle `0x701`, the low half of `TRAP 0,Fputs,StdOut`, instead of 1, and
+  `sfile[handle]` is far outside the array.
+- **Which compilers:** "crashes" means a segmentation fault.
+
+  | Compiler | Platform | Options | `mmix hello` | `mmmix`, `hello.mmb` |
+  | --- | --- | --- | --- | --- |
+  | GCC 14.2, 16.2 | Linux, arm64 | `-g -fPIE` | no crash | no crash |
+  | GCC 14.2, 16.2 | Linux, arm64 | `-O1`, `-O2`, `-O3`, `-Os` | crashes | no crash |
+  | clang 19.1 | Linux, arm64 | `-g -fPIE` | no crash | no crash |
+  | clang 19.1 | Linux, arm64 | `-O1`, `-O2`, `-O3`, `-Os` | crashes | crashes |
+  | Apple clang 21.0 | macOS, arm64 | `-g -fPIE`, `-O1`, `-O2`, `-O3`, `-Os` | no crash | no crash |
+  | GCC 14.2, clang 19.1 | Linux, x86-64, i386, s390x | `-g -fPIE`, `-O2` | no crash | no crash |
+
+- **Reproduce:** build `mmix` with `-O2` on Linux arm64 and run `mmix hello`.
+  GCC also finds the mismatch by itself: with `-O2 -flto` it warns "type of
+  'mmix_fputs' does not match original declaration", and so on for the nine
+  functions, in `mmix` and in `mmmix`.
+- **Proposed patch:** change `unsigned char` to `unsigned int` in the
+  declarations of all functions but `mmix_fclose`: lines 2445 and 2447–2454
+  of `mmix-sim.w`, lines 6602 and 6604–6611 of `mmix-pipe.w`. Then the
+  crashes and the warnings are gone.
 
 - **mmix-config §4, a typo:** "number of processes that can simultaneous query
   the cache" should say "simultaneously", as in the June 2025 release. The
