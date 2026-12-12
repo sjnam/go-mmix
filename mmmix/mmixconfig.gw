@@ -1057,6 +1057,7 @@ for k := range mx.wbuf {
 mx.wbufBot, mx.wbufTop = &mx.wbuf[0], &mx.wbuf[cf.writeBufSize]
 @<분기 예측 표를 할당한다@>
 mx.l = make([]specnode, mx.lringSize)
+@:l}{\ID{l} (ring of local registers)@>
 j = mx.busWords
 if mx.Icache != nil && mx.Icache.bb>>3 > j {
 	j = mx.Icache.bb >> 3

@@ -580,3 +580,6 @@ was found in that version on 2026-12-12.
     b.l&=-8, a.l&=-8;
   @z
   ```
+
+- **mmix-config §4, a typo:** "number of processes that can simultaneous query
+  the cache" should say "simultaneously", as it did in the June 2025 release.

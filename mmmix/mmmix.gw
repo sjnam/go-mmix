@@ -358,6 +358,7 @@ mx.instPtr.o = mx.memRead(curLoc - 8*14) // \.{Main}
 mx.instPtr.p = nil
 curLoc = 0x60000000<<32 | curLoc&0xffffffff
 mx.g[255].o = curLoc - 8 // place to \.{UNSAVE}
+@:g}{\ID{g} (global registers)@>
 curDat = curDat&^0xffffffff | 0xf0
 if mx.memRead(curDat)>>32 != 0 {
 	mx.instPtr.o = curDat // start at |0xf0| if nonzero
@@ -745,6 +746,7 @@ case 'v':
 @ @<새 명령 포인터를...@>=
 if mx.instPtr.o&signBit != 0 {
 	mx.g[rK].o &^= 1 << 32 // disable interrupts on |pBit|
+@:g}{\ID{g} (global registers)@>
 }
 mx.instPtr.p = nil
 
@@ -811,12 +813,14 @@ case 'l':
 		n = int(v)
 	}
 	mx.printf("  l[%d]=%016x\n", n, mx.l[n].o)
+@:l}{\ID{l} (ring of local registers)@>
 case 'm':
 	tmp = mx.memRead(readHex(buffer[1:]))
 	mx.printf("  m[%s]=%016x\n", cstr(buffer[1:]), tmp)
 
 @ 레지스터 스택 포인터 rO와 rS는 |g| 배열에서 최신으로 유지되지 않는다. 그래서 파이프라인을
 살펴서 그 값들을 알아내야 한다.
+@:g}{\ID{g} (global registers)@>
 
 보충: 원본의 함수 |sl3|은 옥타바이트를 세 비트 왼쪽으로 옮긴다. \GO/에서는 연산자 |<<|다.
 
@@ -860,6 +864,7 @@ case 's':
 case 'i':
 	if v, ok := sscanfD(buffer[1:]); ok {
 		mx.g[rI].o = Octa(int64(v))
+@:g}{\ID{g} (global registers)@>
 	}
 
 @ @<대화의 경우들@>=
@@ -888,6 +893,7 @@ case 'd':
 		mx.DTcache.set[0][0].tag = 0
 		mx.DTcache.set[0][0].data[0] = 7
 		mx.g[rK].o = negOne
+@:g}{\ID{g} (global registers)@>
 		mx.pageBad = false
 		mx.pageMask = negOne
 		mx.instPtr.p = &mx.unknownSpec
