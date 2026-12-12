@@ -584,8 +584,7 @@ func (m *simulator) printHex(o Octa) {
 }
 
 @ 보충: 원본은 경고와 오류 알림을 |fprintf(stderr,...)|로 찍었다. 원본을 시험한 macOS에서는
-|stderr|의 오류 표시가 켜져 있으면 |fprintf|가 아무것도 쓰지 않는다. 모의 프로그램이 홀수
-주소에서 \.{Fputws}를 하면 그런 일이 생길 수 있다(|MMGetChars|의 설명을 보라). 그래서
+|stderr|의 오류 표시가 켜져 있으면 |fprintf|가 아무것도 쓰지 않는다. 그래서
 표준 오류에 쓰는 일은 모두 이 메서드를 거치고, 오류 표시는 \.{mmixio}에게 묻는다.
 
 @<함수들@>=
@@ -1105,7 +1104,7 @@ ll[5].tet = 2 // this will ultimately set $\rm rL=2$
 ll[1].tet = Tetra(argc) // and $\$0=|argc|$
 ll[2].tet = 0x40000000
 ll[3].tet = 0x8 // and $\$1=\.{Pool\_Segment}+8$
-G, L = int(m.buf[3]), 0
+G, L, O = int(m.buf[3]), 0, 0
 for j, k = G+G, 6; j < 256+256; j, k = j+1, k+1 {
 	m.readTet()
 	ll[k].tet = m.tet
@@ -1989,10 +1988,7 @@ if xx >= G {
 	b = m.l[(O+xx)&m.lringMask]
 }
 
-@ 보충: 원본에서 |G|와 |L|은 후기를 실을 때 정해지고, |O|는 모든 것을 시작하는 \.{UNSAVE}가
-정한다. 그런데 대화 명령 \.{@@}로 첫 명령 전에 다음 명령의 위치를 세그먼트~0 밖으로 옮기면, 그
-\.{UNSAVE}가 특권 명령이 되어 실행되지 않는다. 그러면 원본의 |register int O|는 초기화되지
-않은 채 쓰인다. 여기서는 \GO/의 지역 변수이므로 0이다.
+@ 보충: 이것들은 후기를 실을 때 처음 값을 받고, 모든 것을 시작하는 \.{UNSAVE}가 다시 정한다.
 
 @<지역 변수@>=
 G, L, O int // accessible copies of key registers
@@ -2025,7 +2021,7 @@ $2^{32}$보다 작다고 가정한다. 조심하라: 이 가정은 2106년 2월�
 const (
 	version       = 1 // version of the \MMIX\ architecture that we support
 	subversion    = 0 // secondary byte of version number
-	subsubversion = 1 // further qualification to version number
+	subsubversion = 3 // further qualification to version number
 )
 
 @ @<모든 것을 초기화한다@>=
@@ -2501,9 +2497,8 @@ case CSN, CSNI, CSZ, CSZI, CSP, CSPI, CSOD, CSODI,
 @ 연산 코드 32개가 경우 하나로 줄어드니 기분 좋지 않은가? 한 번 더 그렇게 해 보자.
 행복하다!
 
-보충: 원본은 짐작이 틀렸을 때의 벌칙 $2\upsilon$를 |sclock.l+=2|로 더했다. 아랫 테트라에서
-올림이 생겨도 윗 테트라로 넘기지 않는다. 원본과 같은 결과를 내려고 여기서도 아랫 32비트에만
-더한다.
+보충: 시계의 윗 테트라는 $\mu$를, 아랫 테트라는 $\upsilon$를 센다. 그래서 짐작이 틀렸을 때의 벌칙
+$2\upsilon$는 아랫 32비트에만 더하고, 올림은 넘기지 않는다.
 
 @<개별 \MMIX\ 명령의 경우들@>=
 case BN, BNB, BZ, BZB, BP, BPB, BOD, BODB,
@@ -3073,11 +3068,11 @@ var trapFormat = [...]string{
 	"$255 = Fseek(%!z,%b) = %x",
 	"$255 = Ftell(%!z) = %x"}
 
-@ 보충: 원본은 |mem_find(b)|로 찾은 테트라바이트와 그다음 테트라바이트 |ll+1|에서
-옥타바이트를 모았다. 주소 |b|는 \$255의 값이므로 8의 배수가 아닐 수도 있다. 그 주소가
-덩이의 마지막 테트라바이트이면 원본의 |ll+1|은 덩이 밖을 읽는다(정의되지 않은 동작이다).
-원본을 시험한 macOS에서는 그 자리가 0으로 읽혔으므로, 여기서도 0으로 친다. 그 밖의
-경우에는 원본과 같은 테트라바이트다. 이 일은 두 번 하므로 메서드 |memArg|로 둔다.
+@ 보충: 주소 |b|는 \$255의 값이므로 8의 배수가 아닐 수도 있다. 그래서 옥타바이트를 읽기
+전에 주소를 맞춘다. 마틴 루케르트의 2026년 11월 판은 주소를 |TRAP|의 경우에서 맞추는데, 그러면
+|Fputs|와 |Fputws|의 문자열 주소까지 8의 배수로 잘린다. 예컨대 커누스의 \.{hello.mms}가
+``\.{hello}''만 찍는다. 여기서는 정말로 메모리 인자를 읽을 때만 맞춘다. 이 일은 두 번 하므로
+메서드 |memArg|로 둔다.
 
 @<필요하면 메모리 인자...@>=
 if argCount[yy] == 3 {
@@ -3087,14 +3082,10 @@ if argCount[yy] == 3 {
 
 @ @<함수들@>=
 func (m *simulator) memArg(addr Octa) Octa {
-	ll := m.memFind(addr)
+	ll := m.memFind(addr &^ 7)
 	m.testLoadBkpt(ll[0])
-	o := Octa(ll[0].tet) << 32
-	if len(ll) > 1 {
-		m.testLoadBkpt(ll[1])
-		o |= Octa(ll[1].tet)
-	}
-	return o
+	m.testLoadBkpt(ll[1])
+	return Octa(ll[0].tet)<<32 | Octa(ll[1].tet)
 }
 
 @ 명령 \.{TRAP}이 부르는 입출력 연산들은 {\mc MMIX-IO}라는 보조 프로그램 모듈의 서브루틴들이
@@ -3130,11 +3121,7 @@ func (m *simulator) MMGetChars(buf []byte, size int, addr Octa, stop int) int {
 	return size
 }
 
-@ 보충: 호출 \.{Fputws}는 문자열의 주소를 짝수로 맞추지 않고 이 서브루틴을 부른다. 그래서
-홀수 주소의 첫 바이트가 0이면, 원본은 |buf|의 앞 바이트 |*(p-1)|을 읽는다(정의되지 않은
-동작이다). 원본을 시험한 macOS에서는 그 바이트가 0이어서 $-1$을 돌려주었다. 여기서도 그
-바이트를 0으로 쳐서 $-1$을 돌려준다. 그 뒤의 일은 \.{mmixio}의 |Fputws|를 보라. 원본은
-표준 출력이나 파일에 쓸 때 이 값 때문에 죽는다.
+@ 보충: |stop|이 양수이면 |addr|이 짝수이므로, 홀수 주소의 바이트를 읽을 때에는 |k>0|이다.
 
 @<바이트 하나를 읽어서 넣는다...@>=
 buf[k] = byte(x >> (8 * (^a & 0x3)))
@@ -3142,7 +3129,7 @@ if buf[k] == 0 && stop >= 0 {
 	if stop == 0 {
 		return k
 	}
-	if a&0x1 != 0 && (k == 0 || buf[k-1] == 0) {
+	if a&0x1 != 0 && buf[k-1] == 0 {
 		return k - 1
 	}
 }
@@ -3358,7 +3345,7 @@ if rop == resumeSet {
 @<시계를 갱신한다@>=
 if m.sclock != 0 || !resuming {
 	m.sclock += Octa(info[op].mems) << 32 // clock goes up by $2^{32}$ for each $\mu$
-	m.sclock += Octa(info[op].oops) // clock goes up by 1 for each $\upsilon$
+	m.sclock = m.sclock&^0xffffffff | Octa(Tetra(m.sclock)+Tetra(info[op].oops)) // clock goes up by 1 for each $\upsilon$
 	if (loc&signBit == 0 || m.g[rU]&(0x8000<<32) != 0) &&
 		Octa(op)&(m.g[rU]>>48) == m.g[rU]>>56 {
 		const count = 1<<47 - 1
@@ -3421,6 +3408,7 @@ Satterthwaite가 그 연구를 발표한 뒤로 온라인 디버깅 도구는 �
 @<명령을 의식의 흐름처럼...@>=
 if lhs != "" && lhs[0] == '!' {
 	m.printf("%s instruction!\n", lhs[1:]) // privileged or illegal
+	lhs = ""
 } else {
 	@<rL이 바뀐 것을 찍는다@>
 	fs := info[op].traceFormat
@@ -3777,9 +3765,9 @@ case 't':
 	}
 case 'e':
 	if len(arg) == 1 {
-		m.tracingExceptions = 0xff
+		m.tracingExceptions = 0xff00
 	} else {
-		m.tracingExceptions = int(sscanf(arg[1:], true))
+		m.tracingExceptions = int(sscanf(arg[1:], true)) << 8
 	}
 case 'r':
 	m.stackTracing = true
@@ -3806,7 +3794,7 @@ case 'P':
 @ @<나머지 옵션의 경우들@>=
 case 'v':
 	m.traceThreshold = 0xffffffff
-	m.tracingExceptions = 0xff
+	m.tracingExceptions = 0xff00
 	m.stackTracing = true
 	m.showingStats = true
 	m.gap, m.showingSource = 10, true
@@ -4296,13 +4284,9 @@ case 'M':
 @ 여기서는 본질적으로 \.{PUT} 명령을 흉내 내는데, \.{PUT}이 불법이거나 특권 명령이면 그냥
 |break|한다.
 
-보충: 레지스터 rG의 번호는 19이므로, 이 코드에서 rG를 다루는 가지에는 결코 이르지 못한다. 그 앞의
-|k<=19|에서 이미 |break|하기 때문이다. 그래서 대화 명령 `\.{rG=40}'은 아무 일도 하지
-않는다. 명령 \.{PUT}에서는 특권 레지스터의 한계가 |xx<=18|이었다. 여기서도 원본 그대로 둔다.
-
 @<|g[k]=val|이 허용될...@>=
-if k >= 9 && k != rI {
-	if k <= 19 {
+if k >= rN && k != rI {
+	if k < rG {
 		break
 	}
 	if k == rA {
@@ -4935,26 +4919,22 @@ func TestBadInputs(t *testing.T) {
 	}
 }
 
-@ 원본에서 찾은 이상한 동작 세 가지를 못 박아 둔다. 첫째, \.{-e} 옵션은 예외 비트를 rA의
-패턴(\Hex{ff})으로 받지만, 시뮬레이터는 그것을 |exc|의 비트(\Hex{ff00})와 견준다. 그래서
-\.{-e}로는 아무것도 추적되지 않고 \.{-eff00}이어야 추적된다. 둘째, 특권 명령 뒤에
-대화 방식으로 시뮬레이션을 이어 가면, X를 목적지로 쓰지 않는 명령들이 추적에서 모두
-``\.{privileged instruction!}''으로 나온다. 문자열 |lhs|가 그대로 남아 있기 때문이다. 셋째,
-대화 명령 `\.{rG=40}'은 아무 일도 하지 않는다.
+@ 마틴 루케르트가 2026년 11월에 고친 세 가지를 확인한다. 첫째, \.{-e} 옵션은 예외 비트를 rA의
+패턴(\Hex{ff})으로 받는다. 둘째, 특권 명령의 추적에 나오는 ``\.{privileged instruction!}''은 다음
+명령의 추적에는 나오지 않는다. 셋째, 대화 명령 `\.{rG=40}'이 rG를 바꾼다.
 
 @(mmixsim_test.go@>=
-func TestOddities(t *testing.T) {
+func TestCorrections(t *testing.T) {
 	t.Chdir(t.TempDir())
 	writeMMO(t, "ovf.mmo", 0x100,
 		0xe0017fff, // |SETH $1,#7fff|
 		0x20020101, // |ADD $2,$1,$1|
 		0x00000000) // |TRAP 0,Halt,0|
-	if out, _, _ := simulate(t, "", "-e", "ovf"); out != "" {
-		t.Errorf("-e가 무언가를 추적했다:\n%s", out)
-	}
-	out, _, _ := simulate(t, "", "-eff00", "ovf")
-	if !strings.Contains(out, "(ADD) rL=3, $2=l[2] = ") {
-		t.Errorf("-eff00의 출력:\n%s", out)
+	for opt, traced := range map[string]bool{"-e": true, "-e40": true, "-ebf": false} {
+		out, _, _ := simulate(t, "", opt, "ovf")
+		if strings.Contains(out, "(ADD) rL=3, $2=l[2] = ") != traced {
+			t.Errorf("%s의 출력:\n%s", opt, out)
+		}
 	}
 	writeMMO(t, "priv.mmo", 0x100,
 		0xe3010005, // |SETL $1,5|
@@ -4963,11 +4943,11 @@ func TestOddities(t *testing.T) {
 		0xfd000000, // |SWYM|
 		0xf0000001, // |JMP @@+4|
 		0x00000000) // |TRAP 0,Halt,0|
-	out, _, _ = simulate(t, "c\nc\nrG=40\nq\n", "-i", "-t9", "priv")
+	out, _, _ := simulate(t, "c\nc\nrG=40\nq\n", "-i", "-t9", "priv")
 	for _, want := range []string{
-		"000000000000010c: fd000000 (SWYM) privileged instruction!\n",
-		"0000000000000114: 00000000 (TRAP) privileged instruction!\n",
-		"mmix> g[19]=255\n"} {
+		"0000000000000108: 00010203 (TRAP) privileged instruction!\n",
+		"000000000000010c: fd000000 (SWYM) \n",
+		"mmix> g[19]=40\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q가 없다:\n%s", want, out)
 		}

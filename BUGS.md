@@ -557,3 +557,26 @@ was found in that version on 2026-12-12.
         }
   @z
   ```
+
+- **mmix-sim, TRAP arguments:** the case `TRAP` (line 2391) now says
+  `b.l&=-8; a=incr(b,8);` for every system call. But in `Fputs` and `Fputws`
+  the register `b` is the address of the string, not of a pair of octabytes,
+  so a string that doesn't start at a multiple of 8 is printed from the wrong
+  place.
+- **Reproduce:** `mmix hello` prints `hello` instead of `hello, world`. The
+  string `", world"` is at #114, and `Fputs(StdOut,#110)` finds a zero byte.
+- **Proposed patch:** align only when the memory arguments are fetched.
+
+  ```text
+  @x
+   b.l&=-8; a=incr(b,8);
+  @y
+   a=incr(b,8);
+  @z
+  @x
+  if (arg_count[yy]==3) {
+  @y
+  if (arg_count[yy]==3) {
+    b.l&=-8, a.l&=-8;
+  @z
+  ```

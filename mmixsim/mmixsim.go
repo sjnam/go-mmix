@@ -1,4 +1,4 @@
-//line mmixsim/mmixsim.gw:62
+//line mmixsim.gw:62
 package main
 
 import (
@@ -16,38 +16,38 @@ import (
 	"github.com/sjnam/go-mmix/mmixio"
 )
 
-//line mmixsim/mmixsim.gw:123
+//line mmixsim.gw:123
 type simulator struct {
 
-//line mmixsim/mmixsim.gw:135
+//line mmixsim.gw:135
 	out    *bufio.Writer // standard output
 	stderr io.Writer     // standard error
 	stdin  *cfile        // standard input
 	io     *mmixio.IO    // input/output primitives
 
-//line mmixsim/mmixsim.gw:705
+//line mmixsim.gw:704
 	priority Tetra    // pseudorandom time stamp counter
 	memRoot  *memNode // root of the treap
 	lastMem  *memNode // the memory node most recently read or written
 	sclock   Octa     // simulated clock
 
-//line mmixsim/mmixsim.gw:835
+//line mmixsim.gw:834
 	mmoFile *bufio.Reader // the input file
 	buf     [4]byte       // the most recently read bytes
 	yzbytes int           // the two least significant bytes
 	tet     Tetra         // |buf| bytes packed big-endianwise
 
-//line mmixsim/mmixsim.gw:949
+//line mmixsim.gw:948
 	curFile int   // the most recently selected file number
 	curLine int   // the current position in |curFile|, if nonzero
 	objTime Tetra // when the object file was created
 
-//line mmixsim/mmixsim.gw:1137
+//line mmixsim.gw:1136
 	fileInfo [256]fileNode // data about each source file
 	bufSize  int           // size of buffer for source lines
 	buffer   []Char
 
-//line mmixsim/mmixsim.gw:1273
+//line mmixsim.gw:1272
 	srcFile              *cfile // the currently open source file
 	shownFile            int    // index of the most recently listed file
 	shownLine            int32  // the line most recently listed in |shownFile|
@@ -57,11 +57,11 @@ type simulator struct {
 	profileGap           int32  // the |gap| when printing final frequencies
 	profileShowingSource bool   // |showingSource| within final frequencies
 
-//line mmixsim/mmixsim.gw:1363
+//line mmixsim.gw:1362
 	impliedLoc     Octa // location following the last shown frequency data
 	profileStarted bool // have we printed at least one frequency count?
 
-//line mmixsim/mmixsim.gw:1542
+//line mmixsim.gw:1541
 	instPtr            Octa  // location of the next instruction
 	tracingExceptions  int   // exception bits that cause tracing
 	halted             bool  // did the program come to a halt?
@@ -72,25 +72,25 @@ type simulator struct {
 	interactAfterBreak bool  // should we go into interactive mode?
 	traceThreshold     Tetra // each instruction should be traced this many times
 
-//line mmixsim/mmixsim.gw:2003
+//line mmixsim.gw:1999
 	g         [256]Octa // global registers
 	l         []Octa    // local registers
 	lringSize int       // the number of local registers (a power of 2)
 	lringMask int       // one less than |lringSize|
 	S         int       // congruent to $\rm rS/8$ modulo |lringSize|
 
-//line mmixsim/mmixsim.gw:3238
+//line mmixsim.gw:3225
 	stdinBuf      [256]byte // standard input to the simulated program
 	stdinBufStart int       // current position in that buffer
 	stdinBufEnd   int       // current end of that buffer
 
-//line mmixsim/mmixsim.gw:3394
+//line mmixsim.gw:3381
 	showingStats bool // should traced instructions also show the statistics?
 
-//line mmixsim/mmixsim.gw:3629
+//line mmixsim.gw:3617
 	goodGuesses, badGuesses int32 // branch prediction statistics
 
-//line mmixsim/mmixsim.gw:3836
+//line mmixsim.gw:3824
 	myself    string        // |args[0]|, the name of this simulator
 	interrupt atomic.Bool   // has the user interrupted the simulation recently?
 	profiling bool          // should we print the profile at the end?
@@ -98,24 +98,24 @@ type simulator struct {
 	dumpFile  *bufio.Writer // file used for binary dumps
 	dumpOS    *os.File      // the file underlying |dumpFile|
 
-//line mmixsim/mmixsim.gw:4070
+//line mmixsim.gw:4058
 	commandBuf [commandBufSize + 2]byte
 
-//line mmixsim/mmixsim.gw:4167
+//line mmixsim.gw:4155
 	val Octa // the value to be stored by an interactive command
 
-//line mmixsim/mmixsim.gw:125
+//line mmixsim.gw:125
 }
 
 type exitSignal int // a signal to end the program with this exit code
 
-//line mmixsim/mmixsim.gw:573
+//line mmixsim.gw:573
 type (
 	Tetra = mmixarith.Tetra // an unsigned 32-bit integer
 	Octa  = mmixarith.Octa  // two tetrabytes make one octabyte
 )
 
-//line mmixsim/mmixsim.gw:666
+//line mmixsim.gw:665
 type memTetra struct {
 	tet    Tetra  // the tetrabyte of simulated memory
 	freq   Tetra  // the number of times it was obeyed as an instruction
@@ -131,17 +131,17 @@ type memNode struct {
 	dat         [512]memTetra // the chunk of simulated tetrabytes
 }
 
-//line mmixsim/mmixsim.gw:1124
+//line mmixsim.gw:1123
 type fileNode struct {
 	name      []byte  // name of source file
 	lineCount int     // number of lines in the file
 	lineMap   []int64 // map of file positions, one per line
 }
 
-//line mmixsim/mmixsim.gw:1134
+//line mmixsim.gw:1133
 type Char = byte // bytes that will become wydes some day
 
-//line mmixsim/mmixsim.gw:1577
+//line mmixsim.gw:1576
 type opInfo struct {
 	name         string // symbolic name of an opcode
 	flags        byte   // its instruction format
@@ -151,7 +151,7 @@ type opInfo struct {
 	traceFormat  string // how it appears when traced
 }
 
-//line mmixsim/mmixsim.gw:3532
+//line mmixsim.gw:3520
 type fmtStyle int
 
 const (
@@ -161,10 +161,10 @@ const (
 	floating
 	handle
 
-//line mmixsim/mmixsim.gw:3540
+//line mmixsim.gw:3528
 )
 
-//line mmixsim/mmixsim.gw:4601
+//line mmixsim.gw:4585
 type cfile struct {
 	f   *os.File      // the file being read; |nil| if standard input
 	r   *bufio.Reader // read buffer
@@ -172,13 +172,13 @@ type cfile struct {
 	eof bool          // end-of-file indicator (|feof|)
 }
 
-//line mmixsim/mmixsim.gw:619
+//line mmixsim.gw:618
 const (
 	signBit = mmixarith.SignBit // the sign bit
 	negOne  = mmixarith.NegOne  // $-1$
 )
 
-//line mmixsim/mmixsim.gw:791
+//line mmixsim.gw:790
 const (
 	mm       = 0x98 // the escape code of \.{mmo} format
 	lopQuote = 0x0  // the quotation lopcode
@@ -196,7 +196,7 @@ const (
 	lopEnd   = 0xc  // the end-it-all lopcode
 )
 
-//line mmixsim/mmixsim.gw:1383
+//line mmixsim.gw:1382
 const (
 	TRAP = iota
 	FCMP
@@ -206,7 +206,7 @@ const (
 	FIX
 	FSUB
 	FIXU
-//line mmixsim/mmixsim.gw:1385
+//line mmixsim.gw:1384
 	FLOT
 	FLOTI
 	FLOTU
@@ -215,7 +215,7 @@ const (
 	SFLOTI
 	SFLOTU
 	SFLOTUI
-//line mmixsim/mmixsim.gw:1386
+//line mmixsim.gw:1385
 	FMUL
 	FCMPE
 	FUNE
@@ -224,7 +224,7 @@ const (
 	FSQRT
 	FREM
 	FINT
-//line mmixsim/mmixsim.gw:1387
+//line mmixsim.gw:1386
 	MUL
 	MULI
 	MULU
@@ -233,7 +233,7 @@ const (
 	DIVI
 	DIVU
 	DIVUI
-//line mmixsim/mmixsim.gw:1388
+//line mmixsim.gw:1387
 	ADD
 	ADDI
 	ADDU
@@ -242,7 +242,7 @@ const (
 	SUBI
 	SUBU
 	SUBUI
-//line mmixsim/mmixsim.gw:1389
+//line mmixsim.gw:1388
 	IIADDU
 	IIADDUI
 	IVADDU
@@ -251,7 +251,7 @@ const (
 	VIIIADDUI
 	XVIADDU
 	XVIADDUI
-//line mmixsim/mmixsim.gw:1390
+//line mmixsim.gw:1389
 	CMP
 	CMPI
 	CMPU
@@ -260,7 +260,7 @@ const (
 	NEGI
 	NEGU
 	NEGUI
-//line mmixsim/mmixsim.gw:1391
+//line mmixsim.gw:1390
 	SL
 	SLI
 	SLU
@@ -269,7 +269,7 @@ const (
 	SRI
 	SRU
 	SRUI
-//line mmixsim/mmixsim.gw:1392
+//line mmixsim.gw:1391
 	BN
 	BNB
 	BZ
@@ -278,7 +278,7 @@ const (
 	BPB
 	BOD
 	BODB
-//line mmixsim/mmixsim.gw:1393
+//line mmixsim.gw:1392
 	BNN
 	BNNB
 	BNZ
@@ -287,7 +287,7 @@ const (
 	BNPB
 	BEV
 	BEVB
-//line mmixsim/mmixsim.gw:1394
+//line mmixsim.gw:1393
 	PBN
 	PBNB
 	PBZ
@@ -296,7 +296,7 @@ const (
 	PBPB
 	PBOD
 	PBODB
-//line mmixsim/mmixsim.gw:1395
+//line mmixsim.gw:1394
 	PBNN
 	PBNNB
 	PBNZ
@@ -305,7 +305,7 @@ const (
 	PBNPB
 	PBEV
 	PBEVB
-//line mmixsim/mmixsim.gw:1396
+//line mmixsim.gw:1395
 	CSN
 	CSNI
 	CSZ
@@ -314,7 +314,7 @@ const (
 	CSPI
 	CSOD
 	CSODI
-//line mmixsim/mmixsim.gw:1397
+//line mmixsim.gw:1396
 	CSNN
 	CSNNI
 	CSNZ
@@ -323,7 +323,7 @@ const (
 	CSNPI
 	CSEV
 	CSEVI
-//line mmixsim/mmixsim.gw:1398
+//line mmixsim.gw:1397
 	ZSN
 	ZSNI
 	ZSZ
@@ -332,7 +332,7 @@ const (
 	ZSPI
 	ZSOD
 	ZSODI
-//line mmixsim/mmixsim.gw:1399
+//line mmixsim.gw:1398
 	ZSNN
 	ZSNNI
 	ZSNZ
@@ -341,7 +341,7 @@ const (
 	ZSNPI
 	ZSEV
 	ZSEVI
-//line mmixsim/mmixsim.gw:1400
+//line mmixsim.gw:1399
 	LDB
 	LDBI
 	LDBU
@@ -350,7 +350,7 @@ const (
 	LDWI
 	LDWU
 	LDWUI
-//line mmixsim/mmixsim.gw:1401
+//line mmixsim.gw:1400
 	LDT
 	LDTI
 	LDTU
@@ -359,7 +359,7 @@ const (
 	LDOI
 	LDOU
 	LDOUI
-//line mmixsim/mmixsim.gw:1402
+//line mmixsim.gw:1401
 	LDSF
 	LDSFI
 	LDHT
@@ -368,7 +368,7 @@ const (
 	CSWAPI
 	LDUNC
 	LDUNCI
-//line mmixsim/mmixsim.gw:1403
+//line mmixsim.gw:1402
 	LDVTS
 	LDVTSI
 	PRELD
@@ -377,7 +377,7 @@ const (
 	PREGOI
 	GO
 	GOI
-//line mmixsim/mmixsim.gw:1404
+//line mmixsim.gw:1403
 	STB
 	STBI
 	STBU
@@ -386,7 +386,7 @@ const (
 	STWI
 	STWU
 	STWUI
-//line mmixsim/mmixsim.gw:1405
+//line mmixsim.gw:1404
 	STT
 	STTI
 	STTU
@@ -395,7 +395,7 @@ const (
 	STOI
 	STOU
 	STOUI
-//line mmixsim/mmixsim.gw:1406
+//line mmixsim.gw:1405
 	STSF
 	STSFI
 	STHT
@@ -404,7 +404,7 @@ const (
 	STCOI
 	STUNC
 	STUNCI
-//line mmixsim/mmixsim.gw:1407
+//line mmixsim.gw:1406
 	SYNCD
 	SYNCDI
 	PREST
@@ -413,7 +413,7 @@ const (
 	SYNCIDI
 	PUSHGO
 	PUSHGOI
-//line mmixsim/mmixsim.gw:1408
+//line mmixsim.gw:1407
 	OR
 	ORI
 	ORN
@@ -422,7 +422,7 @@ const (
 	NORI
 	XOR
 	XORI
-//line mmixsim/mmixsim.gw:1409
+//line mmixsim.gw:1408
 	AND
 	ANDI
 	ANDN
@@ -431,7 +431,7 @@ const (
 	NANDI
 	NXOR
 	NXORI
-//line mmixsim/mmixsim.gw:1410
+//line mmixsim.gw:1409
 	BDIF
 	BDIFI
 	WDIF
@@ -440,7 +440,7 @@ const (
 	TDIFI
 	ODIF
 	ODIFI
-//line mmixsim/mmixsim.gw:1411
+//line mmixsim.gw:1410
 	MUX
 	MUXI
 	SADD
@@ -449,7 +449,7 @@ const (
 	MORI
 	MXOR
 	MXORI
-//line mmixsim/mmixsim.gw:1412
+//line mmixsim.gw:1411
 	SETH
 	SETMH
 	SETML
@@ -458,7 +458,7 @@ const (
 	INCMH
 	INCML
 	INCL
-//line mmixsim/mmixsim.gw:1413
+//line mmixsim.gw:1412
 	ORH
 	ORMH
 	ORML
@@ -467,7 +467,7 @@ const (
 	ANDNMH
 	ANDNML
 	ANDNL
-//line mmixsim/mmixsim.gw:1414
+//line mmixsim.gw:1413
 	JMP
 	JMPB
 	PUSHJ
@@ -476,7 +476,7 @@ const (
 	GETAB
 	PUT
 	PUTI
-//line mmixsim/mmixsim.gw:1415
+//line mmixsim.gw:1414
 	POP
 	RESUME
 	SAVE
@@ -486,10 +486,10 @@ const (
 	GET
 	TRIP
 
-//line mmixsim/mmixsim.gw:1416
+//line mmixsim.gw:1415
 )
 
-//line mmixsim/mmixsim.gw:1421
+//line mmixsim.gw:1420
 const (
 	rB = iota
 	rD
@@ -499,7 +499,7 @@ const (
 	rM
 	rR
 	rBB
-//line mmixsim/mmixsim.gw:1423
+//line mmixsim.gw:1422
 	rC
 	rN
 	rO
@@ -513,7 +513,7 @@ const (
 	rV
 	rG
 	rL
-//line mmixsim/mmixsim.gw:1424
+//line mmixsim.gw:1423
 	rA
 	rF
 	rP
@@ -526,10 +526,10 @@ const (
 	rYY
 	rZZ
 
-//line mmixsim/mmixsim.gw:1425
+//line mmixsim.gw:1424
 )
 
-//line mmixsim/mmixsim.gw:1436
+//line mmixsim.gw:1435
 const (
 	xBit = mmixarith.XBit // floating inexact
 	zBit = mmixarith.ZBit // floating division by zero
@@ -542,17 +542,17 @@ const (
 	hBit = 1 << 16        // trip
 )
 
-//line mmixsim/mmixsim.gw:1452
+//line mmixsim.gw:1451
 const (
 	traceBit = 1 << 3
 	readBit  = 1 << 2
 	writeBit = 1 << 1
 	execBit  = 1 << 0
 
-//line mmixsim/mmixsim.gw:1457
+//line mmixsim.gw:1456
 )
 
-//line mmixsim/mmixsim.gw:1462
+//line mmixsim.gw:1461
 const (
 	Halt = iota
 	Fopen
@@ -560,19 +560,19 @@ const (
 	Fread
 	Fgets
 	Fgetws
-//line mmixsim/mmixsim.gw:1464
+//line mmixsim.gw:1463
 	Fwrite
 	Fputs
 	Fputws
 	Fseek
 	Ftell
 
-//line mmixsim/mmixsim.gw:1465
+//line mmixsim.gw:1464
 )
 
 const maxSysCall = Ftell
 
-//line mmixsim/mmixsim.gw:1596
+//line mmixsim.gw:1595
 const (
 	zIsImmedBit  = 0x1
 	zIsSourceBit = 0x2
@@ -583,35 +583,35 @@ const (
 	relAddrBit   = 0x40
 	pushPopBit   = 0x80
 
-//line mmixsim/mmixsim.gw:1605
+//line mmixsim.gw:1604
 )
 
-//line mmixsim/mmixsim.gw:2025
+//line mmixsim.gw:2021
 const (
 	version       = 1 // version of the \MMIX\ architecture that we support
 	subversion    = 0 // secondary byte of version number
-	subsubversion = 1 // further qualification to version number
+	subsubversion = 3 // further qualification to version number
 )
 
-//line mmixsim/mmixsim.gw:3307
+//line mmixsim.gw:3294
 const (
 	resumeAgain = 0 // repeat the command in rX as if in location $\rm rW-4$
 	resumeCont  = 1 // same, but substitute rY and rZ for operands
 	resumeSet   = 2 // set register \$X to rZ
 )
 
-//line mmixsim/mmixsim.gw:4067
+//line mmixsim.gw:4055
 const commandBufSize = 1024 // make it plenty long, for floating point tests
 
-//line mmixsim/mmixsim.gw:1428
+//line mmixsim.gw:1427
 var specialName = [32]string{"rB", "rD", "rE", "rH", "rJ", "rM", "rR", "rBB",
 	"rC", "rN", "rO", "rS", "rI", "rT", "rTT", "rK", "rQ", "rU", "rV", "rG", "rL",
 	"rA", "rF", "rP", "rW", "rX", "rY", "rZ", "rWW", "rXX", "rYY", "rZZ"}
 
-//line mmixsim/mmixsim.gw:1608
+//line mmixsim.gw:1607
 var info = [256]opInfo{
 
-//line mmixsim/mmixsim.gw:1622
+//line mmixsim.gw:1621
 	{"TRAP", 0x0a, 255, 0, 5, "%r"},
 	{"FCMP", 0x2a, 0, 0, 1, "%l = %.y cmp %.z = %x"},
 	{"FUN", 0x2a, 0, 0, 1, "%l = [%.y(||)%.z] = %x"},
@@ -629,7 +629,7 @@ var info = [256]opInfo{
 	{"SFLOTU", 0x26, 0, 0, 4, "%l = %(sflot%) %#z = %.x"},
 	{"SFLOTUI", 0x25, 0, 0, 4, "%l = %(sflot%) %z = %.x"},
 
-//line mmixsim/mmixsim.gw:1640
+//line mmixsim.gw:1639
 	{"FMUL", 0x2a, 0, 0, 4, "%l = %.y %(*%) %.z = %.x"},
 	{"FCMPE", 0x2a, rE, 0, 4, "%l = %.y cmp %.z (%.b)) = %x"},
 	{"FUNE", 0x2a, rE, 0, 1, "%l = [%.y(||)%.z (%.b)] = %x"},
@@ -647,7 +647,7 @@ var info = [256]opInfo{
 	{"DIVU", 0x2a, rD, 0, 60, "%l = %#b%0y / %#z = %#x, rR=%#a"},
 	{"DIVUI", 0x29, rD, 0, 60, "%l = %#b%0y / %z = %#x, rR=%#a"},
 
-//line mmixsim/mmixsim.gw:1658
+//line mmixsim.gw:1657
 	{"ADD", 0x2a, 0, 0, 1, "%l = %y + %z = %x"},
 	{"ADDI", 0x29, 0, 0, 1, "%l = %y + %z = %x"},
 	{"ADDU", 0x2a, 0, 0, 1, "%l = %#y + %#z = %#x"},
@@ -665,7 +665,7 @@ var info = [256]opInfo{
 	{"16ADDU", 0x2a, 0, 0, 1, "%l = %#y <<4+ %#z = %#x"},
 	{"16ADDUI", 0x29, 0, 0, 1, "%l = %#y <<4+ %z = %#x"},
 
-//line mmixsim/mmixsim.gw:1676
+//line mmixsim.gw:1675
 	{"CMP", 0x2a, 0, 0, 1, "%l = %y cmp %z = %x"},
 	{"CMPI", 0x29, 0, 0, 1, "%l = %y cmp %z = %x"},
 	{"CMPU", 0x2a, 0, 0, 1, "%l = %#y cmp %#z = %x"},
@@ -683,9 +683,9 @@ var info = [256]opInfo{
 	{"SRU", 0x2a, 0, 0, 1, "%l = %#y >> %#z = %#x"},
 	{"SRUI", 0x29, 0, 0, 1, "%l = %#y >> %z = %#x"},
 
-//line mmixsim/mmixsim.gw:1610
+//line mmixsim.gw:1609
 
-//line mmixsim/mmixsim.gw:1699
+//line mmixsim.gw:1698
 	{"BN", 0x50, 0, 0, 1, "%b<0? %t%g"},
 	{"BNB", 0x50, 0, 0, 1, "%b<0? %t%g"},
 	{"BZ", 0x50, 0, 0, 1, "%b==0? %t%g"},
@@ -703,7 +703,7 @@ var info = [256]opInfo{
 	{"BEV", 0x50, 0, 0, 1, "%b even? %t%g"},
 	{"BEVB", 0x50, 0, 0, 1, "%b even? %t%g"},
 
-//line mmixsim/mmixsim.gw:1717
+//line mmixsim.gw:1716
 	{"PBN", 0x50, 0, 0, 1, "%b<0? %t%g"},
 	{"PBNB", 0x50, 0, 0, 1, "%b<0? %t%g"},
 	{"PBZ", 0x50, 0, 0, 1, "%b==0? %t%g"},
@@ -721,7 +721,7 @@ var info = [256]opInfo{
 	{"PBEV", 0x50, 0, 0, 1, "%b even? %t%g"},
 	{"PBEVB", 0x50, 0, 0, 1, "%b even? %t%g"},
 
-//line mmixsim/mmixsim.gw:1735
+//line mmixsim.gw:1734
 	{"CSN", 0x3a, 0, 0, 1, "%l = %y<0? %z: %b = %x"},
 	{"CSNI", 0x39, 0, 0, 1, "%l = %y<0? %z: %b = %x"},
 	{"CSZ", 0x3a, 0, 0, 1, "%l = %y==0? %z: %b = %x"},
@@ -739,7 +739,7 @@ var info = [256]opInfo{
 	{"CSEV", 0x3a, 0, 0, 1, "%l = %y even? %z: %b = %x"},
 	{"CSEVI", 0x39, 0, 0, 1, "%l = %y even? %z: %b = %x"},
 
-//line mmixsim/mmixsim.gw:1753
+//line mmixsim.gw:1752
 	{"ZSN", 0x2a, 0, 0, 1, "%l = %y<0? %z: 0 = %x"},
 	{"ZSNI", 0x29, 0, 0, 1, "%l = %y<0? %z: 0 = %x"},
 	{"ZSZ", 0x2a, 0, 0, 1, "%l = %y==0? %z: 0 = %x"},
@@ -757,9 +757,9 @@ var info = [256]opInfo{
 	{"ZSEV", 0x2a, 0, 0, 1, "%l = %y even? %z: 0 = %x"},
 	{"ZSEVI", 0x29, 0, 0, 1, "%l = %y even? %z: 0 = %x"},
 
-//line mmixsim/mmixsim.gw:1611
+//line mmixsim.gw:1610
 
-//line mmixsim/mmixsim.gw:1776
+//line mmixsim.gw:1775
 	{"LDB", 0x2a, 0, 1, 1, "%l = M1[%#y+%#z] = %x"},
 	{"LDBI", 0x29, 0, 1, 1, "%l = M1[%#y%?+] = %x"},
 	{"LDBU", 0x2a, 0, 1, 1, "%l = M1[%#y+%#z] = %#x"},
@@ -777,7 +777,7 @@ var info = [256]opInfo{
 	{"LDOU", 0x2a, 0, 1, 1, "%l = M8[%#y+%#z] = %#x"},
 	{"LDOUI", 0x29, 0, 1, 1, "%l = M8[%#y%?+] = %#x"},
 
-//line mmixsim/mmixsim.gw:1794
+//line mmixsim.gw:1793
 	{"LDSF", 0x2a, 0, 1, 1, "%l = (M4[%#y+%#z]) = %.x"},
 	{"LDSFI", 0x29, 0, 1, 1, "%l = (M4[%#y%?+]) = %.x"},
 	{"LDHT", 0x2a, 0, 1, 1, "%l = M4[%#y+%#z]<<32 = %#x"},
@@ -795,7 +795,7 @@ var info = [256]opInfo{
 	{"GO", 0x2a, 0, 0, 3, "%l = %#x, -> %#y+%#z"},
 	{"GOI", 0x29, 0, 0, 3, "%l = %#x, -> %#y%?+"},
 
-//line mmixsim/mmixsim.gw:1812
+//line mmixsim.gw:1811
 	{"STB", 0x1a, 0, 1, 1, "M1[%#y+%#z] = %b, M8[%#w]=%#a"},
 	{"STBI", 0x19, 0, 1, 1, "M1[%#y%?+] = %b, M8[%#w]=%#a"},
 	{"STBU", 0x1a, 0, 1, 1, "M1[%#y+%#z] = %#b, M8[%#w]=%#a"},
@@ -813,7 +813,7 @@ var info = [256]opInfo{
 	{"STOU", 0x1a, 0, 1, 1, "M8[%#y+%#z] = %#b"},
 	{"STOUI", 0x19, 0, 1, 1, "M8[%#y%?+] = %#b"},
 
-//line mmixsim/mmixsim.gw:1830
+//line mmixsim.gw:1829
 	{"STSF", 0x1a, 0, 1, 1, "%(M4[%#y+%#z]%) = %.b, M8[%#w]=%#a"},
 	{"STSFI", 0x19, 0, 1, 1, "%(M4[%#y%?+]%) = %.b, M8[%#w]=%#a"},
 	{"STHT", 0x1a, 0, 1, 1, "M4[%#y+%#z] = %#b>>32, M8[%#w]=%#a"},
@@ -831,9 +831,9 @@ var info = [256]opInfo{
 	{"PUSHGO", 0xaa, 0, 0, 3, "%lrO=%#b, rL=%a, rJ=%#x, -> %#y+%#z"},
 	{"PUSHGOI", 0xa9, 0, 0, 3, "%lrO=%#b, rL=%a, rJ=%#x, -> %#y%?+"},
 
-//line mmixsim/mmixsim.gw:1612
+//line mmixsim.gw:1611
 
-//line mmixsim/mmixsim.gw:1853
+//line mmixsim.gw:1852
 	{"OR", 0x2a, 0, 0, 1, "%l = %#y | %#z = %#x"},
 	{"ORI", 0x29, 0, 0, 1, "%l = %#y | %z = %#x"},
 	{"ORN", 0x2a, 0, 0, 1, "%l = %#y |~ %#z = %#x"},
@@ -851,7 +851,7 @@ var info = [256]opInfo{
 	{"NXOR", 0x2a, 0, 0, 1, "%l = %#y ~^ %#z = %#x"},
 	{"NXORI", 0x29, 0, 0, 1, "%l = %#y ~^ %z = %#x"},
 
-//line mmixsim/mmixsim.gw:1871
+//line mmixsim.gw:1870
 	{"BDIF", 0x2a, 0, 0, 1, "%l = %#y bdif %#z = %#x"},
 	{"BDIFI", 0x29, 0, 0, 1, "%l = %#y bdif %z = %#x"},
 	{"WDIF", 0x2a, 0, 0, 1, "%l = %#y wdif %#z = %#x"},
@@ -869,7 +869,7 @@ var info = [256]opInfo{
 	{"MXOR", 0x2a, 0, 0, 1, "%l = %#y mxor %#z = %#x"},
 	{"MXORI", 0x29, 0, 0, 1, "%l = %#y mxor %z = %#x"},
 
-//line mmixsim/mmixsim.gw:1889
+//line mmixsim.gw:1888
 	{"SETH", 0x20, 0, 0, 1, "%l = %#z"},
 	{"SETMH", 0x20, 0, 0, 1, "%l = %#z"},
 	{"SETML", 0x20, 0, 0, 1, "%l = %#z"},
@@ -887,7 +887,7 @@ var info = [256]opInfo{
 	{"ANDNML", 0x30, 0, 0, 1, "%l = %#y \\ %#z = %#x"},
 	{"ANDNL", 0x30, 0, 0, 1, "%l = %#y \\ %#z = %#x"},
 
-//line mmixsim/mmixsim.gw:1907
+//line mmixsim.gw:1906
 	{"JMP", 0x40, 0, 0, 1, "-> %#z"},
 	{"JMPB", 0x40, 0, 0, 1, "-> %#z"},
 	{"PUSHJ", 0xe0, 0, 0, 1, "%lrO=%#b, rL=%a, rJ=%#x, -> %#z"},
@@ -905,10 +905,10 @@ var info = [256]opInfo{
 	{"GET", 0x20, 0, 0, 1, "%l = %s = %#x"},
 	{"TRIP", 0x0a, 255, 0, 5, "rW=%#w, rX=%#x, rY=%#y, rZ=%#z, rB=%#b, g[255]=%#a"},
 
-//line mmixsim/mmixsim.gw:1613
+//line mmixsim.gw:1612
 }
 
-//line mmixsim/mmixsim.gw:3061
+//line mmixsim.gw:3056
 var argCount = [...]int{1, 3, 1, 3, 3, 3, 3, 2, 2, 2, 1}
 
 var trapFormat = [...]string{
@@ -924,14 +924,14 @@ var trapFormat = [...]string{
 	"$255 = Fseek(%!z,%b) = %x",
 	"$255 = Ftell(%!z) = %x"}
 
-//line mmixsim/mmixsim.gw:3561
+//line mmixsim.gw:3549
 var streamName = [3]string{"StdIn", "StdOut", "StdErr"}
 
-//line mmixsim/mmixsim.gw:3625
+//line mmixsim.gw:3613
 var leftParen = [5]byte{0, '[', '^', '_', '('}  // denotes the rounding mode
 var rightParen = [5]byte{0, ']', '^', '_', ')'} // denotes the rounding mode
 
-//line mmixsim/mmixsim.gw:3844
+//line mmixsim.gw:3832
 var usageHelp = [...]string{
 	" with these options: (<n>=decimal number, <x>=hex number)\n",
 	"-t<n> trace each instruction the first n times\n",
@@ -951,7 +951,7 @@ var usageHelp = [...]string{
 	"-D<filename> dump a file for use by other simulators\n",
 	""}
 
-//line mmixsim/mmixsim.gw:3864
+//line mmixsim.gw:3852
 var interactiveHelp = [...]string{
 	"The interactive commands are:\n",
 	"<return>  trace one instruction\n",
@@ -981,57 +981,57 @@ var interactiveHelp = [...]string{
 	"-?        show the tracing/listing/profile options  \n",
 	""}
 
-//line mmixsim/mmixsim.gw:4082
+//line mmixsim.gw:4070
 var specRegCode = [26]byte{rA, rB, rC, rD, rE, rF, rG, rH, rI, rJ, rK, rL, rM,
 	rN, rO, rP, rQ, rR, rS, rT, rU, rV, rW, rX, rY, rZ}
 
-//line mmixsim/mmixsim.gw:4084
+//line mmixsim.gw:4072
 var specReggCode = [26]byte{0, rBB, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, rTT, 0, 0, rWW, rXX, rYY, rZZ}
 
-//line mmixsim/mmixsim.gw:582
+//line mmixsim.gw:582
 func (m *simulator) printHex(o Octa) {
 	m.printf("%x", o)
 }
 
-//line mmixsim/mmixsim.gw:592
+//line mmixsim.gw:591
 func (m *simulator) eprintf(format string, a ...any) {
 	if !m.io.StderrError() {
 		fmt.Fprintf(m.stderr, format, a...)
 	}
 }
 
-//line mmixsim/mmixsim.gw:603
+//line mmixsim.gw:602
 func (m *simulator) printf(format string, a ...any) {
 	fmt.Fprintf(m.out, format, a...)
 }
 
-//line mmixsim/mmixsim.gw:631
+//line mmixsim.gw:630
 func (m *simulator) panic(msg string) {
 	m.eprintf("Panic: %s!\n", msg)
 	panic(exitSignal(-2))
 }
 
-//line mmixsim/mmixsim.gw:645
+//line mmixsim.gw:644
 func (m *simulator) printInt(o Octa) {
 	m.out.WriteString(strconv.FormatInt(int64(o), 10))
 }
 
-//line mmixsim/mmixsim.gw:690
+//line mmixsim.gw:689
 func (m *simulator) newMem() *memNode {
 	p := &memNode{stamp: m.priority}
 	m.priority += 0x9e3779b9 // $\lfloor2^{32}(\phi-1)\rfloor$
 	return p
 }
 
-//line mmixsim/mmixsim.gw:723
+//line mmixsim.gw:722
 func (m *simulator) memFind(addr Octa) []memTetra {
 	key := addr &^ 0x7ff
 	offset := addr & 0x7fc
 	p := m.lastMem
 	if p.loc != key {
 
-//line mmixsim/mmixsim.gw:740
+//line mmixsim.gw:739
 		for p = m.memRoot; p != nil; {
 			if key == p.loc {
 				break
@@ -1054,7 +1054,7 @@ func (m *simulator) memFind(addr Octa) []memTetra {
 			*q = m.newMem()
 			(*q).loc = key
 
-//line mmixsim/mmixsim.gw:771
+//line mmixsim.gw:770
 			l, r := &(*q).left, &(*q).right
 			for p != nil {
 				if key < p.loc {
@@ -1069,17 +1069,17 @@ func (m *simulator) memFind(addr Octa) []memTetra {
 			}
 			*l, *r = nil, nil
 
-//line mmixsim/mmixsim.gw:762
+//line mmixsim.gw:761
 			p = *q
 		}
 		m.lastMem = p
 
-//line mmixsim/mmixsim.gw:729
+//line mmixsim.gw:728
 	}
 	return p.dat[offset>>2:]
 }
 
-//line mmixsim/mmixsim.gw:852
+//line mmixsim.gw:851
 func (m *simulator) readTet() {
 	if _, err := io.ReadFull(m.mmoFile, m.buf[:]); err != nil {
 		m.mmoErr()
@@ -1094,14 +1094,14 @@ func (m *simulator) mmoErr() {
 	panic(exitSignal(-4))
 }
 
-//line mmixsim/mmixsim.gw:937
+//line mmixsim.gw:936
 func (m *simulator) mmoLoad(loc Octa, val Tetra) []memTetra {
 	ll := m.memFind(loc)
 	ll[0].tet ^= val
 	return ll
 }
 
-//line mmixsim/mmixsim.gw:988
+//line mmixsim.gw:987
 func (m *simulator) readAddress() Octa {
 	var h Tetra
 	switch m.buf[3] {
@@ -1118,21 +1118,21 @@ func (m *simulator) readAddress() Octa {
 	return Octa(h)<<32 | Octa(m.tet)
 }
 
-//line mmixsim/mmixsim.gw:1211
+//line mmixsim.gw:1210
 func (m *simulator) printLine(k int) {
 	fi := &m.fileInfo[m.curFile]
 	if k >= fi.lineCount {
 		return
 	}
 
-//line mmixsim/mmixsim.gw:1232
+//line mmixsim.gw:1231
 	if _, err := m.srcFile.f.Seek(fi.lineMap[k], io.SeekStart); err != nil {
 		return
 	}
 	m.srcFile.r.Reset(m.srcFile.f)
 	m.srcFile.pos, m.srcFile.eof = fi.lineMap[k], false
 
-//line mmixsim/mmixsim.gw:1217
+//line mmixsim.gw:1216
 	if !m.srcFile.fgets(m.buffer, m.bufSize) {
 		return
 	}
@@ -1145,11 +1145,11 @@ func (m *simulator) printLine(k int) {
 	m.lineShown = true
 }
 
-//line mmixsim/mmixsim.gw:1248
+//line mmixsim.gw:1247
 func (m *simulator) showLine() {
 	if m.shownFile != m.curFile {
 
-//line mmixsim/mmixsim.gw:1292
+//line mmixsim.gw:1291
 		name := m.fileInfo[m.curFile].name
 		if m.srcFile == nil {
 			if f, err := os.Open(string(name)); err == nil {
@@ -1175,7 +1175,7 @@ func (m *simulator) showLine() {
 		m.shownLine = 0
 		if m.fileInfo[m.curFile].lineMap == nil {
 
-//line mmixsim/mmixsim.gw:1193
+//line mmixsim.gw:1192
 			if st, err := os.Stat(string(m.fileInfo[m.curFile].name)); err == nil {
 				if Tetra(st.ModTime().Unix()) > m.objTime {
 					m.eprintf(
@@ -1185,7 +1185,7 @@ func (m *simulator) showLine() {
 				}
 			}
 
-//line mmixsim/mmixsim.gw:1167
+//line mmixsim.gw:1166
 			lineMap := []int64{0} // index 0 is unused
 			l := 1
 		lines:
@@ -1204,10 +1204,10 @@ func (m *simulator) showLine() {
 			m.fileInfo[m.curFile].lineCount = l
 			m.fileInfo[m.curFile].lineMap = lineMap
 
-//line mmixsim/mmixsim.gw:1317
+//line mmixsim.gw:1316
 		}
 
-//line mmixsim/mmixsim.gw:1251
+//line mmixsim.gw:1250
 	} else if m.shownLine == int32(m.curLine) {
 		return // already shown
 	}
@@ -1229,7 +1229,7 @@ func (m *simulator) showLine() {
 	m.shownLine = cl
 }
 
-//line mmixsim/mmixsim.gw:1324
+//line mmixsim.gw:1323
 func (m *simulator) printFreqs(p *memNode) {
 	if p.left != nil {
 		m.printFreqs(p.left)
@@ -1237,7 +1237,7 @@ func (m *simulator) printFreqs(p *memNode) {
 	for j := range 512 {
 		if p.dat[j].freq != 0 {
 
-//line mmixsim/mmixsim.gw:1346
+//line mmixsim.gw:1345
 			curLoc := p.loc + Octa(4*j)
 			shown := false
 			if m.showingSource && p.dat[j].lineNo != 0 {
@@ -1254,7 +1254,7 @@ func (m *simulator) printFreqs(p *memNode) {
 			m.impliedLoc = curLoc + 4
 			m.profileStarted = true
 
-//line mmixsim/mmixsim.gw:1331
+//line mmixsim.gw:1330
 		}
 	}
 	if p.right != nil {
@@ -1262,7 +1262,7 @@ func (m *simulator) printFreqs(p *memNode) {
 	}
 }
 
-//line mmixsim/mmixsim.gw:2092
+//line mmixsim.gw:2088
 func (m *simulator) stackStore() {
 	ll := m.memFind(m.g[rS])
 	k := m.S & m.lringMask
@@ -1281,7 +1281,7 @@ func (m *simulator) stackStore() {
 	m.S++
 }
 
-//line mmixsim/mmixsim.gw:2113
+//line mmixsim.gw:2109
 func (m *simulator) stackLoad() {
 	m.S--
 	m.g[rS] -= 8
@@ -1299,7 +1299,7 @@ func (m *simulator) stackLoad() {
 	}
 }
 
-//line mmixsim/mmixsim.gw:2133
+//line mmixsim.gw:2129
 func (m *simulator) testStoreBkpt(t memTetra) {
 	if t.bkpt&writeBit != 0 {
 		m.breakpoint, m.tracing = true, true
@@ -1312,12 +1312,12 @@ func (m *simulator) testLoadBkpt(t memTetra) {
 	}
 }
 
-//line mmixsim/mmixsim.gw:2149
+//line mmixsim.gw:2145
 func octa(ll []memTetra) Octa {
 	return Octa(ll[0].tet)<<32 | Octa(ll[1].tet)
 }
 
-//line mmixsim/mmixsim.gw:2288
+//line mmixsim.gw:2284
 func shiftAmt(z Octa) int {
 	if z >= 64 {
 		return 64
@@ -1325,7 +1325,7 @@ func shiftAmt(z Octa) int {
 	return int(z)
 }
 
-//line mmixsim/mmixsim.gw:2469
+//line mmixsim.gw:2465
 func registerTruth(o Octa, op int) bool {
 	var b bool
 	switch (op >> 1) & 0x3 {
@@ -1344,19 +1344,15 @@ func registerTruth(o Octa, op int) bool {
 	return b
 }
 
-//line mmixsim/mmixsim.gw:3089
+//line mmixsim.gw:3084
 func (m *simulator) memArg(addr Octa) Octa {
-	ll := m.memFind(addr)
+	ll := m.memFind(addr &^ 7)
 	m.testLoadBkpt(ll[0])
-	o := Octa(ll[0].tet) << 32
-	if len(ll) > 1 {
-		m.testLoadBkpt(ll[1])
-		o |= Octa(ll[1].tet)
-	}
-	return o
+	m.testLoadBkpt(ll[1])
+	return Octa(ll[0].tet)<<32 | Octa(ll[1].tet)
 }
 
-//line mmixsim/mmixsim.gw:3118
+//line mmixsim.gw:3109
 func (m *simulator) MMGetChars(buf []byte, size int, addr Octa, stop int) int {
 	a := addr
 	for k := 0; k < size; {
@@ -1365,23 +1361,23 @@ func (m *simulator) MMGetChars(buf []byte, size int, addr Octa, stop int) int {
 		x := ll[0].tet
 		if a&0x3 != 0 || k > size-4 {
 
-//line mmixsim/mmixsim.gw:3140
+//line mmixsim.gw:3127
 			buf[k] = byte(x >> (8 * (^a & 0x3)))
 			if buf[k] == 0 && stop >= 0 {
 				if stop == 0 {
 					return k
 				}
-				if a&0x1 != 0 && (k == 0 || buf[k-1] == 0) {
+				if a&0x1 != 0 && buf[k-1] == 0 {
 					return k - 1
 				}
 			}
 			k++
 			a++
 
-//line mmixsim/mmixsim.gw:3126
+//line mmixsim.gw:3117
 		} else {
 
-//line mmixsim/mmixsim.gw:3153
+//line mmixsim.gw:3140
 			buf[k] = byte(x >> 24)
 			if buf[k] == 0 && (stop == 0 || stop > 0 && x < 0x10000) {
 				return k
@@ -1401,13 +1397,13 @@ func (m *simulator) MMGetChars(buf []byte, size int, addr Octa, stop int) int {
 			k += 4
 			a += 4
 
-//line mmixsim/mmixsim.gw:3128
+//line mmixsim.gw:3119
 		}
 	}
 	return size
 }
 
-//line mmixsim/mmixsim.gw:3176
+//line mmixsim.gw:3163
 func (m *simulator) MMPutChars(buf []byte, size int, addr Octa) {
 	a := addr
 	for k := 0; k < size; {
@@ -1415,26 +1411,26 @@ func (m *simulator) MMPutChars(buf []byte, size int, addr Octa) {
 		m.testStoreBkpt(ll[0])
 		if a&0x3 != 0 || k > size-4 {
 
-//line mmixsim/mmixsim.gw:3190
+//line mmixsim.gw:3177
 			s := 8 * (^a & 0x3)
 			ll[0].tet ^= ((ll[0].tet>>s ^ Tetra(buf[k])) & 0xff) << s
 			k++
 			a++
 
-//line mmixsim/mmixsim.gw:3183
+//line mmixsim.gw:3170
 		} else {
 
-//line mmixsim/mmixsim.gw:3196
+//line mmixsim.gw:3183
 			ll[0].tet = Tetra(buf[k])<<24 | Tetra(buf[k+1])<<16 | Tetra(buf[k+2])<<8 | Tetra(buf[k+3])
 			k += 4
 			a += 4
 
-//line mmixsim/mmixsim.gw:3185
+//line mmixsim.gw:3172
 		}
 	}
 }
 
-//line mmixsim/mmixsim.gw:3213
+//line mmixsim.gw:3200
 func (m *simulator) StdinChr() byte {
 	for m.stdinBufStart == m.stdinBufEnd {
 		if m.interacting {
@@ -1459,7 +1455,7 @@ func (m *simulator) StdinChr() byte {
 	return c
 }
 
-//line mmixsim/mmixsim.gw:3567
+//line mmixsim.gw:3555
 func (m *simulator) tracePrint(o Octa, style fmtStyle) {
 	switch style {
 	case decimal:
@@ -1480,7 +1476,7 @@ func (m *simulator) tracePrint(o Octa, style fmtStyle) {
 	}
 }
 
-//line mmixsim/mmixsim.gw:3635
+//line mmixsim.gw:3623
 func (m *simulator) showStats(verbose bool) {
 	u, h, l := Tetra(m.g[rU]), Tetra(m.sclock>>32), Tetra(m.sclock)
 	m.printf("  %d instruction%s, %d mem%s, %d oop%s; %d good guess%s, %d bad\n",
@@ -1505,7 +1501,7 @@ func plural(many bool, s string) string {
 	return ""
 }
 
-//line mmixsim/mmixsim.gw:3741
+//line mmixsim.gw:3729
 func (m *simulator) scanOption(arg string, usage bool) {
 	var opt byte
 	if arg != "" {
@@ -1513,7 +1509,7 @@ func (m *simulator) scanOption(arg string, usage bool) {
 	}
 	switch opt {
 
-//line mmixsim/mmixsim.gw:3772
+//line mmixsim.gw:3760
 	case 't':
 		if len(arg) > 10 {
 			m.traceThreshold = 0xffffffff
@@ -1522,9 +1518,9 @@ func (m *simulator) scanOption(arg string, usage bool) {
 		}
 	case 'e':
 		if len(arg) == 1 {
-			m.tracingExceptions = 0xff
+			m.tracingExceptions = 0xff00
 		} else {
-			m.tracingExceptions = int(sscanf(arg[1:], true))
+			m.tracingExceptions = int(sscanf(arg[1:], true)) << 8
 		}
 	case 'r':
 		m.stackTracing = true
@@ -1548,12 +1544,12 @@ func (m *simulator) scanOption(arg string, usage bool) {
 	case 'P':
 		m.profiling = true
 
-//line mmixsim/mmixsim.gw:3748
+//line mmixsim.gw:3736
 
-//line mmixsim/mmixsim.gw:3807
+//line mmixsim.gw:3795
 	case 'v':
 		m.traceThreshold = 0xffffffff
-		m.tracingExceptions = 0xff
+		m.tracingExceptions = 0xff00
 		m.stackTracing = true
 		m.showingStats = true
 		m.gap, m.showingSource = 10, true
@@ -1572,7 +1568,7 @@ func (m *simulator) scanOption(arg string, usage bool) {
 		m.lringSize = int(sscanf(arg[1:], false))
 	case 'f':
 
-//line mmixsim/mmixsim.gw:3894
+//line mmixsim.gw:3882
 		if m.fakeStdin != nil {
 			m.fakeStdin.Close()
 		}
@@ -1586,10 +1582,10 @@ func (m *simulator) scanOption(arg string, usage bool) {
 			m.io.FakeStdin(f)
 		}
 
-//line mmixsim/mmixsim.gw:3828
+//line mmixsim.gw:3816
 	case 'D':
 
-//line mmixsim/mmixsim.gw:3908
+//line mmixsim.gw:3896
 		if f, err := os.Create(arg[1:]); err != nil {
 			m.eprintf("Sorry, I can't open file %s!\n", arg[1:])
 
@@ -1599,10 +1595,10 @@ func (m *simulator) scanOption(arg string, usage bool) {
 			m.dumpFile = bufio.NewWriter(f)
 		}
 
-//line mmixsim/mmixsim.gw:3749
+//line mmixsim.gw:3737
 	default:
 
-//line mmixsim/mmixsim.gw:3758
+//line mmixsim.gw:3746
 		if usage {
 			m.eprintf(
 				"Usage: %s <options> progfile command line-args...\n", m.myself)
@@ -1616,11 +1612,11 @@ func (m *simulator) scanOption(arg string, usage bool) {
 			m.printf("%s", usageHelp[k])
 		}
 
-//line mmixsim/mmixsim.gw:3751
+//line mmixsim.gw:3739
 	}
 }
 
-//line mmixsim/mmixsim.gw:4010
+//line mmixsim.gw:3998
 func (m *simulator) whatSay() {
 	k := strlen(m.commandBuf[:])
 	if k < 10 && k > 0 && m.commandBuf[k-1] == '\n' {
@@ -1632,7 +1628,7 @@ func (m *simulator) whatSay() {
 		cstr(m.commandBuf[:]))
 }
 
-//line mmixsim/mmixsim.gw:4197
+//line mmixsim.gw:4185
 func scanHex(s []byte, p int, offset Octa) (Octa, int) {
 	var o Octa
 	for ; isxdigit(s[p]); p++ {
@@ -1647,7 +1643,7 @@ func scanHex(s []byte, p int, offset Octa) (Octa, int) {
 	return o + offset, p
 }
 
-//line mmixsim/mmixsim.gw:4476
+//line mmixsim.gw:4460
 func (m *simulator) showBreaks(p *memNode) {
 	if p.left != nil {
 		m.showBreaks(p.left)
@@ -1671,7 +1667,7 @@ func flag(bit byte, c rune) rune {
 	return '-'
 }
 
-//line mmixsim/mmixsim.gw:4559
+//line mmixsim.gw:4543
 func (m *simulator) dump(p *memNode, x *Octa) {
 	if p.left != nil {
 		m.dump(p.left, x)
@@ -1698,7 +1694,7 @@ func (m *simulator) dump(p *memNode, x *Octa) {
 	}
 }
 
-//line mmixsim/mmixsim.gw:4586
+//line mmixsim.gw:4570
 func (m *simulator) dumpTet(t Tetra) {
 	m.dumpFile.WriteByte(byte(t >> 24))
 	m.dumpFile.WriteByte(byte(t >> 16))
@@ -1706,7 +1702,7 @@ func (m *simulator) dumpTet(t Tetra) {
 	m.dumpFile.WriteByte(byte(t))
 }
 
-//line mmixsim/mmixsim.gw:4609
+//line mmixsim.gw:4593
 func newCfile(f *os.File) *cfile {
 	return &cfile{f: f, r: bufio.NewReader(f)}
 }
@@ -1719,7 +1715,7 @@ func openCfile(name string) *cfile {
 	return newCfile(f)
 }
 
-//line mmixsim/mmixsim.gw:4626
+//line mmixsim.gw:4610
 func (c *cfile) fgets(buf []byte, n int) bool {
 	if c.eof {
 		return false
@@ -1745,7 +1741,7 @@ func (c *cfile) fgets(buf []byte, n int) bool {
 	return true
 }
 
-//line mmixsim/mmixsim.gw:4655
+//line mmixsim.gw:4639
 func strlen(b []byte) int {
 	if n := bytes.IndexByte(b, 0); n >= 0 {
 		return n
@@ -1765,11 +1761,11 @@ func isspace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'
 }
 
-//line mmixsim/mmixsim.gw:4683
+//line mmixsim.gw:4667
 func sscanf(s string, base16 bool) int32 {
 	var sign, digits string
 
-//line mmixsim/mmixsim.gw:4704
+//line mmixsim.gw:4688
 	digit := isdigit
 	if base16 {
 		digit = isxdigit
@@ -1799,7 +1795,7 @@ func sscanf(s string, base16 bool) int32 {
 	}
 	digits = s[i:j]
 
-//line mmixsim/mmixsim.gw:4686
+//line mmixsim.gw:4670
 	if digits == "" {
 		return 0
 	}
@@ -1814,29 +1810,29 @@ func sscanf(s string, base16 bool) int32 {
 	return int32(n)
 }
 
-//line mmixsim/mmixsim.gw:84
+//line mmixsim.gw:84
 func mmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 	m := &simulator{
 
-//line mmixsim/mmixsim.gw:141
+//line mmixsim.gw:141
 		out:    bufio.NewWriter(stdout),
 		stderr: stderr,
 		stdin:  &cfile{r: bufio.NewReader(stdin)},
 
-//line mmixsim/mmixsim.gw:711
+//line mmixsim.gw:710
 		priority: 314159265,
 
-//line mmixsim/mmixsim.gw:954
+//line mmixsim.gw:953
 		curFile: -1,
 
-//line mmixsim/mmixsim.gw:1283
+//line mmixsim.gw:1282
 		shownFile: -1,
 
-//line mmixsim/mmixsim.gw:87
+//line mmixsim.gw:87
 	}
 	defer func() {
 
-//line mmixsim/mmixsim.gw:105
+//line mmixsim.gw:105
 		m.out.Flush()
 		m.io.FlushAll()
 		if m.dumpFile != nil {
@@ -1851,21 +1847,21 @@ func mmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 			code = int(e)
 		}
 
-//line mmixsim/mmixsim.gw:90
+//line mmixsim.gw:90
 	}()
 	m.io = mmixio.New(m, m.out, stderr)
 
-//line mmixsim/mmixsim.gw:3668
+//line mmixsim.gw:3656
 	var (
 
-//line mmixsim/mmixsim.gw:844
+//line mmixsim.gw:843
 		postamble bool // have we encountered |lopPost|?
 		delta     int  // difference for relative fixup
 
-//line mmixsim/mmixsim.gw:944
+//line mmixsim.gw:943
 		curLoc Octa // the current location
 
-//line mmixsim/mmixsim.gw:1527
+//line mmixsim.gw:1526
 		w, x, y, z, a, b, ma, mb Octa            // operands
 		xPtr                     *Octa           // destination
 		loc                      Octa            // location of the current instruction
@@ -1880,7 +1876,7 @@ func mmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 		good                     bool            // did the last branch instruction guess correctly?
 		lhs, rhs                 string          // left and right sides of the trace output
 
-//line mmixsim/mmixsim.gw:1553
+//line mmixsim.gw:1552
 		op             int        // operation code of the current instruction
 		xx, yy, zz, yz int        // operand fields of the current instruction
 		f              int        // properties of the current |op|
@@ -1888,17 +1884,17 @@ func mmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 		ll             []memTetra // current place in the simulated memory
 		p              int        // current place in a string
 
-//line mmixsim/mmixsim.gw:1998
+//line mmixsim.gw:1994
 		G, L, O int // accessible copies of key registers
 
-//line mmixsim/mmixsim.gw:3397
+//line mmixsim.gw:3384
 		justTraced bool // was the previous instruction traced?
 
-//line mmixsim/mmixsim.gw:3726
+//line mmixsim.gw:3714
 		curArg int // current place in the argument vector
 		argc   int // the number of arguments of the user program
 
-//line mmixsim/mmixsim.gw:4073
+//line mmixsim.gw:4061
 		cmd         = m.commandBuf[:]
 		inclFile    *cfile       // file of commands included by `\.i'
 		curDispMode byte   = 'l' // |'l'| or |'g'| or |'$'| or |'M'|
@@ -1907,10 +1903,10 @@ func mmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 		curDispAddr Octa         // the upper tetra is relevant only in mode |'M'|
 		curSeg      Octa         // current segment offset
 
-//line mmixsim/mmixsim.gw:3670
+//line mmixsim.gw:3658
 	)
 
-//line mmixsim/mmixsim.gw:3716
+//line mmixsim.gw:3704
 	m.myself = args[0]
 	for curArg = 1; curArg < len(args) && args[curArg] != "" && args[curArg][0] == '-'; curArg++ {
 		m.scanOption(args[curArg][1:], true)
@@ -1920,12 +1916,12 @@ func mmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 	}
 	argc = len(args) - curArg // this is the |argc| of the user program
 
-//line mmixsim/mmixsim.gw:700
+//line mmixsim.gw:699
 	m.memRoot = m.newMem()
 	m.memRoot.loc = 0x4000000000000000
 	m.lastMem = m.memRoot
 
-//line mmixsim/mmixsim.gw:818
+//line mmixsim.gw:817
 	mf, err := os.Open(args[curArg])
 	if err != nil {
 		altName := args[curArg] + ".mmo"
@@ -1939,12 +1935,12 @@ func mmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 	}
 	m.mmoFile = bufio.NewReader(mf)
 
-//line mmixsim/mmixsim.gw:960
+//line mmixsim.gw:959
 	curLoc = 0
 	m.curFile = -1
 	m.curLine = 0
 
-//line mmixsim/mmixsim.gw:872
+//line mmixsim.gw:871
 	m.readTet() // read the first tetrabyte of input
 	if m.buf[0] != mm || m.buf[1] != lopPre {
 		m.mmoErr()
@@ -1963,11 +1959,11 @@ func mmix(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 		}
 	}
 
-//line mmixsim/mmixsim.gw:964
+//line mmixsim.gw:963
 items:
 	for !postamble {
 
-//line mmixsim/mmixsim.gw:896
+//line mmixsim.gw:895
 		m.readTet()
 	dispatch:
 		for m.buf[0] == mm {
@@ -1979,7 +1975,7 @@ items:
 				m.readTet()
 				break dispatch
 
-//line mmixsim/mmixsim.gw:980
+//line mmixsim.gw:979
 			case lopLoc:
 				curLoc = m.readAddress()
 				continue items
@@ -1987,7 +1983,7 @@ items:
 				curLoc += Octa(m.yzbytes)
 				continue items
 
-//line mmixsim/mmixsim.gw:1012
+//line mmixsim.gw:1011
 			case lopFixo:
 				tmp := m.readAddress()
 				m.mmoLoad(tmp, Tetra(curLoc>>32))
@@ -2014,7 +2010,7 @@ items:
 				m.mmoLoad(curLoc-Octa(d<<2), Tetra(delta))
 				continue items
 
-//line mmixsim/mmixsim.gw:1048
+//line mmixsim.gw:1047
 			case lopFile:
 				if m.fileInfo[m.buf[2]].name != nil {
 					if m.buf[3] != 0 {
@@ -2045,7 +2041,7 @@ items:
 				m.curLine = m.yzbytes
 				continue items
 
-//line mmixsim/mmixsim.gw:1081
+//line mmixsim.gw:1080
 			case lopSpec:
 				for {
 					m.readTet()
@@ -2057,7 +2053,7 @@ items:
 					}
 				}
 
-//line mmixsim/mmixsim.gw:907
+//line mmixsim.gw:906
 			case lopPost:
 				postamble = true
 				if m.buf[2] != 0 || m.buf[3] < 32 {
@@ -2069,7 +2065,7 @@ items:
 			}
 		}
 
-//line mmixsim/mmixsim.gw:928
+//line mmixsim.gw:927
 		ll = m.mmoLoad(curLoc, m.tet)
 		if m.curLine != 0 {
 			ll[0].fileNo = byte(m.curFile)
@@ -2078,16 +2074,16 @@ items:
 		}
 		curLoc = (curLoc + 4) &^ 3
 
-//line mmixsim/mmixsim.gw:967
+//line mmixsim.gw:966
 	}
 
-//line mmixsim/mmixsim.gw:1103
+//line mmixsim.gw:1102
 	ll = m.memFind(0x6000000000000000)
 	ll[5].tet = 2           // this will ultimately set $\rm rL=2$
 	ll[1].tet = Tetra(argc) // and $\$0=|argc|$
 	ll[2].tet = 0x40000000
 	ll[3].tet = 0x8 // and $\$1=\.{Pool\_Segment}+8$
-	G, L = int(m.buf[3]), 0
+	G, L, O = int(m.buf[3]), 0, 0
 	for j, k = G+G, 6; j < 256+256; j, k = j+1, k+1 {
 		m.readTet()
 		ll[k].tet = m.tet
@@ -2096,17 +2092,17 @@ items:
 	ll[k+2*12].tet = Tetra(G) << 24
 	m.g[255] = 0x6000000000000000 + Octa(4*k) + 12*8 // we will \.{UNSAVE} from here, to get going
 
-//line mmixsim/mmixsim.gw:969
+//line mmixsim.gw:968
 	mf.Close()
 	m.curLine = 0
 
-//line mmixsim/mmixsim.gw:1149
+//line mmixsim.gw:1148
 	if m.bufSize < 72 {
 		m.bufSize = 72
 	}
 	m.buffer = make([]Char, m.bufSize+1)
 
-//line mmixsim/mmixsim.gw:2032
+//line mmixsim.gw:2028
 	m.g[rK] = negOne
 	m.g[rN] = (version<<24+subversion<<16+subsubversion<<8)<<32 |
 		Octa(Tetra(ABSTIME)) // see comment and warning above
@@ -2124,7 +2120,7 @@ items:
 	m.l = make([]Octa, m.lringSize)
 	curRound = mmixarith.RoundNear
 
-//line mmixsim/mmixsim.gw:3922
+//line mmixsim.gw:3910
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt) // now we will catch interrupts
 	defer func() {
@@ -2137,7 +2133,7 @@ items:
 		}
 	}()
 
-//line mmixsim/mmixsim.gw:4511
+//line mmixsim.gw:4495
 	x = 0x4000000000000008
 	loc = x + Octa(8*(argc+1))
 	for k = 0; k < argc; k, curArg = k+1, curArg+1 {
@@ -2152,14 +2148,14 @@ items:
 	ll = m.memFind(x)
 	ll[0].tet, ll[1].tet = Tetra(loc>>32), Tetra(loc)
 
-//line mmixsim/mmixsim.gw:4529
+//line mmixsim.gw:4513
 	x = 0xf0
 	ll = m.memFind(x)
 	if ll[0].tet != 0 {
 		m.instPtr = x
 	}
 
-//line mmixsim/mmixsim.gw:4536
+//line mmixsim.gw:4520
 	resuming = true
 	rop = resumeAgain
 	m.g[rX] = Octa(UNSAVE)<<24 + 255
@@ -2171,7 +2167,7 @@ items:
 		return 0
 	}
 
-//line mmixsim/mmixsim.gw:3675
+//line mmixsim.gw:3663
 run:
 	for {
 		if m.interrupt.Load() && !m.breakpoint {
@@ -2181,11 +2177,11 @@ run:
 			m.breakpoint = false
 			if m.interacting {
 
-//line mmixsim/mmixsim.gw:3945
+//line mmixsim.gw:3933
 			interact:
 				for {
 
-//line mmixsim/mmixsim.gw:4025
+//line mmixsim.gw:4013
 					ready := false
 					for !ready {
 						for inclFile != nil && !ready {
@@ -2223,13 +2219,13 @@ run:
 						}
 					}
 
-//line mmixsim/mmixsim.gw:3948
+//line mmixsim.gw:3936
 					p = 0
 					repeating := int32(0)
 					incomplete := false
 					switch cmd[p] {
 
-//line mmixsim/mmixsim.gw:3973
+//line mmixsim.gw:3961
 					case '\n', 'n':
 						m.breakpoint, m.tracing = true, true // trace one inst and break
 						break interact
@@ -2248,10 +2244,10 @@ run:
 						m.scanOption(string(cstr(cmd[1:])), false)
 						continue interact
 
-//line mmixsim/mmixsim.gw:3953
+//line mmixsim.gw:3941
 					case 'l', 'g', '$', 'r', 'M', '+', '!', '.', '#', '"', '=':
 
-//line mmixsim/mmixsim.gw:4094
+//line mmixsim.gw:4082
 						switch cmd[p] {
 						case 'l', 'g', '$':
 							curDispMode = cmd[p]
@@ -2263,7 +2259,7 @@ run:
 							curDispSet, repeating = false, 1
 						case 'r':
 
-//line mmixsim/mmixsim.gw:4134
+//line mmixsim.gw:4122
 							p++
 							curDispMode = 'g'
 							if cmd[p] < 'A' || cmd[p] > 'Z' {
@@ -2282,7 +2278,7 @@ run:
 							}
 							curDispSet, repeating = false, 1
 
-//line mmixsim/mmixsim.gw:4105
+//line mmixsim.gw:4093
 						case 'M':
 							curDispMode = 'M'
 							curDispAddr, p = scanHex(cmd, p+1, curSeg)
@@ -2308,15 +2304,15 @@ run:
 							curDispSet, repeating = false, 1
 						}
 
-//line mmixsim/mmixsim.gw:3955
+//line mmixsim.gw:3943
 
-//line mmixsim/mmixsim.gw:4153
+//line mmixsim.gw:4141
 						if cmd[p] == '!' || cmd[p] == '.' || cmd[p] == '#' || cmd[p] == '"' {
 							curDispType = cmd[p]
 							p++
 						} else if cmd[p] == '=' {
 
-//line mmixsim/mmixsim.gw:4173
+//line mmixsim.gw:4161
 							curDispSet = true
 							m.val = 0
 							p++
@@ -2338,7 +2334,7 @@ run:
 							}
 							if isStr {
 
-//line mmixsim/mmixsim.gw:4218
+//line mmixsim.gw:4206
 							str:
 								for {
 									curDispType = '"'
@@ -2377,15 +2373,15 @@ run:
 									break
 								}
 
-//line mmixsim/mmixsim.gw:4194
+//line mmixsim.gw:4182
 							}
 
-//line mmixsim/mmixsim.gw:4158
+//line mmixsim.gw:4146
 						}
 
-//line mmixsim/mmixsim.gw:3956
+//line mmixsim.gw:3944
 
-//line mmixsim/mmixsim.gw:4422
+//line mmixsim.gw:4406
 					case '@':
 						m.instPtr, p = scanHex(cmd, p+1, curSeg)
 						m.halted = false
@@ -2402,7 +2398,7 @@ run:
 						}
 					case 'b':
 
-//line mmixsim/mmixsim.gw:4459
+//line mmixsim.gw:4443
 						for k, p = 0, p+1; !isxdigit(cmd[p]) && cmd[p] != 0; p++ {
 							switch cmd[p] {
 							case 'r':
@@ -2419,7 +2415,7 @@ run:
 							ll[0].bkpt = ll[0].bkpt&^7 | byte(k)
 						}
 
-//line mmixsim/mmixsim.gw:4438
+//line mmixsim.gw:4422
 					case 'T':
 						curSeg = 0
 						p++
@@ -2436,7 +2432,7 @@ run:
 						m.showBreaks(m.memRoot)
 						p++
 
-//line mmixsim/mmixsim.gw:3957
+//line mmixsim.gw:3945
 					case 'h':
 						for k = 0; interactiveHelp[k] != ""; k++ {
 							m.printf("%s", interactiveHelp[k])
@@ -2447,7 +2443,7 @@ run:
 						continue interact
 					}
 
-//line mmixsim/mmixsim.gw:3992
+//line mmixsim.gw:3980
 					if incomplete || cmd[p] != '\n' {
 						if incomplete || cmd[p] == 0 {
 							m.printf("Syntax error: Incomplete command!\n")
@@ -2457,13 +2453,13 @@ run:
 						}
 					}
 
-//line mmixsim/mmixsim.gw:3967
+//line mmixsim.gw:3955
 					for repeating != 0 {
 
-//line mmixsim/mmixsim.gw:4257
+//line mmixsim.gw:4245
 						if curDispSet {
 
-//line mmixsim/mmixsim.gw:4273
+//line mmixsim.gw:4261
 							switch curDispMode {
 							case 'l':
 								m.l[int(Tetra(curDispAddr))&m.lringMask] = m.val
@@ -2478,9 +2474,9 @@ run:
 								k = int(curDispAddr & 0xff)
 								if k < 32 {
 
-//line mmixsim/mmixsim.gw:4304
-									if k >= 9 && k != rI {
-										if k <= 19 {
+//line mmixsim.gw:4288
+									if k >= rN && k != rI {
+										if k < rG {
 											break
 										}
 										if k == rA {
@@ -2509,7 +2505,7 @@ run:
 										}
 									}
 
-//line mmixsim/mmixsim.gw:4287
+//line mmixsim.gw:4275
 								}
 								m.g[k] = m.val
 							case 'M':
@@ -2519,10 +2515,10 @@ run:
 								}
 							}
 
-//line mmixsim/mmixsim.gw:4259
+//line mmixsim.gw:4247
 						}
 
-//line mmixsim/mmixsim.gw:4335
+//line mmixsim.gw:4319
 						var aux Octa
 						switch curDispMode {
 						case 'l':
@@ -2563,7 +2559,7 @@ run:
 							m.printHex(aux)
 						case '"':
 
-//line mmixsim/mmixsim.gw:4382
+//line mmixsim.gw:4366
 							state := 0
 							for i = 0; i < 8; i++ {
 								c := byte(aux >> (56 - 8*i))
@@ -2600,10 +2596,10 @@ run:
 								m.printf("\"")
 							}
 
-//line mmixsim/mmixsim.gw:4375
+//line mmixsim.gw:4359
 						}
 
-//line mmixsim/mmixsim.gw:4261
+//line mmixsim.gw:4249
 						m.out.WriteByte('\n')
 						repeating--
 						if repeating == 0 {
@@ -2615,11 +2611,11 @@ run:
 							curDispAddr++
 						}
 
-//line mmixsim/mmixsim.gw:3969
+//line mmixsim.gw:3957
 					}
 				}
 
-//line mmixsim/mmixsim.gw:3684
+//line mmixsim.gw:3672
 			}
 		}
 		if m.halted {
@@ -2627,12 +2623,12 @@ run:
 		}
 		for {
 
-//line mmixsim/mmixsim.gw:1478
+//line mmixsim.gw:1477
 			if resuming {
 				loc, inst = m.instPtr-4, Tetra(m.g[rX])
 			} else {
 
-//line mmixsim/mmixsim.gw:1561
+//line mmixsim.gw:1560
 				loc = m.instPtr
 				ll = m.memFind(loc)
 				inst = ll[0].tet
@@ -2645,7 +2641,7 @@ run:
 				m.tracing = m.breakpoint || ll[0].bkpt&traceBit != 0 || ll[0].freq <= m.traceThreshold
 				m.instPtr += 4
 
-//line mmixsim/mmixsim.gw:1482
+//line mmixsim.gw:1481
 			}
 			op = int(inst >> 24)
 			xx, yy, zz = int(inst>>16)&0xff, int(inst>>8)&0xff, int(inst)&0xff
@@ -2656,7 +2652,7 @@ run:
 			oldL = L
 			if f&relAddrBit != 0 {
 
-//line mmixsim/mmixsim.gw:1927
+//line mmixsim.gw:1926
 				if op&0xfe == JMP {
 					yz = int(inst & 0xffffff)
 				}
@@ -2670,13 +2666,13 @@ run:
 				y = m.instPtr
 				z = loc + Octa(yz<<2)
 
-//line mmixsim/mmixsim.gw:1492
+//line mmixsim.gw:1491
 			}
 
-//line mmixsim/mmixsim.gw:1941
+//line mmixsim.gw:1940
 			if resuming && rop != resumeAgain {
 
-//line mmixsim/mmixsim.gw:3341
+//line mmixsim.gw:3328
 				if rop == resumeSet {
 					op = ORI
 					y = m.g[rZ]
@@ -2688,72 +2684,72 @@ run:
 					z = m.g[rZ]
 				}
 
-//line mmixsim/mmixsim.gw:1943
+//line mmixsim.gw:1942
 			} else {
 				if f&xIsSourceBit != 0 {
 
-//line mmixsim/mmixsim.gw:1986
+//line mmixsim.gw:1985
 					if xx >= G {
 						b = m.g[xx]
 					} else if xx < L {
 						b = m.l[(O+xx)&m.lringMask]
 					}
 
-//line mmixsim/mmixsim.gw:1946
+//line mmixsim.gw:1945
 				}
 				if info[op].thirdOperand != 0 {
 
-//line mmixsim/mmixsim.gw:2061
+//line mmixsim.gw:2057
 					b = m.g[info[op].thirdOperand]
 
-//line mmixsim/mmixsim.gw:1949
+//line mmixsim.gw:1948
 				}
 				if f&zIsImmedBit != 0 {
 					z = Octa(zz)
 				} else if f&zIsSourceBit != 0 {
 
-//line mmixsim/mmixsim.gw:1972
+//line mmixsim.gw:1971
 					if zz >= G {
 						z = m.g[zz]
 					} else if zz < L {
 						z = m.l[(O+zz)&m.lringMask]
 					}
 
-//line mmixsim/mmixsim.gw:1954
+//line mmixsim.gw:1953
 				} else if op&0xf0 == SETH {
 
-//line mmixsim/mmixsim.gw:2057
+//line mmixsim.gw:2053
 					z = Octa(yz) << (48 - 16*(op&3))
 					y = b
 
-//line mmixsim/mmixsim.gw:1956
+//line mmixsim.gw:1955
 				}
 				if f&yIsImmedBit != 0 {
 					y = Octa(yy)
 				} else if f&yIsSourceBit != 0 {
 
-//line mmixsim/mmixsim.gw:1979
+//line mmixsim.gw:1978
 					if yy >= G {
 						y = m.g[yy]
 					} else if yy < L {
 						y = m.l[(O+yy)&m.lringMask]
 					}
 
-//line mmixsim/mmixsim.gw:1961
+//line mmixsim.gw:1960
 				}
 			}
 
-//line mmixsim/mmixsim.gw:1494
+//line mmixsim.gw:1493
 			if f&xIsDestBit != 0 {
 
-//line mmixsim/mmixsim.gw:2066
+//line mmixsim.gw:2062
 				if xx >= G {
 					lhs = fmt.Sprintf("$%d=g[%d]", xx, xx)
 					xPtr = &m.g[xx]
 				} else {
 					for xx >= L {
 
-//line mmixsim/mmixsim.gw:2078
+//line mmixsim.gw:2074
 						m.l[(O+L)&m.lringMask] = 0
 						L++
 						m.g[rL] = Octa(L)
@@ -2761,13 +2757,13 @@ run:
 							m.stackStore()
 						}
 
-//line mmixsim/mmixsim.gw:2072
+//line mmixsim.gw:2068
 					}
 					lhs = fmt.Sprintf("$%d=l[%d]", xx, (O+xx)&m.lringMask)
 					xPtr = &m.l[(O+xx)&m.lringMask]
 				}
 
-//line mmixsim/mmixsim.gw:1496
+//line mmixsim.gw:1495
 			}
 			w = y + z
 			trouble := ""
@@ -2777,7 +2773,7 @@ run:
 			perform:
 				switch op {
 
-//line mmixsim/mmixsim.gw:2166
+//line mmixsim.gw:2162
 				case ADD, ADDI:
 					x = w // |w=y+z|
 					if (y^z)&signBit == 0 && (y^x)&signBit != 0 {
@@ -2785,7 +2781,7 @@ run:
 					}
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2180
+//line mmixsim.gw:2176
 				case SUB, SUBI, NEG, NEGI:
 					x = y - z
 					if (x^z)&signBit == 0 && (x^y)&signBit != 0 {
@@ -2805,7 +2801,7 @@ run:
 					x = z
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2202
+//line mmixsim.gw:2198
 				case OR, ORI, ORH, ORMH, ORML, ORL:
 					x = y | z
 					*xPtr = x
@@ -2831,7 +2827,7 @@ run:
 					x = ^(y ^ z)
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2236
+//line mmixsim.gw:2232
 				case SL, SLI:
 					sa := shiftAmt(z)
 					x = y << sa
@@ -2853,7 +2849,7 @@ run:
 					x = Octa(bits.OnesCount64(y &^ z))
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2261
+//line mmixsim.gw:2257
 				case MOR, MORI:
 					x = mmixarith.BoolMult(y, z, false)
 					*xPtr = x
@@ -2880,7 +2876,7 @@ run:
 					}
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2301
+//line mmixsim.gw:2297
 				case MUL, MULI:
 					var overflow bool
 					x, overflow = mmixarith.SignedMult(y, z)
@@ -2912,7 +2908,7 @@ run:
 					m.g[rR] = a
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2344
+//line mmixsim.gw:2340
 				case FADD, FSUB, FMUL, FDIV, FREM:
 					var e int
 					switch op {
@@ -2935,7 +2931,7 @@ run:
 					exc |= e
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2370
+//line mmixsim.gw:2366
 				case FSQRT, FINT, FIX, FIXU, FLOT, FLOTI, FLOTU, FLOTUI,
 					SFLOT, SFLOTI, SFLOTU, SFLOTUI:
 					if y > 4 {
@@ -2963,7 +2959,7 @@ run:
 					exc |= e
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2407
+//line mmixsim.gw:2403
 				case CMP, CMPI:
 					if int64(y) < int64(z) {
 						x = negOne
@@ -2979,7 +2975,7 @@ run:
 					}
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2423
+//line mmixsim.gw:2419
 				case FCMP, FCMPE:
 					k = 0
 					if op == FCMPE {
@@ -3021,7 +3017,7 @@ run:
 					}
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2490
+//line mmixsim.gw:2486
 				case CSN, CSNI, CSZ, CSZI, CSP, CSPI, CSOD, CSODI,
 					CSNN, CSNNI, CSNZ, CSNZI, CSNP, CSNPI, CSEV, CSEVI,
 					ZSN, ZSNI, ZSZ, ZSZI, ZSP, ZSPI, ZSOD, ZSODI,
@@ -3033,7 +3029,7 @@ run:
 					}
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2509
+//line mmixsim.gw:2504
 				case BN, BNB, BZ, BZB, BP, BPB, BOD, BODB,
 					BNN, BNNB, BNZ, BNZB, BNP, BNPB, BEV, BEVB,
 					PBN, PBNB, PBZ, PBZB, PBP, PBPB, PBOD, PBODB,
@@ -3056,7 +3052,7 @@ run:
 						m.g[rI] -= 2
 					}
 
-//line mmixsim/mmixsim.gw:2538
+//line mmixsim.gw:2533
 				case LDB, LDBI, LDBU, LDBUI, LDW, LDWI, LDWU, LDWUI,
 					LDT, LDTI, LDTU, LDTUI, LDHT, LDHTI:
 					switch op &^ 3 {
@@ -3073,14 +3069,14 @@ run:
 					m.testLoadBkpt(ll[0])
 					x = mmixarith.ShiftRight(Octa(ll[0].tet)<<32<<j, i, op&0x2 != 0)
 
-//line mmixsim/mmixsim.gw:2568
+//line mmixsim.gw:2563
 					if w&signBit != 0 {
 						trouble = "!privileged"
 					} else {
 						*xPtr = x
 					}
 
-//line mmixsim/mmixsim.gw:2554
+//line mmixsim.gw:2549
 				case LDO, LDOI, LDOU, LDOUI, LDUNC, LDUNCI:
 					w &^= 7
 					ll = m.memFind(w)
@@ -3088,27 +3084,27 @@ run:
 					m.testLoadBkpt(ll[1])
 					x = octa(ll)
 
-//line mmixsim/mmixsim.gw:2568
+//line mmixsim.gw:2563
 					if w&signBit != 0 {
 						trouble = "!privileged"
 					} else {
 						*xPtr = x
 					}
 
-//line mmixsim/mmixsim.gw:2561
+//line mmixsim.gw:2556
 				case LDSF, LDSFI:
 					ll = m.memFind(w)
 					m.testLoadBkpt(ll[0])
 					x = mmixarith.LoadSF(ll[0].tet)
 
-//line mmixsim/mmixsim.gw:2568
+//line mmixsim.gw:2563
 					if w&signBit != 0 {
 						trouble = "!privileged"
 					} else {
 						*xPtr = x
 					}
 
-//line mmixsim/mmixsim.gw:2579
+//line mmixsim.gw:2574
 				case STB, STBI, STBU, STBUI, STW, STWI, STWU, STWUI,
 					STT, STTI, STTU, STTUI:
 					switch op &^ 3 {
@@ -3128,7 +3124,7 @@ run:
 					}
 					ll[0].tet ^= (ll[0].tet ^ Tetra(b)<<(i-32-j)) & (^Tetra(0) << (i - 32) >> j)
 
-//line mmixsim/mmixsim.gw:2620
+//line mmixsim.gw:2615
 					m.testStoreBkpt(ll[0])
 					w &^= 7
 					ll = m.memFind(w)
@@ -3137,12 +3133,12 @@ run:
 						trouble = "!privileged"
 					}
 
-//line mmixsim/mmixsim.gw:2598
+//line mmixsim.gw:2593
 				case STSF, STSFI:
 					ll = m.memFind(w)
 					ll[0].tet, exc = mmixarith.StoreSF(b, curRound)
 
-//line mmixsim/mmixsim.gw:2620
+//line mmixsim.gw:2615
 					m.testStoreBkpt(ll[0])
 					w &^= 7
 					ll = m.memFind(w)
@@ -3151,12 +3147,12 @@ run:
 						trouble = "!privileged"
 					}
 
-//line mmixsim/mmixsim.gw:2602
+//line mmixsim.gw:2597
 				case STHT, STHTI:
 					ll = m.memFind(w)
 					ll[0].tet = Tetra(b >> 32)
 
-//line mmixsim/mmixsim.gw:2620
+//line mmixsim.gw:2615
 					m.testStoreBkpt(ll[0])
 					w &^= 7
 					ll = m.memFind(w)
@@ -3165,7 +3161,7 @@ run:
 						trouble = "!privileged"
 					}
 
-//line mmixsim/mmixsim.gw:2606
+//line mmixsim.gw:2601
 				case STCO, STCOI, STO, STOI, STOU, STOUI, STUNC, STUNCI:
 					if op&^1 == STCO {
 						b = Octa(xx)
@@ -3179,7 +3175,7 @@ run:
 						trouble = "!privileged"
 					}
 
-//line mmixsim/mmixsim.gw:2632
+//line mmixsim.gw:2627
 				case CSWAP, CSWAPI:
 					w &^= 7
 					ll = m.memFind(w)
@@ -3198,14 +3194,14 @@ run:
 						rhs = "rP=%#b"
 					}
 
-//line mmixsim/mmixsim.gw:2568
+//line mmixsim.gw:2563
 					if w&signBit != 0 {
 						trouble = "!privileged"
 					} else {
 						*xPtr = x
 					}
 
-//line mmixsim/mmixsim.gw:2654
+//line mmixsim.gw:2649
 				case GET:
 					if yy != 0 || zz >= 32 {
 						trouble = "!illegal"
@@ -3230,7 +3226,7 @@ run:
 						}
 						if xx == rA {
 
-//line mmixsim/mmixsim.gw:2716
+//line mmixsim.gw:2711
 							if z >= 0x40000 {
 								trouble = "!illegal"
 								break perform
@@ -3241,10 +3237,10 @@ run:
 								curRound = mmixarith.RoundNear
 							}
 
-//line mmixsim/mmixsim.gw:2678
+//line mmixsim.gw:2673
 						} else if xx == rL {
 
-//line mmixsim/mmixsim.gw:2688
+//line mmixsim.gw:2683
 							x = z
 							if z>>32 != 0 {
 								rhs = "min(rL,%#x) = %z"
@@ -3258,10 +3254,10 @@ run:
 								oldL = L
 							}
 
-//line mmixsim/mmixsim.gw:2680
+//line mmixsim.gw:2675
 						} else if xx == rG {
 
-//line mmixsim/mmixsim.gw:2702
+//line mmixsim.gw:2697
 							if z > 255 || z < Octa(L) || z < 32 {
 								trouble = "!illegal"
 								break perform
@@ -3271,13 +3267,13 @@ run:
 							}
 							G = int(z)
 
-//line mmixsim/mmixsim.gw:2682
+//line mmixsim.gw:2677
 						}
 					}
 					m.g[xx] = z
 					zz = xx
 
-//line mmixsim/mmixsim.gw:2734
+//line mmixsim.gw:2729
 				case PUSHGO, PUSHGOI, PUSHJ, PUSHJB:
 					if op == PUSHGO || op == PUSHGOI {
 						m.instPtr = w
@@ -3303,7 +3299,7 @@ run:
 					a = Octa(L)
 					m.g[rL] = a
 
-//line mmixsim/mmixsim.gw:2763
+//line mmixsim.gw:2758
 				case POP:
 					if xx != 0 && xx <= L {
 						y = m.l[(O+xx-1)&m.lringMask]
@@ -3338,7 +3334,7 @@ run:
 					a = Octa(L)
 					m.g[rL] = a
 
-//line mmixsim/mmixsim.gw:2805
+//line mmixsim.gw:2800
 				case SAVE:
 					if xx < G || yy != 0 || zz != 0 {
 						trouble = "!illegal"
@@ -3359,7 +3355,7 @@ run:
 					}
 					for k = G; ; {
 
-//line mmixsim/mmixsim.gw:2844
+//line mmixsim.gw:2839
 						ll = m.memFind(m.g[rS])
 						if k == rZ+1 {
 							x = Octa(G)<<56 | Octa(Tetra(m.g[rA]))
@@ -3388,7 +3384,7 @@ run:
 						m.S++
 						m.g[rS] += 8
 
-//line mmixsim/mmixsim.gw:2825
+//line mmixsim.gw:2820
 						if k == 255 {
 							k = rB
 						} else if k == rR {
@@ -3404,7 +3400,7 @@ run:
 					x = m.g[rO] - 8
 					*xPtr = x
 
-//line mmixsim/mmixsim.gw:2873
+//line mmixsim.gw:2868
 				case UNSAVE:
 					if xx != 0 || yy != 0 {
 						trouble = "!illegal"
@@ -3414,7 +3410,7 @@ run:
 					m.g[rS] = z + 8
 					for k = rZ + 1; ; {
 
-//line mmixsim/mmixsim.gw:2910
+//line mmixsim.gw:2905
 						m.g[rS] -= 8
 						ll = m.memFind(m.g[rS])
 						m.testLoadBkpt(ll[0])
@@ -3448,7 +3444,7 @@ run:
 							}
 						}
 
-//line mmixsim/mmixsim.gw:2882
+//line mmixsim.gw:2877
 						if k == rP {
 							k = rR
 						} else if k == rB {
@@ -3476,11 +3472,11 @@ run:
 					a = m.g[rL]
 					m.g[rG] = Octa(G)
 
-//line mmixsim/mmixsim.gw:2948
+//line mmixsim.gw:2943
 				case SYNCID, SYNCIDI, PREST, PRESTI, SYNCD, SYNCDI, PREGO, PREGOI, PRELD, PRELDI:
 					x = w + Octa(xx)
 
-//line mmixsim/mmixsim.gw:2958
+//line mmixsim.gw:2953
 				case GO, GOI:
 					x = m.instPtr
 					m.instPtr = w
@@ -3497,7 +3493,7 @@ run:
 				case LDVTS, LDVTSI:
 					trouble = "!privileged"
 
-//line mmixsim/mmixsim.gw:2997
+//line mmixsim.gw:2992
 				case TRIP:
 					exc |= hBit
 				case TRAP:
@@ -3512,19 +3508,19 @@ run:
 					z = Octa(zz)
 					a = b + 8
 
-//line mmixsim/mmixsim.gw:3083
+//line mmixsim.gw:3078
 					if argCount[yy] == 3 {
 						mb = m.memArg(b)
 						ma = m.memArg(a)
 					}
 
-//line mmixsim/mmixsim.gw:3011
+//line mmixsim.gw:3006
 
-//line mmixsim/mmixsim.gw:3016
+//line mmixsim.gw:3011
 					switch yy {
 					case Halt:
 
-//line mmixsim/mmixsim.gw:3047
+//line mmixsim.gw:3042
 						if zz == 0 {
 							m.halted, m.breakpoint = true, true
 						} else if zz == 1 {
@@ -3538,7 +3534,7 @@ run:
 							break perform
 						}
 
-//line mmixsim/mmixsim.gw:3019
+//line mmixsim.gw:3014
 						m.g[rBB] = m.g[255]
 					case Fopen:
 						m.g[rBB] = m.io.Fopen(byte(zz), mb, ma)
@@ -3562,11 +3558,11 @@ run:
 						m.g[rBB] = m.io.Ftell(byte(zz))
 					}
 
-//line mmixsim/mmixsim.gw:3012
+//line mmixsim.gw:3007
 					x = m.g[rBB]
 					m.g[255] = x
 
-//line mmixsim/mmixsim.gw:3286
+//line mmixsim.gw:3273
 				case RESUME:
 					if xx != 0 || yy != 0 || zz != 0 {
 						trouble = "!illegal"
@@ -3577,7 +3573,7 @@ run:
 					b = m.g[rX]
 					if b&signBit == 0 {
 
-//line mmixsim/mmixsim.gw:3314
+//line mmixsim.gw:3301
 						rop = int(b >> 56) // the ropcode is the leading byte of rX
 						switch rop {
 						case resumeCont:
@@ -3604,25 +3600,25 @@ run:
 						}
 						resuming = true
 
-//line mmixsim/mmixsim.gw:3296
+//line mmixsim.gw:3283
 					}
 
-//line mmixsim/mmixsim.gw:1505
+//line mmixsim.gw:1504
 				}
 			}
 			if trouble != "" {
 
-//line mmixsim/mmixsim.gw:2978
+//line mmixsim.gw:2973
 				lhs = trouble
 				m.breakpoint, m.tracing = true, true
 				if !m.interacting && !m.interactAfterBreak {
 					m.halted = true
 				}
 
-//line mmixsim/mmixsim.gw:1509
+//line mmixsim.gw:1508
 			}
 
-//line mmixsim/mmixsim.gw:3250
+//line mmixsim.gw:3237
 			if exc&(uBit+xBit) == uBit && m.g[rA]&uBit == 0 {
 				exc &^= uBit
 			}
@@ -3633,7 +3629,7 @@ run:
 				j = exc & (int(Tetra(m.g[rA])) | hBit) // find all exceptions that have been enabled
 				if j != 0 {
 
-//line mmixsim/mmixsim.gw:3265
+//line mmixsim.gw:3252
 					tripping = true
 					for k = 0; j&hBit == 0; j, k = j<<1, k+1 {
 					}
@@ -3652,15 +3648,15 @@ run:
 						w, x, a = m.g[rW], m.g[rX], m.g[255]
 					}
 
-//line mmixsim/mmixsim.gw:3260
+//line mmixsim.gw:3247
 				}
 				m.g[rA] |= Octa(exc >> 8)
 			}
 
-//line mmixsim/mmixsim.gw:3359
+//line mmixsim.gw:3346
 			if m.sclock != 0 || !resuming {
-				m.sclock += Octa(info[op].mems) << 32 // clock goes up by $2^{32}$ for each $\mu$
-				m.sclock += Octa(info[op].oops)       // clock goes up by 1 for each $\upsilon$
+				m.sclock += Octa(info[op].mems) << 32                                        // clock goes up by $2^{32}$ for each $\mu$
+				m.sclock = m.sclock&^0xffffffff | Octa(Tetra(m.sclock)+Tetra(info[op].oops)) // clock goes up by 1 for each $\upsilon$
 				if (loc&signBit == 0 || m.g[rU]&(0x8000<<32) != 0) &&
 					Octa(op)&(m.g[rU]>>48) == m.g[rU]>>56 {
 					const count = 1<<47 - 1
@@ -3672,13 +3668,13 @@ run:
 				m.g[rI] -= Octa(info[op].oops) // interval $\upsilon$ timer counts down
 			}
 
-//line mmixsim/mmixsim.gw:3377
+//line mmixsim.gw:3364
 			if m.tracing {
 				if m.showingSource && m.curLine != 0 {
 					m.showLine()
 				}
 
-//line mmixsim/mmixsim.gw:3400
+//line mmixsim.gw:3387
 				if resuming && op != RESUME {
 					switch rop {
 					case resumeAgain:
@@ -3693,26 +3689,27 @@ run:
 					m.printf("%10d. %016x: %08x (%s) ", int32(ll[0].freq), loc, inst, info[op].name)
 				}
 
-//line mmixsim/mmixsim.gw:3382
+//line mmixsim.gw:3369
 
-//line mmixsim/mmixsim.gw:3422
+//line mmixsim.gw:3409
 				if lhs != "" && lhs[0] == '!' {
 					m.printf("%s instruction!\n", lhs[1:]) // privileged or illegal
+					lhs = ""
 				} else {
 
-//line mmixsim/mmixsim.gw:3447
+//line mmixsim.gw:3435
 					if L != oldL && f&pushPopBit == 0 {
 						m.printf("rL=%d, ", L)
 					}
 
-//line mmixsim/mmixsim.gw:3426
+//line mmixsim.gw:3414
 					fs := info[op].traceFormat
 					if Tetra(z) == 0 && (op == ADDUI || op == ORI) {
 						fs = "%l = %y = %#x" // \.{LDA}, \.{SET}
 					}
 					for p = 0; p < len(fs); p++ {
 
-//line mmixsim/mmixsim.gw:3493
+//line mmixsim.gw:3481
 						if fs[p] != '%' {
 							m.out.WriteByte(fs[p])
 						} else {
@@ -3722,7 +3719,7 @@ run:
 								p++
 								switch fs[p] {
 
-//line mmixsim/mmixsim.gw:3518
+//line mmixsim.gw:3506
 								case '#':
 									style = hex
 									continue charSwitch
@@ -3736,7 +3733,7 @@ run:
 									style = handle
 									continue charSwitch
 
-//line mmixsim/mmixsim.gw:3543
+//line mmixsim.gw:3531
 								case 'a':
 									m.tracePrint(a, style)
 								case 'b':
@@ -3754,7 +3751,7 @@ run:
 								case 'z':
 									m.tracePrint(z, style)
 
-//line mmixsim/mmixsim.gw:3592
+//line mmixsim.gw:3580
 								case '(':
 									m.out.WriteByte(leftParen[roundMode])
 								case ')':
@@ -3783,7 +3780,7 @@ run:
 								case 'r':
 									fs, p = rhs, -1
 
-//line mmixsim/mmixsim.gw:3502
+//line mmixsim.gw:3490
 								default:
 									m.printf("BUG!!") // can't happen
 								}
@@ -3791,7 +3788,7 @@ run:
 							}
 						}
 
-//line mmixsim/mmixsim.gw:3432
+//line mmixsim.gw:3420
 					}
 					if exc != 0 {
 						m.printf(", rA=#%05x", Tetra(m.g[rA]))
@@ -3803,7 +3800,7 @@ run:
 					m.printf("\n")
 				}
 
-//line mmixsim/mmixsim.gw:3383
+//line mmixsim.gw:3370
 				if m.showingStats || m.breakpoint {
 					m.showStats(m.breakpoint)
 				}
@@ -3814,12 +3811,12 @@ run:
 				m.shownLine = -m.gap - 1 // gap will not be filled
 			}
 
-//line mmixsim/mmixsim.gw:1513
+//line mmixsim.gw:1512
 			if resuming && op != RESUME {
 				resuming = false
 			}
 
-//line mmixsim/mmixsim.gw:3691
+//line mmixsim.gw:3679
 			if (m.interrupt.Load() || m.breakpoint) && !resuming {
 				break
 			}
@@ -3830,7 +3827,7 @@ run:
 	}
 	if m.profiling {
 
-//line mmixsim/mmixsim.gw:1367
+//line mmixsim.gw:1366
 		m.printf("\nProgram profile:\n")
 		m.shownFile, m.curFile = -1, -1
 		m.shownLine, m.curLine = 0, 0
@@ -3839,14 +3836,14 @@ run:
 		m.impliedLoc = negOne
 		m.printFreqs(m.memRoot)
 
-//line mmixsim/mmixsim.gw:3701
+//line mmixsim.gw:3689
 	}
 	if m.interacting || m.profiling || m.showingStats {
 		m.showStats(true)
 	}
 	return int(int32(Tetra(m.g[255]))) // provide rudimentary feedback for non-interactive runs
 
-//line mmixsim/mmixsim.gw:93
+//line mmixsim.gw:93
 }
 
 func main() {

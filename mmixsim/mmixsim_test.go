@@ -1,4 +1,4 @@
-//line mmixsim/mmixsim.gw:4743
+//line mmixsim.gw:4727
 package main
 
 import (
@@ -32,7 +32,7 @@ func writeMMO(t *testing.T, name string, main Octa, code ...Tetra) {
 	}
 }
 
-//line mmixsim/mmixsim.gw:4783
+//line mmixsim.gw:4767
 func TestSilly(t *testing.T) {
 	var files [3][]byte
 	for i, name := range []string{"silly.mms", "silly.run", "silly.out"} {
@@ -70,7 +70,7 @@ func TestSilly(t *testing.T) {
 	}
 }
 
-//line mmixsim/mmixsim.gw:4821
+//line mmixsim.gw:4805
 const sillyMMOHex = `
 98090101 6ab7bebd 98012001 00000000 2404fc01 3f04fc01 80818283 84858687
 88898a8b 8c8d8e8f f0000002 f8000000 5f030405 97030405 9f28f305 ef28f305
@@ -117,7 +117,7 @@ fe010004 f2030010 240a0304 f6040001 f80b0003 980a00f1 20000000 00000000
 20660f66 f9872075 0f70f888 1f79f38d 0f7af28e 20736020 69206720 5f206e20
 610f6efa 866d2061 206c0f6c fe820000 980c004f`
 
-//line mmixsim/mmixsim.gw:4872
+//line mmixsim.gw:4856
 var helloCode = []Tetra{
 	0x8fff0100,                         // |LDOU $255,argv,0|
 	0x00000701,                         // |TRAP 0,Fputs,StdOut|
@@ -158,7 +158,7 @@ const helloTrace = "" +
 	"  5 instructions, 1 mem, 17 oops; 0 good guesses, 0 bad\n" +
 	"  (halted at location #0000000000000110)\n"
 
-//line mmixsim/mmixsim.gw:4915
+//line mmixsim.gw:4899
 func TestBadInputs(t *testing.T) {
 	t.Chdir(t.TempDir())
 	_, errs, code := simulate(t, "")
@@ -182,19 +182,18 @@ func TestBadInputs(t *testing.T) {
 	}
 }
 
-//line mmixsim/mmixsim.gw:4946
-func TestOddities(t *testing.T) {
+//line mmixsim.gw:4927
+func TestCorrections(t *testing.T) {
 	t.Chdir(t.TempDir())
 	writeMMO(t, "ovf.mmo", 0x100,
 		0xe0017fff, // |SETH $1,#7fff|
 		0x20020101, // |ADD $2,$1,$1|
 		0x00000000) // |TRAP 0,Halt,0|
-	if out, _, _ := simulate(t, "", "-e", "ovf"); out != "" {
-		t.Errorf("-e가 무언가를 추적했다:\n%s", out)
-	}
-	out, _, _ := simulate(t, "", "-eff00", "ovf")
-	if !strings.Contains(out, "(ADD) rL=3, $2=l[2] = ") {
-		t.Errorf("-eff00의 출력:\n%s", out)
+	for opt, traced := range map[string]bool{"-e": true, "-e40": true, "-ebf": false} {
+		out, _, _ := simulate(t, "", opt, "ovf")
+		if strings.Contains(out, "(ADD) rL=3, $2=l[2] = ") != traced {
+			t.Errorf("%s의 출력:\n%s", opt, out)
+		}
 	}
 	writeMMO(t, "priv.mmo", 0x100,
 		0xe3010005, // |SETL $1,5|
@@ -203,11 +202,11 @@ func TestOddities(t *testing.T) {
 		0xfd000000, // |SWYM|
 		0xf0000001, // |JMP @+4|
 		0x00000000) // |TRAP 0,Halt,0|
-	out, _, _ = simulate(t, "c\nc\nrG=40\nq\n", "-i", "-t9", "priv")
+	out, _, _ := simulate(t, "c\nc\nrG=40\nq\n", "-i", "-t9", "priv")
 	for _, want := range []string{
-		"000000000000010c: fd000000 (SWYM) privileged instruction!\n",
-		"0000000000000114: 00000000 (TRAP) privileged instruction!\n",
-		"mmix> g[19]=255\n"} {
+		"0000000000000108: 00010203 (TRAP) privileged instruction!\n",
+		"000000000000010c: fd000000 (SWYM) \n",
+		"mmix> g[19]=40\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q가 없다:\n%s", want, out)
 		}
