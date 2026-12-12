@@ -1290,8 +1290,7 @@ filenamePassed [256]bool // has a filename been recorded in the output?
 (있다면) 앞선 참조의 일부인지를 알려 준다.
 
 보충: 특수 모드에서는 목적 파일의 위치 대신 특수 데이터 안의 바이트 수 |specModeLoc|을
-위치로 쓴다. 맞춤이 어긋나면 붙잡아 둔 바이트들을 내보내고 다음 경계로 건너뛰는데, 바이트
-하나 뒤에 와이드가 오는 경우만은 빈 바이트 하나를 끼워 같은 테트라 안에 둔다. 보통 모드에서는
+위치로 쓴다. 특수 데이터는 맞추지 않고 이어 붙이므로, 테트라바이트가 찰 때마다 내보낸다. 보통 모드에서는
 |curLoc|의 맨 위 세 비트가 0일 때, 곧 세그먼트~0에 어셈블할 때만 줄 번호를 동기화한다.
 
 @<함수들@>=
@@ -1299,16 +1298,6 @@ func (a *assembler) assemble(k int, dat Tetra, xBits byte) {
 	var l int
 	if a.specMode {
 		l = int(a.specModeLoc)
-		if l&(k-1) != 0 {
-			if a.heldBits == 1 && k == 2 {
-				l++
-				a.specModeLoc, a.holdBuf[1], a.heldBits = Tetra(l), 0, 3
-			} else {
-				l = (l + k) & -k
-				a.specModeLoc = Tetra(l)
-				a.mmoClear()
-			}
-		}
 	} else {
 		l = int(Tetra(a.curLoc))
 		@<|curLoc|와 |mmoCurLoc|이 같은 테트라바이트를 가리키게 한다@>
@@ -1329,11 +1318,13 @@ for j := 0; j < k; j++ {
 	jj := (l + j) & 3
 	a.holdBuf[jj] = byte(dat >> (8 * (k - 1 - j)))
 	a.heldBits |= 1 << jj
-	a.listingBits |= 1 << jj
-}
-a.listingBits |= xBits
-if (l+k)&3 == 0 {
-	a.mmoClear()
+	a.listingBits |= 1<<jj | xBits
+	if (l+j+1)&3 == 0 {
+		if a.listingFile != nil {
+			a.listingClear()
+		}
+		a.mmoClear()
+	}
 }
 
 @ @<|curLoc|와 |mmoCurLoc|이...@>=
@@ -2597,14 +2588,9 @@ func() {
 	@<연산을 수행한다@>
 }()
 
-@ 보충: 레이블 필드 다음의 공백 하나는 무조건 건너뛴다(|p++|). 레이블 필드가 줄 전체를
-차지하면 이때 |p|가 줄 끝의 널 문자를 넘어간다. 원본의 버퍼는 |fgets|가 줄바꿈 문자 뒤에
-붙인 널 문자 덕분에 대개 그다음 칸도 널 문자였다. 그러나 파일이 줄바꿈 문자 없이 끝나면
-그 칸에는 {\it 앞 줄의 찌꺼기\/}가 남아 있다. 옮긴이가 확인해 보니, 원본은 `\.{Main
-SWYM 1,2,3}' 다음에 줄바꿈 없이 `\.{abc}'로 끝나는 파일을 받으면 `\.{abc}'를 레이블로
-삼아 \.{SWYM 1,2,3}을 한 번 더 어셈블했다. 이 한글판은 줄 끝에 늘 널 문자 둘을 두므로,
-그런 경우에도 줄바꿈이 있을 때처럼 ``no opcode'' 경고를 낸다. 이것이 입력 버퍼에 두 칸을
-더 잡은 까닭이다.
+@ 보충: 커누스의 원본은 레이블 필드 다음의 문자 하나를 무조건 건너뛰었다. 그래서 파일이
+줄바꿈 문자 없이 레이블만 있는 줄로 끝나면 앞 줄의 찌꺼기를 읽었다. 지금은 공백일 때만
+건너뛴다.
 
 @<레이블 필드를 훑는다...@>=
 if a.buffer[p] == 0 {
@@ -2629,7 +2615,8 @@ if len(a.labField) > 0 && isDigit(a.labField[0]) &&
 	a.derr("improper local label `%s'", a.labField)
 @.improper local label...@>
 }
-for p++; isSpace(a.buffer[p]); p++ {
+for isSpace(a.buffer[p]) {
+	p++
 }
 
 @ 연산 코드 필드는 오류 메시지에서 기호로 된 연산 코드를 언급하고 싶을 수 있으므로 별도의
@@ -2763,9 +2750,9 @@ if v != 0 && j < 255 {
 
 보충: \.{IS}와 \.{GREG}의 레이블은 현재 위치가 아니라 피연산자의 값이나 레지스터 번호를
 받는다. 원본은 그 값을 잠깐 |cur_loc|에 넣어 두고 레이블을 정의한 뒤 |acc|에 보관해 둔
-현재 위치를 되돌렸다. 그런데 이 절 안에서 오류가 나면 되돌리기 전에 건너뛰게 된다. 이를테면
-\.{x IS 5} 다음에 \.{x IS 6}이 오면 ``already defined'' 오류가 나고 현재 위치가 6으로
-남는다. 이 한글판도 원본과 같이 동작한다.
+현재 위치를 되돌린다. 이 절 안에서 오류가 나면 건너뛰기 전에 되돌려야 한다. 원본은 경고만
+내는 ``redefinition'' 앞에서도 되돌리므로, 이미 쓴 |Fputs|를 \.{Fputs IS 5}로 다시 정의하면
+5가 아니라 현재 위치를 받는다. 여기서는 정말로 건너뛸 때만 되돌린다.
 
 @<레이블을 정의한다@>=
 newLink := defined
@@ -2799,6 +2786,7 @@ switch {
 case pp.link == defined || pp.link == register:
 	if pp.equiv != a.curLoc || pp.link != newLink {
 		if pp.serial != 0 {
+			a.curLoc = acc
 			a.derr("symbol `%s' is already defined", a.labField)
 @.symbol...already defined@>
 		}
@@ -2812,6 +2800,7 @@ case pp.link == predefined:
 	pp.serial = a.serialNumber
 case pp.link != nil:
 	if newLink == register {
+		a.curLoc = acc
 		a.err("future reference cannot be to a register")
 @.future reference cannot...@>
 	}
@@ -3772,8 +3761,8 @@ Symbol table:
 
 @ 오류 메시지를 두루 건드리는 프로그램이다. 경고는 목적 파일을 만드는 것을 막지 않고, 오류는
 그 명령의 나머지를 건너뛴다. 기대하는 표준 오류는 원본 \CEE/ 어셈블러가 낸 것이다. 마지막 줄
-\.{w}의 값 \Hex{c}는 ``레이블을 정의한다'' 절에서 말한 원본의 동작, 곧 \.{z IS 6}의 오류 뒤에
-현재 위치가 6으로 남는 것을 보여 준다.
+\.{w}의 값 \Hex{14}는 ``레이블을 정의한다'' 절에서 말한 대로, \.{z IS 6}의 오류 뒤에 현재
+위치가 되돌아온 것을 보여 준다.
 
 @(mmixal_test.go@>=
 func TestErrorMessages(t *testing.T) {
@@ -3781,7 +3770,7 @@ func TestErrorMessages(t *testing.T) {
 	if code != 8 || stderr != errsErr {
 		t.Errorf("종료 코드 %d, 표준 오류:\n%s", code, stderr)
 	}
-	if !strings.Contains(lst, " Foo:w = #000000000000000c (7)\n") {
+	if !strings.Contains(lst, " Foo:w = #0000000000000014 (7)\n") {
 		t.Errorf("기호표가 다르다:\n%s", lst)
 	}
 }
@@ -3824,8 +3813,8 @@ const errsErr = `"errs.mms", line 1: Z field is undefined!
 (8 errors were found.)
 `
 
-@ 마지막 줄이 줄바꿈 없이 레이블만으로 끝나는 경우다. 원본은 앞 줄의 찌꺼기를 읽어 \.{SWYM}을
-한 번 더 어셈블했지만, 이 한글판은 경고를 내고 레이블을 무시한다. 목적 파일에는 \.{SWYM}이
+@ 마지막 줄이 줄바꿈 없이 레이블만으로 끝나는 경우다. 커누스의 원본은 앞 줄의 찌꺼기를 읽어 \.{SWYM}을
+한 번 더 어셈블했지만, 지금은 경고를 내고 레이블을 무시한다. 목적 파일에는 \.{SWYM}이
 하나만 있어야 한다. 끝으로 인자가 모자라면 사용법을 알려 주고 $-1$을 돌려준다.
 
 @(mmixal_test.go@>=

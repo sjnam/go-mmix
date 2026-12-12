@@ -522,3 +522,38 @@ fixed already in the June 2025 release.
 - **mmix-arith §49:** the "tricky but OK" test `d>53` is now `d>54`
   (line 863). With the old test, $-2^{64}+1853.1765$ gave
   `c3f0000000000000`.
+
+## Found in the version of November 2026
+
+Martin Ruckert's repository <https://gitlab.lrz.de/mmix/mmixware> includes
+fixes for most of the items above (commit `a492025`, 2026-11-30). The following
+was found in that version on 2026-12-12.
+
+- **mmixal, redefining a predefined symbol with IS or GREG:** "Define the
+  label" (line 2735) now restores `cur_loc=acc` before it reports an error.
+  But "redefinition of predefined symbol" is only a warning, so `derr` does
+  not jump to `bypass`; the section goes on and stores `cur_loc`, which is no
+  longer the operand, as the new equivalent.
+- **Reproduce:** assemble the program below with `-l`. The listing shows
+  `Fputs = #0000000000000104`, the current location, and the `SETL` becomes
+  `e3010104`. The June 2025 release gives 5 and `e3010005`.
+
+  ```text
+          LOC   #100
+  Main    TRAP  0,Fputs,StdOut
+  Fputs   IS    5
+          SETL  $1,Fputs
+  ```
+
+- **Proposed patch:** restore `cur_loc` only when the rest is bypassed.
+
+  ```text
+  @x
+        cur_loc=acc;
+        if (pp->serial) derr("symbol `%s' is already defined",lab_field);
+  @y
+        if (pp->serial) {
+          cur_loc=acc; derr("symbol `%s' is already defined",lab_field);
+        }
+  @z
+  ```

@@ -1,4 +1,4 @@
-//line mmixal/mmixal.gw:38
+//line mmixal.gw:38
 package main
 
 import (
@@ -11,34 +11,34 @@ import (
 	"github.com/sjnam/go-mmix/mmixarith"
 )
 
-//line mmixal/mmixal.gw:785
+//line mmixal.gw:785
 type (
 	Tetra = mmixarith.Tetra
 	Octa  = mmixarith.Octa
 
-//line mmixal/mmixal.gw:788
+//line mmixal.gw:788
 )
 
-//line mmixal/mmixal.gw:825
+//line mmixal.gw:825
 type assembler struct {
 
-//line mmixal/mmixal.gw:830
+//line mmixal.gw:830
 	buffer      []byte // raw input of the current line
 	bufPtr      int    // current position within |buffer|
 	labField    []byte // copy of the label field of the current instruction
 	opField     []byte // copy of the opcode field of the current instruction
 	operandList []byte // copy of the operand field of the current instruction (null-terminated)
 
-//line mmixal/mmixal.gw:905
+//line mmixal.gw:905
 	curFile          int  // index of the current file in |filename|
 	lineNo           int  // current position in the file
 	lineListed       bool // have we listed the buffer contents?
 	longWarningGiven bool // have we given the hint about \.{-b}?
 
-//line mmixal/mmixal.gw:914
+//line mmixal.gw:914
 	filename []string // source file names, including those in line directives
 
-//line mmixal/mmixal.gw:1002
+//line mmixal.gw:1002
 	curLoc      Octa    // current location of assembled output
 	listingLoc  Octa    // current location on the listing
 	holdBuf     [4]byte // assembled bytes
@@ -47,53 +47,53 @@ type assembler struct {
 	specMode    bool    // are we between \.{BSPEC} and \.{ESPEC}?
 	specModeLoc Tetra   // number of bytes in the current special output
 
-//line mmixal/mmixal.gw:1137
+//line mmixal.gw:1137
 	errCount int // this many errors were found
 
-//line mmixal/mmixal.gw:1184
+//line mmixal.gw:1184
 	mmoBuf [4]byte // tetrabyte waiting to be output
 	mmoPtr int     // bytes counted while outputting the symbol table
 
-//line mmixal/mmixal.gw:1283
+//line mmixal.gw:1283
 	mmoCurLoc      Octa      // current location in the object file
 	mmoLineNo      int       // current line number in the \.{mmo} output so far
 	mmoCurFile     int       // index of the current file in the \.{mmo} output so far
 	filenamePassed [256]bool // has a filename been recorded in the output?
 
-//line mmixal/mmixal.gw:1365
+//line mmixal.gw:1356
 	trieRoot  *trieNode // root of the trie
 	opRoot    *trieNode // root of subtrie for opcodes
 	curPrefix *trieNode // root of subtrie for unqualified symbols
 
-//line mmixal/mmixal.gw:1464
+//line mmixal.gw:1455
 	serialNumber int
 
-//line mmixal/mmixal.gw:1927
+//line mmixal.gw:1918
 	symBuf []byte // the characters of a symbol, gathered along middle branches
 
-//line mmixal/mmixal.gw:2045
+//line mmixal.gw:2036
 	opStack  []stackOp // stack for pending operators
 	opPtr    int       // number of items on |opStack|
 	valStack []valNode // stack for pending operands
 	valPtr   int       // number of items on |valStack|
 	rtOp     stackOp   // newly scanned operator
 
-//line mmixal/mmixal.gw:2230
+//line mmixal.gw:2221
 	forwardLocalHost, backwardLocalHost [10]trieNode
 	forwardLocal, backwardLocal         [10]symNode
 
-//line mmixal/mmixal.gw:2667
+//line mmixal.gw:2654
 	opcode Tetra // numeric code for \MMIX\ operation or \MMIXAL\ pseudo-op
 	opBits Tetra // flags describing an operator's special characteristics
 
-//line mmixal/mmixal.gw:3031
+//line mmixal.gw:3020
 	z, y, x, yz, xyz Tetra // pieces for assembly
 	futureBits       int   // places where there are future references
 
-//line mmixal/mmixal.gw:3377
+//line mmixal.gw:3366
 	gregVal [256]Octa // initial values of global registers
 
-//line mmixal/mmixal.gw:3576
+//line mmixal.gw:3565
 	stderr      io.Writer     // where error messages are written
 	srcFileName string        // name of the \MMIXAL\ input file
 	objFileName string        // name of the binary output file
@@ -104,65 +104,65 @@ type assembler struct {
 	expanding   bool          // are we expanding instructions when base address fail?
 	bufSize     int           // maximum number of characters per line of input
 
-//line mmixal/mmixal.gw:3619
+//line mmixal.gw:3608
 	greg    int // global register allocator
 	curGreg int // global register just allocated
 	lreg    int // local register allocator
 
-//line mmixal/mmixal.gw:827
+//line mmixal.gw:827
 }
 
-//line mmixal/mmixal.gw:1094
+//line mmixal.gw:1094
 type bypassSignal struct{} // a signal to skip the rest of the current instruction
 type fatalSignal struct{}  // a signal to end the assembly
 
-//line mmixal/mmixal.gw:1354
+//line mmixal.gw:1345
 type trieNode struct {
 	ch               uint16    // the (possibly wyde) character stored here
 	left, mid, right *trieNode // downward in a ternary trie
 	sym              *symNode  // equivalents of symbols
 }
 
-//line mmixal/mmixal.gw:1429
+//line mmixal.gw:1420
 type symNode struct {
 	serial int      // serial number of symbol; type number for fixups
 	link   *symNode // |defined| status or link to fixup
 	equiv  Octa     // the equivalent value
 }
 
-//line mmixal/mmixal.gw:1513
+//line mmixal.gw:1504
 type opSpec struct {
 	name string // symbolic opcode
 	code Tetra  // numeric opcode
 	bits Tetra  // treatment of operands
 }
 
-//line mmixal/mmixal.gw:1679
+//line mmixal.gw:1670
 type predefSpec struct {
 	name string
 	h, l Tetra
 }
 
-//line mmixal/mmixal.gw:1990
+//line mmixal.gw:1981
 type stackOp int
 
-//line mmixal/mmixal.gw:1991
+//line mmixal.gw:1982
 type prec int
 
-//line mmixal/mmixal.gw:1992
+//line mmixal.gw:1983
 type stat int
 
-//line mmixal/mmixal.gw:1993
+//line mmixal.gw:1984
 type valNode struct {
 	equiv  Octa      // current value
 	link   *trieNode // trie reference for symbol
 	status stat      // |pure|, |regVal|, |undefined|
 }
 
-//line mmixal/mmixal.gw:559
+//line mmixal.gw:559
 const mm = 0x98 // the escape code of loader commands
 
-//line mmixal/mmixal.gw:741
+//line mmixal.gw:741
 const (
 	lopQuote = 0x0 // the quotation lopcode
 	lopLoc   = 0x1 // the location lopcode
@@ -179,17 +179,17 @@ const (
 	lopEnd   = 0xc // the end-it-all lopcode
 )
 
-//line mmixal/mmixal.gw:961
+//line mmixal.gw:961
 const filenameMax = 1024
 
-//line mmixal/mmixal.gw:1443
+//line mmixal.gw:1434
 const (
 	fixO   = 0 // |serial| code for octabyte fixup
 	fixYZ  = 1 // |serial| code for relative fixup
 	fixXYZ = 2 // |serial| code for \.{JMP} fixup
 )
 
-//line mmixal/mmixal.gw:1486
+//line mmixal.gw:1477
 const (
 	relAddrBit  = 0x1      // is YZ or XYZ relative?
 	immedBit    = 0x2      // should opcode be immediate if Z or YZ not register?
@@ -213,7 +213,7 @@ const (
 	specBit     = 0x100000 // is this opcode allowed in \.{SPEC} mode?
 )
 
-//line mmixal/mmixal.gw:1520
+//line mmixal.gw:1511
 const (
 	SET = 0x100 + iota
 	IS
@@ -228,10 +228,10 @@ const (
 	TETRA
 	OCTA
 
-//line mmixal/mmixal.gw:1533
+//line mmixal.gw:1524
 )
 
-//line mmixal/mmixal.gw:2000
+//line mmixal.gw:1991
 const (
 	negate stackOp = iota
 	serialize
@@ -253,7 +253,7 @@ const (
 	outerRP
 	innerRP
 
-//line mmixal/mmixal.gw:2020
+//line mmixal.gw:2011
 )
 
 const (
@@ -262,7 +262,7 @@ const (
 	strong
 	unary
 
-//line mmixal/mmixal.gw:2027
+//line mmixal.gw:2018
 )
 
 const (
@@ -270,30 +270,30 @@ const (
 	regVal
 	undefined
 
-//line mmixal/mmixal.gw:2033
+//line mmixal.gw:2024
 )
 
-//line mmixal/mmixal.gw:3245
+//line mmixal.gw:3234
 const (
 	SETH = 0xe0
 	SETL = 0xe3
 	ORH  = 0xe8
 	ORL  = 0xeb
 
-//line mmixal/mmixal.gw:3250
+//line mmixal.gw:3239
 )
 
-//line mmixal/mmixal.gw:1436
+//line mmixal.gw:1427
 var (
 	defined    = new(symNode) // code value for octabyte equivalents
 	register   = new(symNode) // code value for register-number equivalents
 	predefined = new(symNode) // code value for not-yet-used predefined equivalents
 )
 
-//line mmixal/mmixal.gw:1549
+//line mmixal.gw:1540
 var opInitTable = []opSpec{
 
-//line mmixal/mmixal.gw:1554
+//line mmixal.gw:1545
 	{"TRAP", 0x00, 0x27554}, {"FCMP", 0x01, 0x240a8}, {"FUN", 0x02, 0x240a8}, {"FEQL", 0x03, 0x240a8},
 
 	{"FADD", 0x04, 0x240a8}, {"FIX", 0x05, 0x26288}, {"FSUB", 0x06, 0x240a8}, {"FIXU", 0x07, 0x26288},
@@ -310,7 +310,7 @@ var opInitTable = []opSpec{
 
 	{"2ADDU", 0x28, 0x240a2}, {"4ADDU", 0x2a, 0x240a2}, {"8ADDU", 0x2c, 0x240a2}, {"16ADDU", 0x2e, 0x240a2},
 
-//line mmixal/mmixal.gw:1572
+//line mmixal.gw:1563
 	{"CMP", 0x30, 0x240a2}, {"CMPU", 0x32, 0x240a2}, {"NEG", 0x34, 0x26082}, {"NEGU", 0x36, 0x26082},
 
 	{"SL", 0x38, 0x240a2}, {"SLU", 0x3a, 0x240a2}, {"SR", 0x3c, 0x240a2}, {"SRU", 0x3e, 0x240a2},
@@ -327,7 +327,7 @@ var opInitTable = []opSpec{
 
 	{"CSNN", 0x68, 0x240a2}, {"CSNZ", 0x6a, 0x240a2}, {"CSNP", 0x6c, 0x240a2}, {"CSEV", 0x6e, 0x240a2},
 
-//line mmixal/mmixal.gw:1590
+//line mmixal.gw:1581
 	{"ZSN", 0x70, 0x240a2}, {"ZSZ", 0x72, 0x240a2}, {"ZSP", 0x74, 0x240a2}, {"ZSOD", 0x76, 0x240a2},
 
 	{"ZSNN", 0x78, 0x240a2}, {"ZSNZ", 0x7a, 0x240a2}, {"ZSNP", 0x7c, 0x240a2}, {"ZSEV", 0x7e, 0x240a2},
@@ -344,7 +344,7 @@ var opInitTable = []opSpec{
 
 	{"STT", 0xa8, 0xa60a2}, {"STTU", 0xaa, 0xa60a2}, {"STO", 0xac, 0xa60a2}, {"STOU", 0xae, 0xa60a2},
 
-//line mmixal/mmixal.gw:1608
+//line mmixal.gw:1599
 	{"STSF", 0xb0, 0xa60a2}, {"STHT", 0xb2, 0xa60a2}, {"STCO", 0xb4, 0xa6022}, {"STUNC", 0xb6, 0xa60a2},
 
 	{"SYNCD", 0xb8, 0xa6022}, {"PREST", 0xba, 0xa6022}, {"SYNCID", 0xbc, 0xa6022}, {"PUSHGO", 0xbe, 0xa6062},
@@ -361,7 +361,7 @@ var opInitTable = []opSpec{
 
 	{"INCH", 0xe4, 0x22080}, {"INCMH", 0xe5, 0x22080}, {"INCML", 0xe6, 0x22080}, {"INCL", 0xe7, 0x22080},
 
-//line mmixal/mmixal.gw:1626
+//line mmixal.gw:1617
 	{"ORH", 0xe8, 0x22080}, {"ORMH", 0xe9, 0x22080}, {"ORML", 0xea, 0x22080}, {"ORL", 0xeb, 0x22080},
 
 	{"ANDNH", 0xec, 0x22080}, {"ANDNMH", 0xed, 0x22080}, {"ANDNML", 0xee, 0x22080}, {"ANDNL", 0xef, 0x22080},
@@ -382,35 +382,35 @@ var opInitTable = []opSpec{
 
 	{"GREG", GREG, 0x101000}, {"LOCAL", LOCAL, 0x141800},
 
-//line mmixal/mmixal.gw:1551
+//line mmixal.gw:1542
 }
 
-//line mmixal/mmixal.gw:1673
+//line mmixal.gw:1664
 var specialName = [32]string{"rB", "rD", "rE", "rH", "rJ", "rM", "rR", "rBB",
 	"rC", "rN", "rO", "rS", "rI", "rT", "rTT", "rK", "rQ", "rU", "rV", "rG", "rL",
 	"rA", "rF", "rP", "rW", "rX", "rY", "rZ", "rWW", "rXX", "rYY", "rZZ"}
 
-//line mmixal/mmixal.gw:1688
+//line mmixal.gw:1679
 var predefs = []predefSpec{
 	{"ROUND_CURRENT", 0, 0}, {"ROUND_OFF", 0, 1}, {"ROUND_UP", 0, 2},
 	{"ROUND_DOWN", 0, 3}, {"ROUND_NEAR", 0, 4},
 
-//line mmixal/mmixal.gw:1693
+//line mmixal.gw:1684
 	{"Inf", 0x7ff00000, 0},
 
 	{"Data_Segment", 0x20000000, 0}, {"Pool_Segment", 0x40000000, 0},
 	{"Stack_Segment", 0x60000000, 0},
 
-//line mmixal/mmixal.gw:1699
+//line mmixal.gw:1690
 	{"D_BIT", 0, 0x80}, {"V_BIT", 0, 0x40}, {"W_BIT", 0, 0x20}, {"I_BIT", 0, 0x10},
 	{"O_BIT", 0, 0x08}, {"U_BIT", 0, 0x04}, {"Z_BIT", 0, 0x02}, {"X_BIT", 0, 0x01},
 
-//line mmixal/mmixal.gw:1703
+//line mmixal.gw:1694
 	{"D_Handler", 0, 0x10}, {"V_Handler", 0, 0x20}, {"W_Handler", 0, 0x30},
 	{"I_Handler", 0, 0x40}, {"O_Handler", 0, 0x50}, {"U_Handler", 0, 0x60},
 	{"Z_Handler", 0, 0x70}, {"X_Handler", 0, 0x80},
 
-//line mmixal/mmixal.gw:1709
+//line mmixal.gw:1700
 	{"StdIn", 0, 0}, {"StdOut", 0, 1}, {"StdErr", 0, 2},
 
 	{"TextRead", 0, 0}, {"TextWrite", 0, 1}, {"BinaryRead", 0, 2},
@@ -420,15 +420,15 @@ var predefs = []predefSpec{
 	{"Fgets", 0, 4}, {"Fgetws", 0, 5}, {"Fwrite", 0, 6}, {"Fputs", 0, 7},
 	{"Fputws", 0, 8}, {"Fseek", 0, 9}, {"Ftell", 0, 10},
 
-//line mmixal/mmixal.gw:1719
+//line mmixal.gw:1710
 }
 
-//line mmixal/mmixal.gw:2056
+//line mmixal.gw:2047
 var precedence = [...]prec{unary, unary, unary, unary, zero,
 	weak, weak, strong, strong, strong, strong, strong, strong, strong, weak, weak,
 	zero, zero, zero}
 
-//line mmixal/mmixal.gw:874
+//line mmixal.gw:874
 func cstrlen(b []byte) int {
 	for i, c := range b {
 		if c == 0 {
@@ -440,18 +440,18 @@ func cstrlen(b []byte) int {
 
 func cstr(b []byte) string { return string(b[:cstrlen(b)]) }
 
-//line mmixal/mmixal.gw:975
+//line mmixal.gw:975
 func isSpace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'
 }
 
-//line mmixal/mmixal.gw:978
+//line mmixal.gw:978
 func isDigit(c byte) bool { return '0' <= c && c <= '9' }
 
-//line mmixal/mmixal.gw:979
+//line mmixal.gw:979
 func isXDigit(c byte) bool { return isDigit(c) || 'a' <= c && c <= 'f' || 'A' <= c && c <= 'F' }
 
-//line mmixal/mmixal.gw:992
+//line mmixal.gw:992
 func (a *assembler) flushListingLine(s string) {
 	if a.lineListed {
 		fmt.Fprintf(a.listingFile, "\n")
@@ -461,7 +461,7 @@ func (a *assembler) flushListingLine(s string) {
 	}
 }
 
-//line mmixal/mmixal.gw:1018
+//line mmixal.gw:1018
 func (a *assembler) listingClear() {
 	var j, k int
 	for k = 0; k < 4; k++ {
@@ -473,14 +473,14 @@ func (a *assembler) listingClear() {
 		fmt.Fprintf(a.listingFile, "         ")
 	} else {
 
-//line mmixal/mmixal.gw:1053
+//line mmixal.gw:1053
 		if (a.curLoc^a.listingLoc)&^0xfff != 0 {
 			fmt.Fprintf(a.listingFile, "%016x:", a.curLoc&^3|Octa(k))
 			a.flushListingLine("  ")
 		}
 		a.listingLoc = a.curLoc&^3 | Octa(k)
 
-//line mmixal/mmixal.gw:1029
+//line mmixal.gw:1029
 		fmt.Fprintf(a.listingFile, " ...%03x: ", Tetra(a.listingLoc)&0xffc|Tetra(k))
 	}
 	for j = 0; j < 4; j++ {
@@ -497,7 +497,7 @@ func (a *assembler) listingClear() {
 	a.listingBits = 0
 }
 
-//line mmixal/mmixal.gw:1076
+//line mmixal.gw:1076
 func (a *assembler) err(m string) {
 	a.reportError(m)
 	if m[0] != '*' {
@@ -515,7 +515,7 @@ func (a *assembler) fatal(format string, args ...any) {
 
 func ch(c byte) string { return string([]byte{c}) }
 
-//line mmixal/mmixal.gw:1101
+//line mmixal.gw:1101
 func (a *assembler) reportError(message string) {
 	name := "(nofile)"
 	if a.curFile < len(a.filename) {
@@ -532,7 +532,7 @@ func (a *assembler) reportError(message string) {
 	}
 	if a.listingFile != nil {
 
-//line mmixal/mmixal.gw:1124
+//line mmixal.gw:1124
 		if !a.lineListed {
 			a.flushListingLine("****************** ")
 		}
@@ -545,14 +545,14 @@ func (a *assembler) reportError(message string) {
 			fmt.Fprintf(a.listingFile, "********** error: %s!\n", message)
 		}
 
-//line mmixal/mmixal.gw:1117
+//line mmixal.gw:1117
 	}
 	if message[0] == '!' {
 		panic(fatalSignal{})
 	}
 }
 
-//line mmixal/mmixal.gw:1148
+//line mmixal.gw:1148
 func (a *assembler) mmoWrite(buf []byte) {
 	if _, err := a.objFile.Write(buf); err != nil {
 		a.fatal("Can't write on %s", a.objFileName)
@@ -560,7 +560,7 @@ func (a *assembler) mmoWrite(buf []byte) {
 	}
 }
 
-//line mmixal/mmixal.gw:1160
+//line mmixal.gw:1160
 func (a *assembler) mmoClear() {
 	if a.holdBuf[0] == mm {
 		a.mmoWrite([]byte{mm, lopQuote, 0, 1})
@@ -584,7 +584,7 @@ func (a *assembler) mmoOut() {
 	a.mmoWrite(a.mmoBuf[:])
 }
 
-//line mmixal/mmixal.gw:1190
+//line mmixal.gw:1190
 func (a *assembler) mmoTetra(t Tetra) {
 	a.mmoBuf = [4]byte{byte(t >> 24), byte(t >> 16), byte(t >> 8), byte(t)}
 	a.mmoOut()
@@ -608,7 +608,7 @@ func (a *assembler) mmoLopp(x byte, yz uint16) { // output a loader operation wi
 	a.mmoOut()
 }
 
-//line mmixal/mmixal.gw:1219
+//line mmixal.gw:1219
 func (a *assembler) mmoLoc() {
 	if a.heldBits != 0 {
 		a.mmoClear()
@@ -630,14 +630,14 @@ func (a *assembler) mmoLoc() {
 	a.mmoCurLoc = a.curLoc
 }
 
-//line mmixal/mmixal.gw:1244
+//line mmixal.gw:1244
 func (a *assembler) mmoSync() {
 	if a.curFile != a.mmoCurFile {
 		if a.filenamePassed[a.curFile] {
 			a.mmoLop(lopFile, byte(a.curFile), 0)
 		} else {
 
-//line mmixal/mmixal.gw:1266
+//line mmixal.gw:1266
 			name := a.filename[a.curFile]
 			a.mmoLop(lopFile, byte(a.curFile), byte((len(name)+3)>>2))
 			j := 0
@@ -654,7 +654,7 @@ func (a *assembler) mmoSync() {
 				a.mmoOut()
 			}
 
-//line mmixal/mmixal.gw:1250
+//line mmixal.gw:1250
 			a.filenamePassed[a.curFile] = true
 		}
 		a.mmoCurFile = a.curFile
@@ -670,48 +670,40 @@ func (a *assembler) mmoSync() {
 	}
 }
 
-//line mmixal/mmixal.gw:1298
+//line mmixal.gw:1297
 func (a *assembler) assemble(k int, dat Tetra, xBits byte) {
 	var l int
 	if a.specMode {
 		l = int(a.specModeLoc)
-		if l&(k-1) != 0 {
-			if a.heldBits == 1 && k == 2 {
-				l++
-				a.specModeLoc, a.holdBuf[1], a.heldBits = Tetra(l), 0, 3
-			} else {
-				l = (l + k) & -k
-				a.specModeLoc = Tetra(l)
-				a.mmoClear()
-			}
-		}
 	} else {
 		l = int(Tetra(a.curLoc))
 
-//line mmixal/mmixal.gw:1340
+//line mmixal.gw:1331
 		if (a.curLoc^a.mmoCurLoc)&^3 != 0 {
 			a.mmoLoc()
 		}
 
-//line mmixal/mmixal.gw:1315
+//line mmixal.gw:1304
 		if a.heldBits == 0 && a.curLoc>>61 == 0 {
 			a.mmoSync()
 		}
 	}
 
-//line mmixal/mmixal.gw:1328
+//line mmixal.gw:1317
 	for j := 0; j < k; j++ {
 		jj := (l + j) & 3
 		a.holdBuf[jj] = byte(dat >> (8 * (k - 1 - j)))
 		a.heldBits |= 1 << jj
-		a.listingBits |= 1 << jj
-	}
-	a.listingBits |= xBits
-	if (l+k)&3 == 0 {
-		a.mmoClear()
+		a.listingBits |= 1<<jj | xBits
+		if (l+j+1)&3 == 0 {
+			if a.listingFile != nil {
+				a.listingClear()
+			}
+			a.mmoClear()
+		}
 	}
 
-//line mmixal/mmixal.gw:1320
+//line mmixal.gw:1309
 	if a.specMode {
 		a.specModeLoc += Tetra(k)
 	} else {
@@ -719,7 +711,7 @@ func (a *assembler) assemble(k int, dat Tetra, xBits byte) {
 	}
 }
 
-//line mmixal/mmixal.gw:1380
+//line mmixal.gw:1371
 func isLetter(c byte) bool {
 	return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || c == '_' || c == ':' || c > 126
 }
@@ -750,7 +742,7 @@ func trieSearch(t *trieNode, s []byte, i int) (*trieNode, int) {
 	return tt, i
 }
 
-//line mmixal/mmixal.gw:1454
+//line mmixal.gw:1445
 func (a *assembler) newSymNode(serialize bool) *symNode {
 	p := new(symNode)
 	if serialize {
@@ -760,7 +752,7 @@ func (a *assembler) newSymNode(serialize bool) *symNode {
 	return p
 }
 
-//line mmixal/mmixal.gw:1776
+//line mmixal.gw:1767
 func prune(t *trieNode) *trieNode {
 	useful := false
 	if t.sym != nil {
@@ -791,7 +783,7 @@ func prune(t *trieNode) *trieNode {
 	return nil
 }
 
-//line mmixal/mmixal.gw:1809
+//line mmixal.gw:1800
 func (a *assembler) outStab(t *trieNode) {
 	m := 0
 	if t.ch > 0xff {
@@ -808,13 +800,13 @@ func (a *assembler) outStab(t *trieNode) {
 	}
 	if t.sym != nil {
 
-//line mmixal/mmixal.gw:1839
+//line mmixal.gw:1830
 		switch {
 		case t.sym.link == register:
 			m += 0xf
 		case t.sym.link == defined:
 
-//line mmixal/mmixal.gw:1907
+//line mmixal.gw:1898
 			h := Tetra(t.sym.equiv >> 32)
 			x := h
 			if h&0xffff0000 == 0x20000000 {
@@ -834,10 +826,10 @@ func (a *assembler) outStab(t *trieNode) {
 			}
 			m += j
 
-//line mmixal/mmixal.gw:1844
+//line mmixal.gw:1835
 		case t.sym.link != nil || t.sym.serial == 1:
 
-//line mmixal/mmixal.gw:1949
+//line mmixal.gw:1940
 			c := byte(t.ch)
 			if m&0x80 != 0 {
 				c = '?' // Unicode? not yet
@@ -847,10 +839,10 @@ func (a *assembler) outStab(t *trieNode) {
 			a.errCount++
 			m += 2
 
-//line mmixal/mmixal.gw:1846
+//line mmixal.gw:1837
 		}
 
-//line mmixal/mmixal.gw:1825
+//line mmixal.gw:1816
 	}
 	a.mmoByte(byte(m))
 	if t.left != nil {
@@ -858,7 +850,7 @@ func (a *assembler) outStab(t *trieNode) {
 	}
 	if m&0x2f != 0 {
 
-//line mmixal/mmixal.gw:1855
+//line mmixal.gw:1846
 		if m&0x80 != 0 {
 			a.mmoByte(byte(t.ch >> 8))
 		}
@@ -872,7 +864,7 @@ func (a *assembler) outStab(t *trieNode) {
 		if m != 0 && t.sym.link != nil {
 			if a.listingFile != nil {
 
-//line mmixal/mmixal.gw:1934
+//line mmixal.gw:1925
 				fmt.Fprintf(a.listingFile, " %s = ", a.symBuf[1:])
 				switch pp := t.sym; pp.link {
 				case defined:
@@ -884,10 +876,10 @@ func (a *assembler) outStab(t *trieNode) {
 				}
 				fmt.Fprintf(a.listingFile, " (%d)\n", t.sym.serial)
 
-//line mmixal/mmixal.gw:1868
+//line mmixal.gw:1859
 			}
 
-//line mmixal/mmixal.gw:1881
+//line mmixal.gw:1872
 			if m == 15 {
 				m = 1
 			} else if m > 8 {
@@ -909,37 +901,37 @@ func (a *assembler) outStab(t *trieNode) {
 				a.mmoByte(b)
 			}
 
-//line mmixal/mmixal.gw:1870
+//line mmixal.gw:1861
 		}
 		if t.mid != nil {
 			a.outStab(t.mid)
 		}
 		a.symBuf = a.symBuf[:len(a.symBuf)-1]
 
-//line mmixal/mmixal.gw:1832
+//line mmixal.gw:1823
 	}
 	if t.right != nil {
 		a.outStab(t.right)
 	}
 }
 
-//line mmixal/mmixal.gw:2040
+//line mmixal.gw:2031
 func (a *assembler) topOp() stackOp { return a.opStack[a.opPtr-1] }
 
-//line mmixal/mmixal.gw:2041
+//line mmixal.gw:2032
 func (a *assembler) topVal() *valNode { return &a.valStack[a.valPtr-1] }
 
-//line mmixal/mmixal.gw:2042
+//line mmixal.gw:2033
 func (a *assembler) nextVal() *valNode { return &a.valStack[a.valPtr-2] }
 
-//line mmixal/mmixal.gw:2488
+//line mmixal.gw:2479
 func (a *assembler) binaryCheck(verb string) {
 	if a.topVal().status != pure || a.nextVal().status != pure {
 		a.derr("can %s pure values only", verb)
 	}
 }
 
-//line mmixal/mmixal.gw:3524
+//line mmixal.gw:3513
 func scanInt(s string) (int, bool) {
 	i := 0
 	for i < len(s) && isSpace(s[i]) {
@@ -963,23 +955,23 @@ func scanInt(s string) (int, bool) {
 	return n, true
 }
 
-//line mmixal/mmixal.gw:3417
+//line mmixal.gw:3406
 func mmixal(args []string, stderr io.Writer, now int64) (code int) {
 	a := &assembler{stderr: stderr, greg: 255, lreg: 32}
 	var j, k int // all-purpose integers
 	var files []*os.File
 
-//line mmixal/mmixal.gw:969
+//line mmixal.gw:969
 	var p int // the place where we're currently scanning
 
-//line mmixal/mmixal.gw:1660
+//line mmixal.gw:1651
 	var tt *trieNode
 	var pp, qq *symNode
 
-//line mmixal/mmixal.gw:2061
+//line mmixal.gw:2052
 	var acc Octa // temporary accumulator
 
-//line mmixal/mmixal.gw:3422
+//line mmixal.gw:3411
 	defer func() {
 		if r := recover(); r != nil {
 			if r != (fatalSignal{}) {
@@ -988,7 +980,7 @@ func mmixal(args []string, stderr io.Writer, now int64) (code int) {
 			code = -2
 		}
 
-//line mmixal/mmixal.gw:3459
+//line mmixal.gw:3448
 		if a.objFile != nil {
 			a.objFile.Flush()
 		}
@@ -999,10 +991,10 @@ func mmixal(args []string, stderr io.Writer, now int64) (code int) {
 			f.Close()
 		}
 
-//line mmixal/mmixal.gw:3430
+//line mmixal.gw:3419
 	}()
 
-//line mmixal/mmixal.gw:3478
+//line mmixal.gw:3467
 options:
 	for j = 1; j < len(args)-1 && len(args[j]) > 0 && args[j][0] == '-'; j++ {
 		if len(args[j]) > 2 {
@@ -1014,7 +1006,7 @@ options:
 			continue
 		}
 
-//line mmixal/mmixal.gw:3499
+//line mmixal.gw:3488
 		var opt byte
 		if len(args[j]) == 2 {
 			opt = args[j][1]
@@ -1039,7 +1031,7 @@ options:
 			break options
 		}
 
-//line mmixal/mmixal.gw:3489
+//line mmixal.gw:3478
 	}
 	if j != len(args)-1 {
 		fmt.Fprintf(stderr, "Usage: %s %s sourcefilename\n",
@@ -1049,21 +1041,21 @@ options:
 	}
 	a.srcFileName = args[j]
 
-//line mmixal/mmixal.gw:3432
+//line mmixal.gw:3421
 
-//line mmixal/mmixal.gw:816
+//line mmixal.gw:816
 	if a.bufSize < 72 {
 		a.bufSize = 72
 	}
 	a.buffer = make([]byte, a.bufSize+2)
 
-//line mmixal/mmixal.gw:1474
+//line mmixal.gw:1465
 	a.trieRoot = &trieNode{ch: ':'}
 	a.curPrefix = a.trieRoot
 	a.opRoot = &trieNode{ch: '^'}
 	a.trieRoot.mid = a.opRoot
 
-//line mmixal/mmixal.gw:1651
+//line mmixal.gw:1642
 	for _, op := range opInitTable {
 		tt, _ = trieSearch(a.opRoot, []byte(op.name), 0)
 		pp = a.newSymNode(false)
@@ -1072,7 +1064,7 @@ options:
 		pp.equiv = Octa(op.code)<<32 | Octa(op.bits)
 	}
 
-//line mmixal/mmixal.gw:1664
+//line mmixal.gw:1655
 	for j, name := range specialName {
 		tt, _ = trieSearch(a.trieRoot, []byte(name), 0)
 		pp = a.newSymNode(false)
@@ -1081,7 +1073,7 @@ options:
 		pp.equiv = Octa(j)
 	}
 
-//line mmixal/mmixal.gw:1723
+//line mmixal.gw:1714
 	for _, d := range predefs {
 		tt, _ = trieSearch(a.trieRoot, []byte(d.name), 0)
 		pp = a.newSymNode(false)
@@ -1090,22 +1082,22 @@ options:
 		pp.equiv = Octa(d.h)<<32 | Octa(d.l)
 	}
 
-//line mmixal/mmixal.gw:1737
+//line mmixal.gw:1728
 	tt, _ = trieSearch(a.trieRoot, []byte("Main"), 0)
 	tt.sym = a.newSymNode(true)
 
-//line mmixal/mmixal.gw:2067
+//line mmixal.gw:2058
 	a.opStack = make([]stackOp, a.bufSize+1)
 	a.valStack = make([]valNode, a.bufSize+1)
 
-//line mmixal/mmixal.gw:2237
+//line mmixal.gw:2228
 	for j = 0; j < 10; j++ {
 		a.forwardLocalHost[j].sym = &a.forwardLocal[j]
 		a.backwardLocalHost[j].sym = &a.backwardLocal[j]
 		a.backwardLocal[j].link = defined
 	}
 
-//line mmixal/mmixal.gw:3548
+//line mmixal.gw:3537
 	f, err := os.Open(a.srcFileName)
 	if err != nil {
 		a.fatal("Can't open the source file %s", a.srcFileName)
@@ -1133,18 +1125,18 @@ options:
 		a.listingFile = bufio.NewWriter(f)
 	}
 
-//line mmixal/mmixal.gw:3588
+//line mmixal.gw:3577
 	a.filename = []string{a.srcFileName}
 
-//line mmixal/mmixal.gw:3592
+//line mmixal.gw:3581
 	a.mmoLop(lopPre, 1, 1)
 	a.mmoTetra(Tetra(now))
 	a.mmoCurFile = -1
 
-//line mmixal/mmixal.gw:3433
+//line mmixal.gw:3422
 	for {
 
-//line mmixal/mmixal.gw:841
+//line mmixal.gw:841
 		n := 0
 		for n < a.bufSize {
 			c, err := a.srcFile.ReadByte()
@@ -1168,7 +1160,7 @@ options:
 			a.buffer[j-1] = 0 // remove the newline
 		} else if c, err := a.srcFile.ReadByte(); err == nil {
 
-//line mmixal/mmixal.gw:890
+//line mmixal.gw:890
 			for c != '\n' {
 				if c, err = a.srcFile.ReadByte(); err != nil {
 					break
@@ -1183,11 +1175,11 @@ options:
 				a.err("*trailing characters dropped")
 			}
 
-//line mmixal/mmixal.gw:864
+//line mmixal.gw:864
 		}
 		if a.buffer[0] == '#' {
 
-//line mmixal/mmixal.gw:923
+//line mmixal.gw:923
 			for p = 1; isSpace(a.buffer[p]); p++ {
 			}
 			for j = 0; isDigit(a.buffer[p]); p++ {
@@ -1206,7 +1198,7 @@ options:
 				}
 				if a.buffer[p] == '"' && a.buffer[p-1] != '"' { // yes, it's a line directive
 
-//line mmixal/mmixal.gw:945
+//line mmixal.gw:945
 					for k = 0; k < len(a.filename) && a.filename[k] != string(name); k++ {
 					}
 					if k == len(a.filename) {
@@ -1218,18 +1210,18 @@ options:
 					a.curFile = k
 					a.lineNo = j - 1
 
-//line mmixal/mmixal.gw:941
+//line mmixal.gw:941
 				}
 			}
 
-//line mmixal/mmixal.gw:867
+//line mmixal.gw:867
 		}
 		a.bufPtr = 0
 
-//line mmixal/mmixal.gw:3435
+//line mmixal.gw:3424
 		for {
 
-//line mmixal/mmixal.gw:2566
+//line mmixal.gw:2557
 			func() {
 				defer func() {
 					if r := recover(); r != nil && r != (bypassSignal{}) {
@@ -1239,7 +1231,7 @@ options:
 				p = a.bufPtr
 				a.bufPtr = len(a.buffer) - 1 // empty string
 
-//line mmixal/mmixal.gw:2610
+//line mmixal.gw:2596
 				if a.buffer[p] == 0 {
 					return
 				}
@@ -1262,12 +1254,13 @@ options:
 					a.derr("improper local label `%s'", a.labField)
 
 				}
-				for p++; isSpace(a.buffer[p]); p++ {
+				for isSpace(a.buffer[p]) {
+					p++
 				}
 
-//line mmixal/mmixal.gw:2575
+//line mmixal.gw:2566
 
-//line mmixal/mmixal.gw:2639
+//line mmixal.gw:2626
 				a.opField = a.opField[:0]
 				for isLetter(a.buffer[p]) || isDigit(a.buffer[p]) {
 					a.opField = append(a.opField, a.buffer[p])
@@ -1295,9 +1288,9 @@ options:
 					p++
 				}
 
-//line mmixal/mmixal.gw:2576
+//line mmixal.gw:2567
 
-//line mmixal/mmixal.gw:2675
+//line mmixal.gw:2662
 				a.operandList = a.operandList[:0]
 				for a.buffer[p] != 0 {
 					if a.buffer[p] == ';' {
@@ -1318,7 +1311,7 @@ options:
 						}
 					} else if a.buffer[p] == '"' {
 
-//line mmixal/mmixal.gw:2705
+//line mmixal.gw:2692
 						a.operandList = append(a.operandList, a.buffer[p])
 						for p++; a.buffer[p] != 0 && a.buffer[p] != '"'; p++ {
 							a.operandList = append(a.operandList, a.buffer[p])
@@ -1327,7 +1320,7 @@ options:
 							a.err("incomplete string constant")
 						}
 
-//line mmixal/mmixal.gw:2695
+//line mmixal.gw:2682
 					}
 					a.operandList = append(a.operandList, a.buffer[p])
 					p++
@@ -1336,7 +1329,7 @@ options:
 					}
 				}
 
-//line mmixal/mmixal.gw:2714
+//line mmixal.gw:2701
 				for isSpace(a.buffer[p]) {
 					p++
 				}
@@ -1350,7 +1343,7 @@ options:
 				}
 				a.operandList = append(a.operandList, 0)
 
-//line mmixal/mmixal.gw:2577
+//line mmixal.gw:2568
 				a.bufPtr = p
 				if a.specMode && a.opBits&specBit == 0 {
 					a.derr("cannot use `%s' in special mode", a.opField)
@@ -1363,35 +1356,35 @@ options:
 
 				if a.opBits&alignBits != 0 {
 
-//line mmixal/mmixal.gw:2731
+//line mmixal.gw:2718
 					j = int((a.opBits & alignBits) >> 16)
 					a.curLoc = (a.curLoc + Octa(1<<j-1)) &^ Octa(1<<j-1)
 
-//line mmixal/mmixal.gw:2589
+//line mmixal.gw:2580
 				}
 
-//line mmixal/mmixal.gw:2086
+//line mmixal.gw:2077
 				p = 0
 				a.valPtr = 0                       // |valStack| is empty
 				a.opStack[0], a.opPtr = outerLP, 1 // |opStack| contains an ``outer left parenthesis''
 			scan:
 				for {
 
-//line mmixal/mmixal.gw:2113
+//line mmixal.gw:2104
 				open:
 					for {
 						c := a.operandList[p]
 						switch {
 						case isLetter(c):
 
-//line mmixal/mmixal.gw:2187
+//line mmixal.gw:2178
 							if c == ':' {
 								tt, p = trieSearch(a.trieRoot, a.operandList, p+1)
 							} else {
 								tt, p = trieSearch(a.curPrefix, a.operandList, p)
 							}
 
-//line mmixal/mmixal.gw:2198
+//line mmixal.gw:2189
 							a.valPtr++
 							pp = tt.sym
 							if pp == nil {
@@ -1411,16 +1404,16 @@ options:
 								a.topVal().status = undefined
 							}
 
-//line mmixal/mmixal.gw:2119
+//line mmixal.gw:2110
 						case isDigit(c):
 							switch a.operandList[p+1] {
 							case 'F':
 
-//line mmixal/mmixal.gw:2218
+//line mmixal.gw:2209
 								tt = &a.forwardLocalHost[c-'0']
 								p += 2
 
-//line mmixal/mmixal.gw:2198
+//line mmixal.gw:2189
 								a.valPtr++
 								pp = tt.sym
 								if pp == nil {
@@ -1440,14 +1433,14 @@ options:
 									a.topVal().status = undefined
 								}
 
-//line mmixal/mmixal.gw:2123
+//line mmixal.gw:2114
 							case 'B':
 
-//line mmixal/mmixal.gw:2223
+//line mmixal.gw:2214
 								tt = &a.backwardLocalHost[c-'0']
 								p += 2
 
-//line mmixal/mmixal.gw:2198
+//line mmixal.gw:2189
 								a.valPtr++
 								pp = tt.sym
 								if pp == nil {
@@ -1467,30 +1460,30 @@ options:
 									a.topVal().status = undefined
 								}
 
-//line mmixal/mmixal.gw:2125
+//line mmixal.gw:2116
 							default:
 
-//line mmixal/mmixal.gw:2280
+//line mmixal.gw:2271
 								acc = Octa(c - '0')
 								for p++; isDigit(a.operandList[p]); p++ {
 									acc = acc + acc<<2
 									acc = acc<<1 + Octa(a.operandList[p]-'0')
 								}
 
-//line mmixal/mmixal.gw:2290
+//line mmixal.gw:2281
 								a.valPtr++
 								a.topVal().link = nil
 								a.topVal().equiv = acc
 								a.topVal().status = pure
 
-//line mmixal/mmixal.gw:2127
+//line mmixal.gw:2118
 							}
 						default:
 							p++
 							switch c {
 							case '#':
 
-//line mmixal/mmixal.gw:2296
+//line mmixal.gw:2287
 								if !isXDigit(a.operandList[p]) {
 									a.err("illegal hexadecimal constant")
 
@@ -1508,29 +1501,29 @@ options:
 									}
 								}
 
-//line mmixal/mmixal.gw:2290
+//line mmixal.gw:2281
 								a.valPtr++
 								a.topVal().link = nil
 								a.topVal().equiv = acc
 								a.topVal().status = pure
 
-//line mmixal/mmixal.gw:2133
+//line mmixal.gw:2124
 							case '\'':
 
-//line mmixal/mmixal.gw:2246
+//line mmixal.gw:2237
 								acc = Octa(a.operandList[p])
 								p += 2
 
-//line mmixal/mmixal.gw:2290
+//line mmixal.gw:2281
 								a.valPtr++
 								a.topVal().link = nil
 								a.topVal().equiv = acc
 								a.topVal().status = pure
 
-//line mmixal/mmixal.gw:2135
+//line mmixal.gw:2126
 							case '"':
 
-//line mmixal/mmixal.gw:2261
+//line mmixal.gw:2252
 								acc = Octa(a.operandList[p])
 								if a.operandList[p] == '"' {
 									p++
@@ -1545,27 +1538,27 @@ options:
 									a.operandList[p] = ','
 								}
 
-//line mmixal/mmixal.gw:2290
+//line mmixal.gw:2281
 								a.valPtr++
 								a.topVal().link = nil
 								a.topVal().equiv = acc
 								a.topVal().status = pure
 
-//line mmixal/mmixal.gw:2137
+//line mmixal.gw:2128
 							case '@':
 
-//line mmixal/mmixal.gw:2315
+//line mmixal.gw:2306
 								acc = a.curLoc
 
-//line mmixal/mmixal.gw:2290
+//line mmixal.gw:2281
 								a.valPtr++
 								a.topVal().link = nil
 								a.topVal().equiv = acc
 								a.topVal().status = pure
 
-//line mmixal/mmixal.gw:2139
+//line mmixal.gw:2130
 
-//line mmixal/mmixal.gw:2148
+//line mmixal.gw:2139
 							case '-':
 								a.opStack[a.opPtr] = negate
 								a.opPtr++
@@ -1589,10 +1582,10 @@ options:
 								a.opPtr++
 								continue open
 
-//line mmixal/mmixal.gw:2140
+//line mmixal.gw:2131
 							default:
 
-//line mmixal/mmixal.gw:2172
+//line mmixal.gw:2163
 								if p == 1 { // treat operand list as empty
 									a.operandList[0], a.operandList[1], p = '0', 0, 0
 									continue open
@@ -1602,17 +1595,17 @@ options:
 								}
 								a.derr("syntax error after character `%s'", ch(a.operandList[p-2]))
 
-//line mmixal/mmixal.gw:2142
+//line mmixal.gw:2133
 							}
 						}
 						break
 					}
 
-//line mmixal/mmixal.gw:2092
+//line mmixal.gw:2083
 				close:
 					for {
 
-//line mmixal/mmixal.gw:2323
+//line mmixal.gw:2314
 						c := a.operandList[p]
 						p++
 						switch c {
@@ -1656,11 +1649,11 @@ options:
 							a.derr("syntax error at `%s'", ch(a.operandList[p-1]))
 						}
 
-//line mmixal/mmixal.gw:2095
+//line mmixal.gw:2086
 					reduce:
 						for precedence[a.topOp()] >= precedence[a.rtOp] {
 
-//line mmixal/mmixal.gw:2373
+//line mmixal.gw:2364
 							a.opPtr--
 							switch op := a.opStack[a.opPtr]; {
 							case op == innerLP:
@@ -1672,7 +1665,7 @@ options:
 							case op == outerLP:
 								if a.rtOp == outerRP {
 
-//line mmixal/mmixal.gw:2398
+//line mmixal.gw:2389
 									if a.topVal().status == regVal && a.topVal().equiv > 0xff {
 										a.err("*register number too large, will be reduced mod 256")
 
@@ -1684,7 +1677,7 @@ options:
 									a.rtOp = outerLP // comma
 									break reduce
 
-//line mmixal/mmixal.gw:2384
+//line mmixal.gw:2375
 								}
 								a.opPtr++
 								a.err("*missing left parenthesis")
@@ -1692,7 +1685,7 @@ options:
 								continue close
 							case op < innerLP:
 
-//line mmixal/mmixal.gw:2450
+//line mmixal.gw:2441
 								top := a.topVal()
 								switch op {
 								case negate:
@@ -1722,11 +1715,11 @@ options:
 									top.status = pure
 								}
 
-//line mmixal/mmixal.gw:2391
+//line mmixal.gw:2382
 								a.topVal().link = nil
 							default:
 
-//line mmixal/mmixal.gw:2429
+//line mmixal.gw:2420
 								top, next := a.topVal(), a.nextVal()
 								switch op {
 								case plus:
@@ -1742,7 +1735,7 @@ options:
 									}
 									next.equiv += top.equiv
 
-//line mmixal/mmixal.gw:2495
+//line mmixal.gw:2486
 								case minus:
 									if top.status == undefined {
 										a.err("cannot subtract an undefined quantity")
@@ -1773,7 +1766,7 @@ options:
 										next.equiv = q
 									}
 
-//line mmixal/mmixal.gw:2526
+//line mmixal.gw:2517
 								case frac:
 									a.binaryCheck("compute a ratio of")
 
@@ -1802,12 +1795,12 @@ options:
 									a.binaryCheck("compute bitwise xor of")
 									next.equiv ^= top.equiv
 
-//line mmixal/mmixal.gw:2444
+//line mmixal.gw:2435
 								}
 
-//line mmixal/mmixal.gw:2394
+//line mmixal.gw:2385
 
-//line mmixal/mmixal.gw:2420
+//line mmixal.gw:2411
 								if a.topVal().status == a.nextVal().status {
 									a.nextVal().status = pure
 								} else {
@@ -1816,10 +1809,10 @@ options:
 								a.valPtr--
 								a.topVal().link = nil
 
-//line mmixal/mmixal.gw:2395
+//line mmixal.gw:2386
 							}
 
-//line mmixal/mmixal.gw:2098
+//line mmixal.gw:2089
 						}
 						break
 					}
@@ -1827,10 +1820,10 @@ options:
 					a.opPtr++
 				}
 
-//line mmixal/mmixal.gw:2591
+//line mmixal.gw:2582
 				if a.opcode == GREG {
 
-//line mmixal/mmixal.gw:2738
+//line mmixal.gw:2725
 					v := a.valStack[0].equiv
 					for j = a.greg; v != 0 && j < 255; j++ {
 						if a.gregVal[j] == v {
@@ -1849,11 +1842,11 @@ options:
 						a.curGreg = a.greg
 					}
 
-//line mmixal/mmixal.gw:2593
+//line mmixal.gw:2584
 				}
 				if len(a.labField) > 0 {
 
-//line mmixal/mmixal.gw:2771
+//line mmixal.gw:2758
 					newLink := defined
 					acc = a.curLoc
 					if a.opcode == IS {
@@ -1869,7 +1862,7 @@ options:
 						a.curLoc, newLink = Octa(a.curGreg), register
 					}
 
-//line mmixal/mmixal.gw:2842
+//line mmixal.gw:2831
 					if isDigit(a.labField[0]) {
 						pp = &a.forwardLocal[a.labField[0]-'0']
 					} else {
@@ -1885,11 +1878,12 @@ options:
 						}
 					}
 
-//line mmixal/mmixal.gw:2798
+//line mmixal.gw:2785
 					switch {
 					case pp.link == defined || pp.link == register:
 						if pp.equiv != a.curLoc || pp.link != newLink {
 							if pp.serial != 0 {
+								a.curLoc = acc
 								a.derr("symbol `%s' is already defined", a.labField)
 
 							}
@@ -1903,18 +1897,19 @@ options:
 						pp.serial = a.serialNumber
 					case pp.link != nil:
 						if newLink == register {
+							a.curLoc = acc
 							a.err("future reference cannot be to a register")
 
 						}
 						for pp.link != nil {
 
-//line mmixal/mmixal.gw:2861
+//line mmixal.gw:2850
 							qq = pp.link
 							pp.link = qq.link
 							a.mmoLoc()
 							if qq.serial == fixO {
 
-//line mmixal/mmixal.gw:2871
+//line mmixal.gw:2860
 								if (qq.equiv>>32)&0xffffff != 0 {
 									a.mmoLop(lopFixo, 0, 2)
 									a.mmoTetra(Tetra(qq.equiv >> 32))
@@ -1923,10 +1918,10 @@ options:
 								}
 								a.mmoTetra(Tetra(qq.equiv))
 
-//line mmixal/mmixal.gw:2866
+//line mmixal.gw:2855
 							} else {
 
-//line mmixal/mmixal.gw:2885
+//line mmixal.gw:2874
 								o := a.curLoc - qq.equiv
 								if o&3 != 0 {
 									a.derr("*relative address in location #%016x not divisible by 4", qq.equiv)
@@ -1953,20 +1948,20 @@ options:
 									a.derr("relative address in location #%016x is too far away", qq.equiv)
 								}
 
-//line mmixal/mmixal.gw:2868
+//line mmixal.gw:2857
 							}
 
-//line mmixal/mmixal.gw:2820
+//line mmixal.gw:2809
 						}
 					}
 
-//line mmixal/mmixal.gw:2787
+//line mmixal.gw:2774
 					if isDigit(a.labField[0]) {
 						pp = &a.backwardLocal[a.labField[0]-'0']
 					}
 					pp.equiv, pp.link = a.curLoc, newLink
 
-//line mmixal/mmixal.gw:2828
+//line mmixal.gw:2817
 					if !isDigit(a.labField[0]) {
 						for j = 0; j < a.valPtr; j++ {
 							if a.valStack[j].status == undefined && a.valStack[j].link.sym == pp {
@@ -1980,10 +1975,10 @@ options:
 						}
 					}
 
-//line mmixal/mmixal.gw:2792
+//line mmixal.gw:2779
 					if a.listingFile != nil && (a.opcode == IS || a.opcode == LOC) {
 
-//line mmixal/mmixal.gw:2912
+//line mmixal.gw:2901
 						if newLink == defined {
 							fmt.Fprintf(a.listingFile, "(%016x)", a.curLoc)
 							a.flushListingLine(" ")
@@ -1992,22 +1987,22 @@ options:
 							a.flushListingLine("             ")
 						}
 
-//line mmixal/mmixal.gw:2794
+//line mmixal.gw:2781
 					}
 					a.curLoc = acc
 
-//line mmixal/mmixal.gw:2596
+//line mmixal.gw:2587
 				}
 
-//line mmixal/mmixal.gw:2930
+//line mmixal.gw:2919
 				a.futureBits = 0
 				if a.opBits&manyArgBit != 0 {
 
-//line mmixal/mmixal.gw:2980
+//line mmixal.gw:2969
 					for j = 0; j < a.valPtr; j++ {
 						v := &a.valStack[j]
 
-//line mmixal/mmixal.gw:3007
+//line mmixal.gw:2996
 						if v.status == regVal {
 							a.err("*register number used as a constant")
 
@@ -2024,7 +2019,7 @@ options:
 							qq.equiv = a.curLoc
 						}
 
-//line mmixal/mmixal.gw:2983
+//line mmixal.gw:2972
 						k = 1 << (a.opcode - BYTE)
 						if (v.equiv>>32 != 0 && a.opcode < OCTA) ||
 							(Tetra(v.equiv) > 0xffff && a.opcode < TETRA) ||
@@ -2048,7 +2043,7 @@ options:
 						}
 					}
 
-//line mmixal/mmixal.gw:2933
+//line mmixal.gw:2922
 					return
 				}
 				switch a.valPtr {
@@ -2058,12 +2053,12 @@ options:
 
 					}
 
-//line mmixal/mmixal.gw:3256
+//line mmixal.gw:3245
 					v := &a.valStack[0]
 					switch {
 					case v.status == undefined && a.opBits&relAddrBit != 0:
 
-//line mmixal/mmixal.gw:3299
+//line mmixal.gw:3288
 						pp = v.link.sym
 						qq = a.newSymNode(false)
 						qq.link = pp.link
@@ -2073,13 +2068,13 @@ options:
 						a.xyz = 0
 						a.futureBits = 0xe0
 
-//line mmixal/mmixal.gw:3260
+//line mmixal.gw:3249
 					case v.status == pure && a.opBits&relAddrBit != 0:
 						if a.opBits&xyzrBit != 0 {
 							a.derr("*operand of `%s' should be a register number", a.opField)
 						}
 
-//line mmixal/mmixal.gw:3309
+//line mmixal.gw:3298
 						if v.equiv&3 != 0 {
 							a.err("*relative address is not divisible by 4")
 
@@ -2100,10 +2095,10 @@ options:
 						}
 						a.xyz = Tetra(acc)
 
-//line mmixal/mmixal.gw:3265
+//line mmixal.gw:3254
 					default:
 
-//line mmixal/mmixal.gw:3281
+//line mmixal.gw:3270
 						switch v.status {
 						case undefined:
 							if a.opcode != PREFIX {
@@ -2121,10 +2116,10 @@ options:
 							}
 						}
 
-//line mmixal/mmixal.gw:3267
+//line mmixal.gw:3256
 						if a.opcode > 0xff {
 
-//line mmixal/mmixal.gw:3338
+//line mmixal.gw:3327
 							switch a.opcode {
 							case LOC:
 								a.curLoc = v.equiv
@@ -2137,7 +2132,7 @@ options:
 							case GREG:
 								if a.listingFile != nil {
 
-//line mmixal/mmixal.gw:3380
+//line mmixal.gw:3369
 									if v.equiv != 0 {
 										fmt.Fprintf(a.listingFile, "($%03d=#%08x", a.curGreg, Tetra(v.equiv>>32))
 										a.flushListingLine("    ")
@@ -2148,7 +2143,7 @@ options:
 										a.flushListingLine("             ")
 									}
 
-//line mmixal/mmixal.gw:3350
+//line mmixal.gw:3339
 								}
 							case LOCAL:
 								if Tetra(v.equiv) > Tetra(a.lreg) {
@@ -2175,7 +2170,7 @@ options:
 							}
 							return
 
-//line mmixal/mmixal.gw:3269
+//line mmixal.gw:3258
 						}
 						if v.equiv > 0xffffff {
 							a.err("*XYZ field doesn't fit in three bytes")
@@ -2184,10 +2179,10 @@ options:
 						a.xyz = Tetra(v.equiv) & 0xffffff
 					}
 
-//line mmixal/mmixal.gw:2942
+//line mmixal.gw:2931
 				case 2:
 
-//line mmixal/mmixal.gw:2963
+//line mmixal.gw:2952
 					if a.opBits&twoArgBit == 0 {
 						if a.opBits&oneArgBit != 0 {
 							a.derr("opcode `%s' must not have two operands", a.opField)
@@ -2196,16 +2191,16 @@ options:
 						}
 					}
 
-//line mmixal/mmixal.gw:2944
+//line mmixal.gw:2933
 					if a.opBits&(threeArgBit|memBit) == threeArgBit {
 
-//line mmixal/mmixal.gw:2972
+//line mmixal.gw:2961
 						a.valStack[2], a.valPtr = a.valStack[1], 3
 						a.valStack[1] = valNode{equiv: 0, link: nil, status: pure}
 
-//line mmixal/mmixal.gw:2946
+//line mmixal.gw:2935
 
-//line mmixal/mmixal.gw:3038
+//line mmixal.gw:3027
 						if a.valStack[2].status == undefined {
 							a.err("Z field is undefined")
 
@@ -2226,7 +2221,7 @@ options:
 						}
 						a.z = Tetra(a.valStack[2].equiv) & 0xff
 
-//line mmixal/mmixal.gw:3059
+//line mmixal.gw:3048
 						if a.valStack[1].status == undefined {
 							a.err("Y field is undefined")
 
@@ -2246,7 +2241,7 @@ options:
 						a.y = Tetra(a.valStack[1].equiv) & 0xff
 						a.yz = a.y<<8 + a.z
 
-//line mmixal/mmixal.gw:3079
+//line mmixal.gw:3068
 						if a.valStack[0].status == undefined {
 							a.err("X field is undefined")
 
@@ -2266,15 +2261,15 @@ options:
 						a.x = Tetra(a.valStack[0].equiv) & 0xff
 						a.xyz = a.x<<16 + a.yz
 
-//line mmixal/mmixal.gw:2947
+//line mmixal.gw:2936
 					} else {
 
-//line mmixal/mmixal.gw:3108
+//line mmixal.gw:3097
 						v := &a.valStack[1]
 						switch {
 						case v.status == undefined && a.opBits&relAddrBit != 0:
 
-//line mmixal/mmixal.gw:3157
+//line mmixal.gw:3146
 							pp = v.link.sym
 							qq = a.newSymNode(false)
 							qq.link = pp.link
@@ -2284,13 +2279,13 @@ options:
 							a.yz = 0
 							a.futureBits = 0xc0
 
-//line mmixal/mmixal.gw:3112
+//line mmixal.gw:3101
 						case v.status == undefined:
 							a.err("YZ field is undefined")
 
 						case v.status == pure && a.opBits&memBit != 0:
 
-//line mmixal/mmixal.gw:3194
+//line mmixal.gw:3183
 							o := v.equiv
 							k = 0
 							for j = a.greg; j < 255; j++ {
@@ -2310,7 +2305,7 @@ options:
 
 							default:
 
-//line mmixal/mmixal.gw:3222
+//line mmixal.gw:3211
 								for j = SETH; j <= ORL; j++ {
 									switch j & 3 {
 									case 0:
@@ -2333,14 +2328,14 @@ options:
 									a.yz, a.opcode = 255<<8, a.opcode+1 // Y = \$255, Z = 0
 								}
 
-//line mmixal/mmixal.gw:3213
+//line mmixal.gw:3202
 							}
 
-//line mmixal/mmixal.gw:3117
+//line mmixal.gw:3106
 						default:
 							if v.status == regVal {
 
-//line mmixal/mmixal.gw:3135
+//line mmixal.gw:3124
 								if a.opBits&(immedBit|yzrBit|yzarBit) == 0 {
 									a.derr("*YZ field of `%s' should not be a register number", a.opField)
 
@@ -2353,10 +2348,10 @@ options:
 									a.opcode++ // silently append \.{,0}
 								}
 
-//line mmixal/mmixal.gw:3120
+//line mmixal.gw:3109
 							} else {
 
-//line mmixal/mmixal.gw:3148
+//line mmixal.gw:3137
 								if a.opcode == SET {
 									a.opcode = 0xe3 // change to \.{SETL}
 								} else if a.opBits&immedBit != 0 {
@@ -2365,11 +2360,11 @@ options:
 									a.derr("*YZ field of `%s' should be a register number", a.opField)
 								}
 
-//line mmixal/mmixal.gw:3122
+//line mmixal.gw:3111
 							}
 							if v.status == pure && a.opBits&relAddrBit != 0 {
 
-//line mmixal/mmixal.gw:3170
+//line mmixal.gw:3159
 								if v.equiv&3 != 0 {
 									a.err("*relative address is not divisible by 4")
 
@@ -2390,7 +2385,7 @@ options:
 								}
 								a.yz = Tetra(acc)
 
-//line mmixal/mmixal.gw:3125
+//line mmixal.gw:3114
 							} else {
 								if v.equiv > 0xffff {
 									a.err("*YZ field doesn't fit in two bytes")
@@ -2400,9 +2395,9 @@ options:
 							}
 						}
 
-//line mmixal/mmixal.gw:2949
+//line mmixal.gw:2938
 
-//line mmixal/mmixal.gw:3079
+//line mmixal.gw:3068
 						if a.valStack[0].status == undefined {
 							a.err("X field is undefined")
 
@@ -2422,14 +2417,14 @@ options:
 						a.x = Tetra(a.valStack[0].equiv) & 0xff
 						a.xyz = a.x<<16 + a.yz
 
-//line mmixal/mmixal.gw:2950
+//line mmixal.gw:2939
 					}
 				case 3:
 					if a.opBits&threeArgBit == 0 {
 						a.derr("opcode `%s' must not have three operands", a.opField)
 					}
 
-//line mmixal/mmixal.gw:3038
+//line mmixal.gw:3027
 					if a.valStack[2].status == undefined {
 						a.err("Z field is undefined")
 
@@ -2450,7 +2445,7 @@ options:
 					}
 					a.z = Tetra(a.valStack[2].equiv) & 0xff
 
-//line mmixal/mmixal.gw:3059
+//line mmixal.gw:3048
 					if a.valStack[1].status == undefined {
 						a.err("Y field is undefined")
 
@@ -2470,7 +2465,7 @@ options:
 					a.y = Tetra(a.valStack[1].equiv) & 0xff
 					a.yz = a.y<<8 + a.z
 
-//line mmixal/mmixal.gw:3079
+//line mmixal.gw:3068
 					if a.valStack[0].status == undefined {
 						a.err("X field is undefined")
 
@@ -2490,17 +2485,17 @@ options:
 					a.x = Tetra(a.valStack[0].equiv) & 0xff
 					a.xyz = a.x<<16 + a.yz
 
-//line mmixal/mmixal.gw:2956
+//line mmixal.gw:2945
 				default:
 					a.derr("too many operands for opcode `%s'", a.opField)
 
 				}
 				a.assemble(4, a.opcode<<24+a.xyz, byte(a.futureBits))
 
-//line mmixal/mmixal.gw:2598
+//line mmixal.gw:2589
 			}()
 
-//line mmixal/mmixal.gw:3437
+//line mmixal.gw:3426
 			if a.buffer[a.bufPtr] == 0 {
 				break
 			}
@@ -2514,13 +2509,13 @@ options:
 		}
 	}
 
-//line mmixal/mmixal.gw:3600
+//line mmixal.gw:3589
 	if a.lreg >= a.greg {
 		a.fatal("Danger: Must reduce the number of GREGs by %d", a.lreg-a.greg+1)
 
 	}
 
-//line mmixal/mmixal.gw:3627
+//line mmixal.gw:3616
 	a.mmoLop(lopPost, 0, byte(a.greg))
 	tt, _ = trieSearch(a.trieRoot, []byte("Main"), 0)
 	a.gregVal[255] = tt.sym.equiv
@@ -2529,7 +2524,7 @@ options:
 		a.mmoTetra(Tetra(a.gregVal[j]))
 	}
 
-//line mmixal/mmixal.gw:1962
+//line mmixal.gw:1953
 	a.opRoot.mid = nil // annihilate all the opcodes
 	prune(a.trieRoot)
 	a.symBuf = a.symBuf[:0]
@@ -2543,7 +2538,7 @@ options:
 	}
 	a.mmoLopp(lopEnd, uint16(a.mmoPtr>>2))
 
-//line mmixal/mmixal.gw:3636
+//line mmixal.gw:3625
 	for j = 0; j < 10; j++ {
 		if a.forwardLocal[j].link != nil {
 			a.errCount++
@@ -2552,7 +2547,7 @@ options:
 		}
 	}
 
-//line mmixal/mmixal.gw:3607
+//line mmixal.gw:3596
 	if a.errCount > 0 {
 		if a.errCount > 1 {
 			fmt.Fprintf(stderr, "(%d errors were found.)\n", a.errCount)
@@ -2564,11 +2559,11 @@ options:
 		a.fatal("Can't write on %s", a.objFileName)
 	}
 
-//line mmixal/mmixal.gw:3450
+//line mmixal.gw:3439
 	return a.errCount
 }
 
-//line mmixal/mmixal.gw:3454
+//line mmixal.gw:3443
 func main() {
 	os.Exit(mmixal(os.Args, os.Stderr, time.Now().Unix()))
 }
