@@ -1,4 +1,4 @@
-//line mmixio/mmixio.gw:798
+//line mmixio.gw:900
 package mmixio
 
 import (
@@ -19,7 +19,7 @@ func (f *fakeSim) StdinChr() byte {
 	return c
 }
 
-//line mmixio/mmixio.gw:819
+//line mmixio.gw:921
 func (f *fakeSim) MMGetChars(buf []byte, size int, addr Octa, stop int) int {
 	for m := 0; m < size; m++ {
 		a := addr + Octa(m)
@@ -40,7 +40,7 @@ func (f *fakeSim) MMPutChars(buf []byte, size int, addr Octa) {
 	}
 }
 
-//line mmixio/mmixio.gw:842
+//line mmixio.gw:945
 func setup(t *testing.T) (*IO, *fakeSim, *bytes.Buffer, *bytes.Buffer, string) {
 	t.Helper()
 	f := &fakeSim{mem: map[Octa]byte{}}
@@ -58,14 +58,14 @@ func (f *fakeSim) str(addr Octa, n int) string {
 	return string(b)
 }
 
-//line mmixio/mmixio.gw:864
+//line mmixio.gw:970
 func TestReadWrite(t *testing.T) {
 	x, f, _, _, _ := setup(t)
 	f.MMPutChars([]byte("Hello\nworld\n"), 12, 0x200)
 	check := func(what string, got, want Octa) {
 		t.Helper()
 		if got != want {
-			t.Errorf("%s = %#x, 원함 %#x", what, got, want)
+			t.Errorf("%s = %#x, want %#x", what, got, want)
 		}
 	}
 	check("Fopen", x.Fopen(3, 0x100, 4), 0)
@@ -74,7 +74,7 @@ func TestReadWrite(t *testing.T) {
 	check("Fseek", x.Fseek(3, 0), 0)
 	check("Fgets", x.Fgets(3, 0x300, 100), 6)
 	if s := f.str(0x300, 7); s != "Hello\n\x00" {
-		t.Errorf("첫 줄 %q", s)
+		t.Errorf("first line %q", s)
 	}
 	check("Fgets", x.Fgets(3, 0x300, 100), 6)
 	check("Fgets", x.Fgets(3, 0x300, 100), NegOne)
@@ -84,11 +84,11 @@ func TestReadWrite(t *testing.T) {
 	check("Fclose", x.Fclose(3), NegOne)
 }
 
-//line mmixio/mmixio.gw:893
+//line mmixio.gw:1001
 func TestModes(t *testing.T) {
 	x, _, _, _, _ := setup(t)
 	if x.Fopen(4, 0x100, 1) != 0 {
-		t.Fatal("Fopen 실패")
+		t.Fatal("Fopen failed")
 	}
 	for _, c := range []struct {
 		what      string
@@ -103,15 +103,15 @@ func TestModes(t *testing.T) {
 		{"Fputs", x.Fputs(4, 0x100), NegOne},
 	} {
 		if c.got != c.want {
-			t.Errorf("%s = %#x, 원함 %#x", c.what, c.got, c.want)
+			t.Errorf("%s = %#x, want %#x", c.what, c.got, c.want)
 		}
 	}
 }
 
-//line mmixio/mmixio.gw:917
+//line mmixio.gw:1025
 const NegOne = ^Octa(0)
 
-//line mmixio/mmixio.gw:923
+//line mmixio.gw:1032
 func TestStdStreams(t *testing.T) {
 	x, f, out, _, _ := setup(t)
 	f.stdin = []byte("abc\ndef")
@@ -127,24 +127,24 @@ func TestStdStreams(t *testing.T) {
 		t.Errorf("Fputws = %d", n)
 	}
 	if out.String() != "hi!\x00W\x00X" {
-		t.Errorf("표준 출력 %q", out.String())
+		t.Errorf("standard output %q", out.String())
 	}
 }
 
-//line mmixio/mmixio.gw:946
+//line mmixio.gw:1056
 func TestTripWarning(t *testing.T) {
 	x, _, _, errs, name := setup(t)
 	x.PrintTripWarning(2, 0x100)
 	if want := "Warning: integer overflow at location 0000000000000100\n"; errs.String() != want {
-		t.Errorf("표준 오류 %q", errs.String())
+		t.Errorf("standard error %q", errs.String())
 	}
 	x.Fopen(2, 0x100, 1)
 	x.PrintTripWarning(8, 4)
 	if b, _ := os.ReadFile(name); len(b) != 0 {
-		t.Errorf("경고가 벌써 파일에 있다: %q", b)
+		t.Errorf("the warning is already in the file: %q", b)
 	}
 	x.FlushAll()
 	if b, _ := os.ReadFile(name); string(b) != "Warning: floating point inexact at location 0000000000000004\n" {
-		t.Errorf("파일 %q", b)
+		t.Errorf("file %q", b)
 	}
 }
