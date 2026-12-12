@@ -1,4 +1,4 @@
-//line mmixal.gw:3649
+//line mmixal.gw:4094
 package main
 
 import (
@@ -23,25 +23,25 @@ func assembleFile(t *testing.T, name, src string, opts ...string) (mmo []byte, l
 	return mmo, string(l), e.String(), code
 }
 
-//line mmixal.gw:3677
+//line mmixal.gw:4123
 func TestKnuthExample(t *testing.T) {
 	mmo, lst, stderr, code := assembleFile(t, "test.mms", testMMS)
 	if code != 0 || stderr != "" {
-		t.Fatalf("종료 코드 %d, 표준 오류 %q", code, stderr)
+		t.Fatalf("exit code %d, standard error %q", code, stderr)
 	}
 	var got []string
 	for i := 0; i+4 <= len(mmo); i += 4 {
 		got = append(got, fmt.Sprintf("%02x%02x%02x%02x", mmo[i], mmo[i+1], mmo[i+2], mmo[i+3]))
 	}
 	if g, w := strings.Join(got, " "), strings.Join(strings.Fields(testMMO), " "); g != w {
-		t.Errorf("test.mmo가 다르다:\n얻음 %s\n원함 %s", g, w)
+		t.Errorf("test.mmo differs:\ngot %s\nwant %s", g, w)
 	}
 	if lst != testLST {
-		t.Errorf("목록이 다르다:\n%s", lst)
+		t.Errorf("the listing differs:\n%s", lst)
 	}
 }
 
-//line mmixal.gw:3695
+//line mmixal.gw:4141
 const testMMS = `% A peculiar example of MMIXAL
      LOC   Data_Segment      % location #2000000000000000
      OCTA  1F                % a future reference
@@ -63,7 +63,7 @@ Main JMP   1F                % another future reference
      BYTE  "cd",#98          % assemble three more bytes of data
 `
 
-//line mmixal.gw:3717
+//line mmixal.gw:4163
 const testMMO = `98090101 36f4a363 98012001 00000000 00000000 00000000 61620000
 98010002 00000001 2345678c 98060002 74657374 2e6d6d73 98070007 f0000000
 98024000 98070009 8103fe01 42030000 9807000a 00000000 98010002 00000001
@@ -73,7 +73,7 @@ const testMMO = `98090101 36f4a363 98012001 00000000 00000000 00000000 61620000
 980b0000 203a5040 50404020 41204220 43094408 83404020 4d206120 69056e01
 2345678c 81400f61 fe820000 980c000a`
 
-//line mmixal.gw:3727
+//line mmixal.gw:4173
 const testLST = `                   % A peculiar example of MMIXAL
                         LOC   Data_Segment      % location #2000000000000000
 2000000000000000:       OCTA  1F                % a future reference
@@ -109,14 +109,14 @@ Symbol table:
  a = $254 (2)
 `
 
-//line mmixal.gw:3768
+//line mmixal.gw:4216
 func TestErrorMessages(t *testing.T) {
 	_, lst, stderr, code := assembleFile(t, "errs.mms", errsMMS)
 	if code != 8 || stderr != errsErr {
-		t.Errorf("종료 코드 %d, 표준 오류:\n%s", code, stderr)
+		t.Errorf("exit code %d, standard error:\n%s", code, stderr)
 	}
 	if !strings.Contains(lst, " Foo:w = #0000000000000014 (7)\n") {
-		t.Errorf("기호표가 다르다:\n%s", lst)
+		t.Errorf("the symbol table differs:\n%s", lst)
 	}
 }
 
@@ -141,7 +141,7 @@ rA   IS   7
 w    SETL $0,1B
 `
 
-//line mmixal.gw:3800
+//line mmixal.gw:4248
 const errsErr = `"errs.mms", line 1: Z field is undefined!
 "errs.mms", line 2 warning: register number too large, will be reduced mod 256
 "errs.mms", line 3 warning: Y field of ` + "`SUB'" + ` should be a register number
@@ -158,15 +158,15 @@ const errsErr = `"errs.mms", line 1: Z field is undefined!
 (8 errors were found.)
 `
 
-//line mmixal.gw:3821
+//line mmixal.gw:4271
 func TestStaleLastLine(t *testing.T) {
 	mmo, _, stderr, _ := assembleFile(t, "stale.mms", "Main SWYM 1,2,3\nabc")
 	want := "\"stale.mms\", line 2 warning: no opcode; label `abc' will be ignored\n"
 	if stderr != want {
-		t.Errorf("표준 오류 %q", stderr)
+		t.Errorf("standard error %q", stderr)
 	}
 	if n := bytes.Count(mmo, []byte{0xfd, 1, 2, 3}); n != 1 {
-		t.Errorf("SWYM이 %d번 어셈블되었다", n)
+		t.Errorf("SWYM was assembled %d times", n)
 	}
 }
 
@@ -175,6 +175,6 @@ func TestUsage(t *testing.T) {
 	if code := mmixal([]string{"mmixal"}, &e, 0); code != -1 ||
 		e.String() != "Usage: mmixal [-x] [-l listingname] [-b buffersize] "+
 			"[-o objectfilename] sourcefilename\n" {
-		t.Errorf("종료 코드 %d, %q", code, e.String())
+		t.Errorf("exit code %d, %q", code, e.String())
 	}
 }
