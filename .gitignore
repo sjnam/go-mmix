@@ -1,4 +1,4 @@
-# weave/조판 생성물
+# files made by weaving and typesetting
 *.tex
 *.idx
 *.scn
@@ -7,13 +7,14 @@
 *.dvi
 *.pdf
 
-# gtwill 생성물 (*.bux는 make twill이 twill/hints.txt에서 만든다)
+# files made by gtwill (make twill makes *.bux from twill/hints.txt)
 *.aux
 *.mref
 *.smref
 *.bux
 
-# go build로 만든 실행 파일. 디렉터리 이름과 같으므로 경로를 고정한다.
+# executables made by go build (with full paths, because the directories have
+# the same names)
 /mmixal/mmixal
 /mmixsim/mmixsim
 /mmotype/mmotype
@@ -22,10 +23,10 @@
 /nnixfs/nnixfs
 /bin/
 
-# make nnix로 만드는 커널 목적 파일
+# object files of the kernel, made by make nnix
 /nnix/*.mmo
 
-# examples/에서 예제를 돌리면 생기는 파일
+# files that appear when the programs of examples/ are run
 /examples/*.mmo
 /examples/*.lst
 /examples/*.mmb

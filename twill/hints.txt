@@ -1,32 +1,37 @@
-# gtwill 힌트: 서술의 |...|에는 나오지만 웹의 코드가 정의하지 않는 이름들의 뜻.
-# make twill이 웹마다 twill/bux.py로 이 표에서 웹이름.bux를 만든다.
-# go-sgb의 twill/hints.txt와 꼴이 같다.
+# gtwill hints: the meanings of names that appear in |...| in the commentary of a
+# web but aren't defined by its code. From this table make twill makes <web>.bux for
+# each web, by means of twill/bux.py. The format is that of go-sgb's twill/hints.txt.
 #
-# "== 웹이름" 줄 아래에 한 줄에 하나씩:  이름  자리  뜻
+# Under a line "== web", there's one entry per line:  name  place  meaning
 #
-# 자리
-#   §            이 웹에서 그 이름이 |...| 안에 처음 나오는 절. 절 번호는 조판할
-#                때마다 찾으니, 절을 보태거나 빼도 어긋나지 않는다.
-#   §12          이 웹의 12절. 이름이 그 절의 |...|에 정말 나오는지 검사한다.
-#   mmixal§      다른 웹의 절(§12도 된다).
-#   "mmix-sim.w" 문자열. 커누스의 C 원본 파일이면 그 원본에 있던 이름이고, "C"면
-#                C 언어나 표준 라이브러리의 이름, "fmt"·"os"이면 Go 패키지다.
-#                TeX 특수 문자는 gtwill이 막아 준다.
-#   -            뜻이 aux:일 때 자리는 그 .aux가 정한다.
+# place
+#   §            the first section of this web in which the name appears inside
+#                |...|. The number is looked up every time we typeset, so nothing
+#                goes wrong when sections are added or removed.
+#   §12          section 12 of this web. We check that the name really appears
+#                inside |...| in that section.
+#   mmixal§      a section of another web (§12 is possible too).
+#   "mmix-sim.w" a string. If it is one of Knuth's C originals, the name was in that
+#                original; "C" means a name of the C language or of its standard
+#                library; "fmt" or "os" is a Go package. gtwill escapes the special
+#                characters of TeX.
+#   -            if the meaning is aux:, the place is determined by that .aux file.
 #
-# 뜻
-#   =EXPR        `= EXPR'로 적힌다. EXPR은 Go 원문이고 gweave로 조판한다. C 이름이면
-#                이 옮김에서 그것을 대신하는 Go 쪽 이름이나 식이다.
-#   :EXPR        `: EXPR'로 적힌다(형, package 따위).
-#   -            자리만 적힌다(\zip).
-#   aux:mmixsim  그 웹의 .aux에 있는 이 이름의 첫 정의를 그대로 쓴다. 가져오지 않는
-#                패키지의 이름이나, 내보내지 않는 이름에 쓴다.
+# meaning
+#   =EXPR        printed as `= EXPR'. EXPR is Go source, typeset by gweave. For a C
+#                name it is the Go name or expression that replaces it in this
+#                translation.
+#   :EXPR        printed as `: EXPR' (a type, package, etc.).
+#   -            only the place is printed (\zip).
+#   aux:mmixsim  use the first definition of this name in the .aux file of that web.
+#                This is for names of packages that aren't imported, and for names
+#                that aren't exported.
 #
-# 다른 go-mmix 패키지에서 가져온 이름과 같은 패키지의 형제 웹(mmmix)이 정의한
-# 이름은 bux.py가 system.bux로 모으므로 여기 없다.
+# The names imported from other go-mmix packages, and the names defined by sibling
+# webs of the same package (mmmix), aren't here, because bux.py collects them into
+# system.bux.
 
 == mmixarith
-byte_diff "mmix-arith.w" =ByteDiff
 count_bits "mmix-arith.w" -
 cur_round "mmix-arith.w" -
 divlu "C" -
@@ -41,7 +46,6 @@ isdigit "C" -
 l "mmix-arith.w" -
 load_sf "mmix-arith.w" -
 make_it_infinite "mmix-arith.w" -
-make_it_zero "mmix-arith.w" -
 neg_one "mmix-arith.w" =NegOne
 negate_q "mmix-arith.w" -
 next_char "mmix-arith.w" -
@@ -56,12 +60,12 @@ packit "mmix-arith.w" -
 print_float "mmix-arith.w" -
 printf "C" =fmt.Printf
 rand "C" -
-scan_const "mmix-arith.w" =ScanConst
+ROUND_OFF "mmix-arith.w" =RoundOff
+ROUND_UP "mmix-arith.w" =RoundUp
 shift_left "mmix-arith.w" -
 shift_right "mmix-arith.w" =ShiftRight
 sign_bit "mmix-arith.w" =SignBit
 try_complement "mmix-arith.w" -
-wyde_diff "mmix-arith.w" =WydeDiff
 zero_octa "mmix-arith.w" -
 zero_out "mmix-arith.w" -
 
@@ -69,13 +73,14 @@ zero_out "mmix-arith.w" -
 ABSTIME "abstime.go" -
 
 == mmixal
+ARGS "mmixal.w" -
 assemble_inst "mmixal.w" -
 assemble_X "mmixal.w" -
+aux "mmix-arith.w" -
 binary_check "mmixal.w" =binaryCheck
 bypass "mmixal.w" -
 calloc "C" -
 constant_found "mmixal.w" -
-cur_loc "mmixal.w" =curLoc
 dderr "mmixal.w" -
 delink "mmixal.w" -
 dpanic "mmixal.w" -
@@ -83,8 +88,10 @@ err_count "mmixal.w" =errCount
 exit "C" =os.Exit
 fgetc "C" -
 fgets "C" -
+FILENAME_MAX "C" -
 fin_bin "mmixal.w" -
 fprintf "C" =fmt.Fprintf
+Fputs "MMIXAL" -
 fwprintf "C" =fmt.Fprintf
 got_greg "mmixal.w" -
 hold_op "mmixal.w" -
@@ -126,13 +133,13 @@ exit "C" =os.Exit
 fixr "mmotype.w" -
 incr "mmotype.w" -
 localtime "C" -
-printf "C" =fmt.Printf
 sym_ptr "mmotype.w" -
 while "C" -
 
 == mmixio
 calloc "C" -
 exit "C" =os.Exit
+fclose "C" -
 feof "C" -
 ferror "C" -
 fflush "C" -
@@ -142,7 +149,6 @@ fopen "C" -
 fread "C" -
 fseek "C" -
 ftell "C" -
-fwrite "C" -
 mmgetchars "mmix-io.w" -
 mmix_io_init "mmix-io.w" -
 mmputchars "mmix-io.w" -
@@ -203,11 +209,9 @@ loop "mmix-sim.w" -
 lring_mask "mmix-sim.w" =lringMask
 make_map "mmix-sim.w" -
 mem_find "mmix-sim.w" =memFind
-mmgetchars "mmix-io.w" -
 mmix_io_init "mmix-io.w" -
 mmo_file_name "mmix-sim.w" -
 mmo_load "mmix-sim.w" =mmoLoad
-mmputchars "mmix-io.w" -
 mode "mmix-io.w" -
 mode_string "mmix-io.w" -
 neg_one "mmix-arith.w" =negOne
@@ -223,7 +227,6 @@ print_string "mmix-sim.w" -
 privileged_inst "mmix-sim.w" -
 push "mmix-sim.w" -
 read_byte "mmix-sim.w" -
-register "C" -
 resume_simulation "mmix-sim.w" -
 round_mode "mmix-sim.w" =roundMode
 scan_const "mmix-arith.w" =ScanConst
@@ -313,24 +316,19 @@ lring_mask "mmix-pipe.w" =lringMask
 magic_done "mmix-pipe.w" -
 make_ld_ready "mmix-pipe.w" =lMakeLdReady
 mem_direct "mmix-pipe.w" =lMemDirect
-mem_read "mmix-pipe.w" =memRead
-mem_write "mmix-pipe.w" =memWrite
 MMIX_config "mmix-config.w" =MMIXConfig
-MMIX_init "mmix-pipe.w" =MMIXInit
 MMIX_run "mmix-pipe.w" =MMIXRun
 MMIX_silent "mmix-pipe.w" =MMIXSilent
 neg_one "mmix-arith.w" =negOne
 new_fetch "mmix-pipe.w" =newFetch
 next_sync "mmix-pipe.w" =lNextSync
 noop_inst "mmix-pipe.w" -
-NULL "C" -
 oand "mmix-arith.w" -
 oandn "mmix-arith.w" -
 octa "mmix-arith.w" =Octa
 ominus "mmix-arith.w" -
 omult "mmix-arith.w" -
 oplus "mmix-arith.w" -
-page_bad "mmix-pipe.w" =pageBad
 pass_after "mmix-pipe.w" =passAfter
 pass_data "mmix-pipe.w" =lPassData
 passit "mmix-pipe.w" =lPassit
@@ -338,9 +336,6 @@ pop_unsave "mmix-pipe.w" -
 prest_span "mmix-pipe.w" =lPrestSpan
 print_octa "mmix-pipe.w" =printOcta
 privileged_inst "mmix-pipe.w" -
-ptr_a "mmix-pipe.w" =ptrA
-ptr_b "mmix-pipe.w" =ptrB
-ptr_c "mmix-pipe.w" =ptrC
 qloop "mmix-pipe.w" -
 quantify_mul "mmix-pipe.w" -
 release_lock "mmix-pipe.w" =releaseLock
@@ -356,8 +351,6 @@ shift_amt "mmix-pipe.w" =shiftAmt
 shift_left "mmix-arith.w" -
 shift_right "mmix-arith.w" -
 sign_bit "mmix-arith.w" =signBit
-spec_read "mmix-pipe.w" =specRead
-spec_write "mmix-pipe.w" =specWrite
 Sprep "mmix-pipe.w" =lSprep
 square_one "mmix-pipe.w" =lSquareOne
 stack_overflow "mmix-pipe.w" =stackOverflow
@@ -365,7 +358,6 @@ start_fetch "mmix-pipe.w" =lStartFetch
 start_ld_st "mmix-pipe.w" -
 state_4 "mmix-pipe.w" =lState4
 state_5 "mmix-pipe.w" =lState5
-stdin_buf "mmix-pipe.w" =stdinBuf
 switch1 "mmix-pipe.w" =lSwitch1
 switch2 "mmix-pipe.w" =lSwitch2
 swym_one "mmix-pipe.w" =lSwymOne
@@ -385,12 +377,10 @@ zero_spec "mmix-pipe.w" -
 == mmixconfig
 buf_pointer "mmix-config.w" =bufPointer
 calloc "C" -
-disablesecurity "mmix-config.w" -
 exit "C" =os.Exit
 get_token "mmix-config.w" =getToken
 int_stages "mmix-config.w" =intStages
 MMIX_config "mmix-config.w" =MMIXConfig
-MMIX_run "mmix-pipe.w" =MMIXRun
 pipe_seq "mmix-pipe.w" =pipeSeq
 rewind "C" -
 security_disabled "mmix-pipe.w" =securityDisabled

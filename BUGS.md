@@ -1,13 +1,13 @@
 # Bugs found in MMIXware
 
 This is a list of bugs and documentation typos in Knuth's MMIXware. They
-were found while translating MMIXware into a Korean literate program in Go
-(this repository). The Go port was checked against the original C programs,
+were found while translating MMIXware into a literate program in Go (this
+repository). The Go port was checked against the original C programs,
 running the same inputs and comparing the outputs byte for byte. That
 comparison exposed several odd behaviors on the C side.
 
 I should acknowledge that a substantial part of the work of translating
-MMIXware into Korean GWEB was done with the help of Claude Code. This includes
+MMIXware into GWEB was done with the help of Claude Code. This includes
 the in-depth, detailed testing.
 
 Each entry below gives the location, the symptom, a minimal way to reproduce
@@ -18,6 +18,10 @@ to a copy of the sources and checked:
 - The patched `mmix` still gives the same standard output for `silly.run`.
 - The patched `mmixal` still assembles all 54 `.mms` example files to the
   same `.mmo` files, apart from the timestamp.
+
+Most of these bugs have been fixed in the version that Martin Ruckert now
+maintains; see "Found in the version of November 2026" at the end, which also
+lists what was found in that version.
 
 ## Scope and method
 

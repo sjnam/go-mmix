@@ -1,13 +1,16 @@
 % MMIX logo (Fig. 13 of TAOCP Vol. 1, Fascicle 1), from figs/mmix.eps
 % Adobe Illustrator paths converted to MetaPost; units = bp of the original.
-% mmixdoc.gw가 림보에서 input으로 읽으므로 끝에 end.를 두지 않는다.
-% README용 SVG는 이렇게 뽑는다(다크 모드 <style>은 손으로 덧붙임):
+% There's no `end.' here, because mmixdoc.gw inputs this file in its limbo.
+% The SVG file for README was made as follows (and the <style> for dark mode
+% was added by hand):
 %   mpost -s outputformat='"svg"' -s outputtemplate='"mmix-logo.svg"' '\input mmix-logo end'
 %
-% 원본의 경로 13개 가운데 8개만 적고 나머지는 변환으로 만든다.
-% 첫째 M은 둘째 M을 왼쪽으로 307 옮긴 것이고, 왼쪽 장식(소용돌이 세 조각)은
-% 오른쪽 장식을 x = -93.5에 대해 뒤집고 2 올린 것이다. 원본 좌표와의
-% 차이는 각각 2와 1을 넘지 않는데, Illustrator 좌표를 정수로 반올림한 탓이다.
+% Only 8 of the original's 13 paths are given here; the others are obtained by
+% transformations. The first M is the second M moved 307 to the left, and the
+% left ornament (three pieces of a swirl) is the right ornament reflected about
+% x = -93.5 and raised by 2. The coordinates differ from the original ones by at
+% most 2 and 1, respectively, because the Illustrator coordinates were rounded
+% to integers.
 beginfig(1);
   u := 1/7.17;  % original is 1973bp wide; TAOCP shows it at 274.9bp
   path mhalf[], ibar, xhalf[], orn[];

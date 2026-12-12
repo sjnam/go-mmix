@@ -1,15 +1,14 @@
 <p align="center"><img src="mmix-logo.svg" alt="MMIX" width="500"></p><!-- markdownlint-disable-line MD033 MD041 -->
 
-Donald Knuth's **MMIXware**, translated into Korean literate programs (GWEB) and Go.
+Donald Knuth's **MMIXware**, translated into GWEB literate programs and Go.
 MMIX is the 64-bit RISC computer Knuth designed for *The Art of Computer Programming*;
 MMIXware is its specification, assembler, and simulators, written in CWEB.
 
-Every section of the original is translated. The translator's additions are marked "보충:".
-The Go programs' output was compared byte for byte with that of the C originals.
+Every section of the original is here, with Knuth's own prose quoted as faithfully as possible;
+the translator's additions begin with "Supplement:". The programs follow the version that
+[Martin Ruckert maintains](https://gitlab.lrz.de/mmix/mmixware) (November 2026), and their output
+was compared byte for byte with that of the C originals.
 Bugs found in the originals along the way are listed in [BUGS.md](BUGS.md).
-
-The literate programs and typeset documents are in Korean.
-The Go code comments and program messages are in English.
 
 ## Layout
 
@@ -36,7 +35,7 @@ go install ./mmixal ./mmixsim ./mmotype ./mmmix ./nnixfs
 ```
 
 The sources are the `.gw` files; the `.go` files are extracted from them. Editing the sources
-requires GWEB, and typesetting the documents also requires `luatex`, `kotexgweb`, and `luamplib`.
+requires GWEB, and typesetting the documents also requires `luatex` and `luamplib`.
 
 ```sh
 make        # extract .go from .gw and run the tests
@@ -80,7 +79,7 @@ mmmix -s -k../nnix/nnix.mmo -ddisk.img plain.mmconfig sh.mmb
 
 Type `hello` in the shell to run it, and `exit` to leave.
 The options `-k` (kernel) and `-d` (disk) are not in the original; without them `mmmix` behaves
-exactly as the original does. The design is described in the comments of `nnix/nnix.mms` (in Korean).
+exactly as the original does. The design is described in the comments of `nnix/nnix.mms`.
 
 ## Reading order
 
@@ -94,4 +93,5 @@ Build the documents with `make doc`.
 
 The original MMIXware is © 1999 Donald E. Knuth. This repository is a modified version under new names
 and is **not part of MMIXware.** The original is available from
+[Martin Ruckert's repository](https://gitlab.lrz.de/mmix/mmixware) and from
 [Knuth's home page](https://www-cs-faculty.stanford.edu/~knuth/mmix.html).
