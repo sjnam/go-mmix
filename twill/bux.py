@@ -37,7 +37,7 @@ def die(msg):
 
 def webs_in(d):
     """디렉터리 d(ROOT에서 본 이름)의 웹 이름들."""
-    return sorted(f[:-2] for f in os.listdir(os.path.join(ROOT, d))
+    return sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, d))
                   if f.endswith('.gw') and f != 'boilerplate.gw')
 
 
