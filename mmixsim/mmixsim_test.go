@@ -1,4 +1,4 @@
-//line mmixsim.gw:4727
+//line mmixsim.gw:5071
 package main
 
 import (
@@ -32,7 +32,7 @@ func writeMMO(t *testing.T, name string, main Octa, code ...Tetra) {
 	}
 }
 
-//line mmixsim.gw:4767
+//line mmixsim.gw:5113
 func TestSilly(t *testing.T) {
 	var files [3][]byte
 	for i, name := range []string{"silly.mms", "silly.run", "silly.out"} {
@@ -61,16 +61,15 @@ func TestSilly(t *testing.T) {
 		}
 	}
 	if want = strings.Join(lines, ""); out != want {
-		os.WriteFile("/tmp/silly.got", []byte(out), 0o644)
-		t.Errorf("표준 출력이 silly.out과 다르다")
+		t.Errorf("standard output differs from silly.out:\n%s", out)
 	}
 	if errs != "Warning: TRIP at location 000000000000039c\n"+
 		"Warning: floating point underflow at location 00000000000003a0\n" {
-		t.Errorf("표준 오류 %q", errs)
+		t.Errorf("standard error %q", errs)
 	}
 }
 
-//line mmixsim.gw:4805
+//line mmixsim.gw:5150
 const sillyMMOHex = `
 98090101 6ab7bebd 98012001 00000000 2404fc01 3f04fc01 80818283 84858687
 88898a8b 8c8d8e8f f0000002 f8000000 5f030405 97030405 9f28f305 ef28f305
@@ -117,7 +116,7 @@ fe010004 f2030010 240a0304 f6040001 f80b0003 980a00f1 20000000 00000000
 20660f66 f9872075 0f70f888 1f79f38d 0f7af28e 20736020 69206720 5f206e20
 610f6efa 866d2061 206c0f6c fe820000 980c004f`
 
-//line mmixsim.gw:4856
+//line mmixsim.gw:5202
 var helloCode = []Tetra{
 	0x8fff0100,                         // |LDOU $255,argv,0|
 	0x00000701,                         // |TRAP 0,Fputs,StdOut|
@@ -131,11 +130,11 @@ func TestHello(t *testing.T) {
 	writeMMO(t, "hello.mmo", 0x100, helloCode...)
 	out, errs, code := simulate(t, "", "hello")
 	if out != "hello, world\n" || errs != "" || code != 8 {
-		t.Errorf("출력 %q, 오류 %q, 종료 코드 %d", out, errs, code)
+		t.Errorf("output %q, errors %q, exit code %d", out, errs, code)
 	}
 	out, _, _ = simulate(t, "", "-t9", "-s", "hello")
 	if out != helloTrace {
-		t.Errorf("추적 출력:\n%s", out)
+		t.Errorf("trace output:\n%s", out)
 	}
 }
 
@@ -158,22 +157,22 @@ const helloTrace = "" +
 	"  5 instructions, 1 mem, 17 oops; 0 good guesses, 0 bad\n" +
 	"  (halted at location #0000000000000110)\n"
 
-//line mmixsim.gw:4899
+//line mmixsim.gw:5245
 func TestBadInputs(t *testing.T) {
 	t.Chdir(t.TempDir())
 	_, errs, code := simulate(t, "")
 	if code != -1 || !strings.HasPrefix(errs,
 		"Usage: mmix <options> progfile command line-args...\n with these options:") {
-		t.Errorf("인자가 없을 때: %d %q", code, errs)
+		t.Errorf("no arguments: %d %q", code, errs)
 	}
 	_, errs, code = simulate(t, "", "nothing")
 	if code != -3 || errs != "Can't open the object file nothing or nothing.mmo!\n" {
-		t.Errorf("파일이 없을 때: %d %q", code, errs)
+		t.Errorf("no such file: %d %q", code, errs)
 	}
 	os.WriteFile("bad.mmo", []byte{0x98, 0x09, 0x01}, 0o644)
 	_, errs, code = simulate(t, "", "bad")
 	if code != -4 || errs != "Bad object file! (Try running MMOtype.)\n" {
-		t.Errorf("잘린 목적 파일: %d %q", code, errs)
+		t.Errorf("truncated object file: %d %q", code, errs)
 	}
 	writeMMO(t, "hello.mmo", 0x100, helloCode...)
 	_, errs, code = simulate(t, "", "-c300", "hello")
@@ -182,7 +181,7 @@ func TestBadInputs(t *testing.T) {
 	}
 }
 
-//line mmixsim.gw:4927
+//line mmixsim.gw:5275
 func TestCorrections(t *testing.T) {
 	t.Chdir(t.TempDir())
 	writeMMO(t, "ovf.mmo", 0x100,
@@ -192,7 +191,7 @@ func TestCorrections(t *testing.T) {
 	for opt, traced := range map[string]bool{"-e": true, "-e40": true, "-ebf": false} {
 		out, _, _ := simulate(t, "", opt, "ovf")
 		if strings.Contains(out, "(ADD) rL=3, $2=l[2] = ") != traced {
-			t.Errorf("%s의 출력:\n%s", opt, out)
+			t.Errorf("output of %s:\n%s", opt, out)
 		}
 	}
 	writeMMO(t, "priv.mmo", 0x100,
@@ -208,7 +207,7 @@ func TestCorrections(t *testing.T) {
 		"000000000000010c: fd000000 (SWYM) \n",
 		"mmix> g[19]=40\n"} {
 		if !strings.Contains(out, want) {
-			t.Errorf("%q가 없다:\n%s", want, out)
+			t.Errorf("%q is missing:\n%s", want, out)
 		}
 	}
 }
