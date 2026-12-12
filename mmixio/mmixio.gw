@@ -110,10 +110,9 @@ for itself.
 
 @<Type definitions@>=
 type IO struct {
-	sfile   [256]simFileInfo
-	sim     Simulator
-	streams []*stream // every file stream opened so far (for |FlushAll|)
-	stderr  *stream   // the original standard error, i.e., \CEE/'s |stderr|
+	sfile  [256]simFileInfo
+	sim    Simulator
+	stderr *stream // the original standard error, i.e., \CEE/'s |stderr|
 }
 
 @ The first three handles are initially open.
@@ -138,43 +137,32 @@ func New(sim Simulator, stdout, stderr io.Writer) *IO {
 protect the standard input, output, and error streams from being
 preempted.
 
-Supplement: Therefore the original streams are not closed when a new file is
-opened for handle 0, 1, or~2. The number |mode| is one of the predefined
-symbols of \MMIXAL: \.{TextRead}~(0), \.{TextWrite}~(1), \.{BinaryRead}~(2),
-\.{BinaryWrite}~(3), or \.{BinaryReadWrite}~(4). The result is 0~if the
-operation was successful, $-1$~if it failed; after a failure the handle is
-considered closed. In Knuth's release of June 2025, the failing cases were
-brought together by `|goto abort|'; here that common ending is a method
-called |abort|. (The version now maintained by Martin Ruckert begins by
-calling |mmix_fclose|, which closes the stream of every handle except for the
-original standard streams.)
+Supplement: Therefore |Fclose|, which is called first, doesn't close the
+original streams of handles 0, 1, and~2. The number |mode| is one of the
+predefined symbols of \MMIXAL: \.{TextRead}~(0), \.{TextWrite}~(1),
+\.{BinaryRead}~(2), \.{BinaryWrite}~(3), or \.{BinaryReadWrite}~(4). The
+result is 0~if the operation was successful, $-1$~if it failed. If the mode
+or the name is bad, the handle remains as it was; if the file cannot be
+opened, the handle is closed.
 
 @<Subroutines@>=
 func (x *IO) Fopen(handle byte, name, mode Octa) Octa {
 	var nameBuf [filenameMax]byte
 	if mode > 4 {
-		return x.abort(handle)
+		return mmixarith.NegOne
 	}
 	m := x.sim.MMGetChars(nameBuf[:], filenameMax, name, 0)
 	if m == filenameMax {
-		return x.abort(handle)
+		return mmixarith.NegOne
 	}
-	if x.sfile[handle].mode != 0 && handle > 2 {
-		x.sfile[handle].fp.close()
-	}
+	x.Fclose(handle)
 	f, err := os.OpenFile(string(nameBuf[:m]), modeFlags[mode], 0o666)
 	if err != nil {
-		return x.abort(handle)
+		return mmixarith.NegOne
 	}
 	x.sfile[handle].fp = &stream{f: f, r: bufio.NewReader(f)}
-	x.streams = append(x.streams, x.sfile[handle].fp)
 	x.sfile[handle].mode = modeCode[mode]
 	return 0 // success
-}
-
-func (x *IO) abort(handle byte) Octa {
-	x.sfile[handle].mode = 0
-	return mmixarith.NegOne // failure
 }
 
 @ Supplement: The original had a table of the mode strings \.{"r"}, \.{"w"}, \.{"rb"},
@@ -200,18 +188,21 @@ for |stdin| by substituting another file.
 @<Subroutines@>=
 func (x *IO) FakeStdin(f *os.File) {
 	x.sfile[0].fp = &stream{f: f, r: bufio.NewReader(f)} // |f| should be open for reading
-	x.streams = append(x.streams, x.sfile[0].fp)
 }
 
-@ @<Subroutines@>=
+@ Supplement: The original program tests explicitly that |fp| isn't |stdin|,
+|stdout|, or |stderr| before it calls |fclose|. Here the method |close| of a
+|stream| does nothing to the three standard streams.
+
+@<Subroutines@>=
 func (x *IO) Fclose(handle byte) Octa {
 	if x.sfile[handle].mode == 0 {
 		return mmixarith.NegOne
 	}
-	if handle > 2 && !x.sfile[handle].fp.close() {
+	x.sfile[handle].mode = 0
+	if !x.sfile[handle].fp.close() {
 		return mmixarith.NegOne
 	}
-	x.sfile[handle].mode = 0
 	return 0 // success
 }
 
@@ -502,20 +493,8 @@ func (x *IO) Fputs(handle byte, str Octa) Octa {
 @ Supplement: |Fputws| writes a string of wyde characters that is terminated
 by a null wyde character, and returns the number of wyde characters written.
 
-Knuth's release of June 2025 doesn't make the address of the string even,
-although the |mmgetchars| of the simulators assumes that the address is even
-when |stop>0|. If the address is odd and its first byte is zero, the original
-|mmgetchars| looks at the byte that precedes the buffer; on the macOS where
-the original was tested, that byte was zero, so the result was~$-1$. Then
-|fwrite| is called with the size \.{SIZE\_MAX}. If the stream is the standard
-error, which is unbuffered, nothing is written and the result is~$-1$; but if
-it is the standard output or a file, which is buffered, the program dies
-while copying what lies beyond the stack. The |MMGetChars| of \.{mmixsim}
-returns~$-1$ like the original, and here we treat that as a failure to write.
-The |fwrite| of the original sets the error indicator of the stream in such a
-case, and we do so too. Thus our results agree with those of the original
-whenever the original survives. (The version now maintained by Martin Ruckert
-makes the address even.)
+The address of the string is made even first, because the |MMGetChars| of the
+simulators assumes that the address is even when |stop>0|.
 
 @<Subroutines@>=
 func (x *IO) Fputws(handle byte, str Octa) Octa {
@@ -527,12 +506,9 @@ func (x *IO) Fputws(handle byte, str Octa) Octa {
 	if x.sfile[handle].mode&0x8 != 0 {
 		x.sfile[handle].mode &^= 0x1
 	}
+	str &^= 1
 	for {
 		n := x.sim.MMGetChars(buf[:], 256, str, 1)
-		if n < 0 {
-			x.sfile[handle].fp.bad = true // the original |fwrite| fails and sets the error indicator
-			return mmixarith.NegOne
-		}
 		if x.sfile[handle].fp.write(buf[:n]) != n {
 			return mmixarith.NegOne
 		}
@@ -640,27 +616,16 @@ flushes the buffers of all \CEE/ streams that are open. There is no such
 mechanism in \GO/, so the translator has added a method |FlushAll|, to be
 called when the simulator ends.
 
-The streams that remain in the array of handles are not the only ones to be
-flushed. Since the original doesn't close the old stream when a new file is
-opened for handle 0, 1, or~2, the old stream no longer has a handle but it
-still has a buffer, which will be flushed by |exit|. Therefore we remember,
-in |streams|, every file stream that has ever been opened, and we flush them
-in the order of their creation, after the standard streams. The |exit| of the
-macOS on which the original was tested does the same: It flushes the three
-standard streams first, then the others in order of allocation. The order
-matters, because if the same file is opened twice as handle~2 and a warning
-is left in it each time, the stream that is flushed later overwrites the one
-that was flushed earlier.
+The routines that write to files call |fflush| immediately, so there's
+usually nothing left to be flushed. But |PrintTripWarning| doesn't; therefore
+a warning might remain in the buffer of a file that was opened for handle~2.
 
 @<Subroutines@>=
 func (x *IO) FlushAll() {
-	for h := range 3 {
-		if x.sfile[h].fp.f == nil { // an original standard stream
-			x.sfile[h].fp.flush()
+	for _, f := range x.sfile {
+		if f.fp != nil {
+			f.fp.flush()
 		}
-	}
-	for _, fp := range x.streams {
-		fp.flush()
 	}
 }
 
@@ -889,12 +854,7 @@ package. Then thousands of scripts---random mixtures of opening, closing,
 reading, writing, and seeking, together with standard input and trip
 warnings---were given to both implementations. The returned values, the
 memory, the standard output and error, and the contents of the resulting
-files were compared, and everything was the same. Two things were left out of
-the scripts, however. A write of size $2^{64}-1$ practically never ends in
-the original either; and an |Fputws| from an odd address leads to undefined
-behavior, because the |mmgetchars| of the original simulator reads the byte
-that precedes the buffer. The latter was considered again when \.{mmixsim}
-was translated (see the remarks about |Fputws| above).
+files were compared, and everything was the same.
 
 @(mmixio_test.go@>=
 package mmixio
@@ -995,7 +955,7 @@ func TestReadWrite(t *testing.T) {
 @ These calls are inconsistent with the mode. |Fseek| and |Ftell| cannot be
 used with a file that was opened as text, and a file that was opened for
 writing cannot be read. If the mode number exceeds~4, |Fopen| fails and the
-handle is closed.
+handle remains open.
 
 @(mmixio_test.go@>=
 func TestModes(t *testing.T) {
@@ -1013,6 +973,7 @@ func TestModes(t *testing.T) {
 		{"Fgets", x.Fgets(4, 0x200, 5), NegOne},
 		{"Fwrite(stdin)", x.Fwrite(0, 0x200, 5), NegOne - 4},
 		{"Fopen", x.Fopen(4, 0x100, 5), NegOne},
+		{"Fclose", x.Fclose(4), 0},
 		{"Fputs", x.Fputs(4, 0x100), NegOne},
 	} {
 		if c.got != c.want {
@@ -1026,7 +987,8 @@ const NegOne = ^Octa(0)
 
 @ The standard input is read with the simulator's |StdinChr|, and whatever is
 written to the standard output goes to the place that was given to |New|. A
-string of wyde characters ends at a null wyde character.
+string of wyde characters ends at a null wyde character, and its address is
+rounded down to an even number.
 
 @(mmixio_test.go@>=
 func TestStdStreams(t *testing.T) {
@@ -1040,7 +1002,7 @@ func TestStdStreams(t *testing.T) {
 	if n := x.Fputs(1, 0x300); n != 3 {
 		t.Errorf("Fputs = %d", n)
 	}
-	if n := x.Fputws(1, 0x400); n != 2 {
+	if n := x.Fputws(1, 0x401); n != 2 {
 		t.Errorf("Fputws = %d", n)
 	}
 	if out.String() != "hi!\x00W\x00X" {

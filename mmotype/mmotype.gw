@@ -286,20 +286,11 @@ t.curLoc = (t.curLoc + 4) &^ 3
 
 @ Supplement: This code is used also when special data is listed.
 
-If the file is corrupt, the current file might be a number that was
-never given a name (see the case |lopFile| below). The original then passes a
-null pointer to |printf|, with format \.{\%s}. The behavior is undefined,
-but the common \CEE/ libraries print `\.{(null)}', so we do likewise.
-
 @<Print the current file position@>=
 if t.curFile == t.listedFile {
 	fmt.Fprintf(t.out, " (line %d)\n", t.curLine)
 } else {
-	name := "(null)"
-	if t.fileNamed[t.curFile] {
-		name = t.fileName[t.curFile]
-	}
-	fmt.Fprintf(t.out, " (\"%s\", line %d)\n", name, t.curLine)
+	fmt.Fprintf(t.out, " (\"%s\", line %d)\n", t.fileName[t.curFile], t.curLine)
 	t.listedFile = t.curFile
 }
 
@@ -430,24 +421,21 @@ if t.listing {
 Supplement: The name consists of the bytes of the tetrabytes that follow, up
 to but not including the first null character.
 
-If a number that already has a name is given another name, the original skips
-over its tetrabytes, selects the file, and reports an error. The line number
-is not reset to zero in that case, because of the |continue| in the error
-macro. Furthermore, the macros |y| and |z| of the original always look at
-|buf|; so the file number that is selected {\it after\/} the tetrabytes have
-been skipped, as well as the Z that is tested for the error, are really bytes
-of the last tetrabyte of the name. The methods |y| and |z| do the same thing
-here. (That is how the program behaved in Knuth's release of June 2025. In
-the version now maintained by Martin Ruckert, the file is selected before the
-name is skipped, so the proper file number is used.)
+If a number that already has a name is given another name, the original
+selects the file, skips over the tetrabytes of the name, and reports an error.
+The line number is not reset to zero in that case, because of the |continue|
+in the error macro. Furthermore, the macro |z| of the original always looks at
+|buf|; so the Z that is tested for the error {\it after\/} the tetrabytes have
+been skipped is really a byte of the last tetrabyte of the name. The method
+|z| does the same thing here.
 
 @<Cases for lopcodes in the main loop@>=
 case lopFile:
 	if t.fileNamed[t.y()] {
+		t.curFile = t.y()
 		for j = t.z(); j > 0; j-- {
 			t.readTet()
 		}
-		t.curFile = t.y()
 		if t.z() != 0 {
 			t.err("Two file names with the same number")
 @.Two file names...@>
@@ -748,16 +736,6 @@ symBuf    []byte // the characters on middle transitions to current node
 the next tetrabyte should be |lopEnd|, and its YZ~field should be the number
 of tetrabytes in the symbol table.
 
-The translator found that, when the YZ~field is wrong, Knuth's release of
-June 2025 doesn't print the correct value |count-stabStart-1| in its message;
-it prints |count-yz-1|. For example, if the YZ~field of |lopEnd| in the
-\.{test.mmo} of the \MMIXAL\ document is changed from 10 to~5, we're told
-that it ``should have been 53.'' But 53 is merely the place where the symbol
-table would begin, if we were to compute it backwards from the erroneous~YZ.
-The present program prints the same value as that release, and a test below
-pins this behavior down. (The version now maintained by Martin Ruckert prints
-the correct value.)
-
 @<Check the |lopEnd|@>=
 for t.byteCount != 0 {
 	if t.readByte() != 0 {
@@ -771,7 +749,7 @@ case t.buf[0] != mm || t.buf[1] != lopEnd:
 	fmt.Fprintf(stderr, "The symbol table isn't followed by lop_end!\n")
 @.The symbol table isn't...@>
 case t.count != t.stabStart+t.yz+1:
-	fmt.Fprintf(stderr, "YZ field at lop_end should have been %d!\n", t.count-t.yz-1)
+	fmt.Fprintf(stderr, "YZ field at lop_end should have been %d!\n", t.count-t.stabStart-1)
 @:YZ field at lop_end...}\.{YZ field at lop\_end...@>
 default:
 	if t.verbose {
@@ -787,8 +765,7 @@ default:
 listing of \.{test.mmo}, the example in the \MMIXAL\ document, agrees
 character for character with the output of the original \CEE/ program from
 the same input. The time zone is fixed at Coordinated Universal Time. We also
-check the |lopEnd| message mentioned above, and several of the error messages
-for corrupt input.
+check several of the error messages for corrupt input.
 
 A larger comparison was made outside of this document. The 54 \.{.mms} files
 in the directory \.{examples} were assembled by the original \MMIXAL, and
@@ -892,7 +869,7 @@ func TestBrokenInputs(t *testing.T) {
 	bad := bytes.Clone(good)
 	bad[len(bad)-1] = 5 // YZ of |lopEnd| from 10 to 5
 	if _, errs, code := typeFile(t, bad, "-s"); code != 0 ||
-		errs != "YZ field at lop_end should have been 53!\n" {
+		errs != "YZ field at lop_end should have been 10!\n" {
 		t.Errorf("exit code %d, %q", code, errs)
 	}
 	if _, errs, code := typeFile(t, good[:30]); code != -3 ||

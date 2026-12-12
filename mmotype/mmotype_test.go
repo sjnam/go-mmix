@@ -1,4 +1,4 @@
-//line mmotype.gw:802
+//line mmotype.gw:779
 package main
 
 import (
@@ -30,7 +30,7 @@ func testMMO(t *testing.T) []byte {
 	return b
 }
 
-//line mmotype.gw:840
+//line mmotype.gw:817
 const testMMOHex = `98090101 36f4a363 98012001 00000000 00000000 00000000 61620000
 98010002 00000001 2345678c 98060002 74657374 2e6d6d73 98070007 f0000000
 98024000 98070009 8103fe01 42030000 9807000a 00000000 98010002 00000001
@@ -40,7 +40,7 @@ const testMMOHex = `98090101 36f4a363 98012001 00000000 00000000 00000000 616200
 980b0000 203a5040 50404020 41204220 43094408 83404020 4d206120 69056e01
 2345678c 81400f61 fe820000 980c000a`
 
-//line mmotype.gw:850
+//line mmotype.gw:827
 func TestKnuthExample(t *testing.T) {
 	out, errs, code := typeFile(t, testMMO(t))
 	if code != 0 || errs != "" || out != testOut {
@@ -77,13 +77,13 @@ Symbol table (beginning at tetra 48):
     a = $254 (2)
 `
 
-//line mmotype.gw:890
+//line mmotype.gw:867
 func TestBrokenInputs(t *testing.T) {
 	good := testMMO(t)
 	bad := bytes.Clone(good)
 	bad[len(bad)-1] = 5 // YZ of |lopEnd| from 10 to 5
 	if _, errs, code := typeFile(t, bad, "-s"); code != 0 ||
-		errs != "YZ field at lop_end should have been 53!\n" {
+		errs != "YZ field at lop_end should have been 10!\n" {
 		t.Errorf("exit code %d, %q", code, errs)
 	}
 	if _, errs, code := typeFile(t, good[:30]); code != -3 ||

@@ -35,13 +35,12 @@ type simFileInfo struct {
 
 //line mmixio.gw:112
 type IO struct {
-	sfile   [256]simFileInfo
-	sim     Simulator
-	streams []*stream // every file stream opened so far (for |FlushAll|)
-	stderr  *stream   // the original standard error, i.e., \CEE/'s |stderr|
+	sfile  [256]simFileInfo
+	sim    Simulator
+	stderr *stream // the original standard error, i.e., \CEE/'s |stderr|
 }
 
-//line mmixio.gw:696
+//line mmixio.gw:661
 type stream struct {
 	f          *os.File      // if a real file
 	r          *bufio.Reader // buffer for reading from |f|
@@ -54,7 +53,7 @@ type stream struct {
 	unbuffered bool          // is it unbuffered (like |stderr|)?
 }
 
-//line mmixio.gw:188
+//line mmixio.gw:176
 var modeFlags = [5]int{
 	os.O_RDONLY,                            // \.{"r"}
 	os.O_WRONLY | os.O_CREATE | os.O_TRUNC, // \.{"w"}
@@ -63,10 +62,10 @@ var modeFlags = [5]int{
 	os.O_RDWR | os.O_CREATE | os.O_TRUNC,   // \.{"w+b"}
 }
 
-//line mmixio.gw:195
+//line mmixio.gw:183
 var modeCode = [5]int{0x1, 0x2, 0x5, 0x6, 0xf}
 
-//line mmixio.gw:668
+//line mmixio.gw:633
 var tripWarning = [...]string{
 	"TRIP",
 	"integer divide check",
@@ -78,7 +77,7 @@ var tripWarning = [...]string{
 	"floating point division by zero",
 	"floating point inexact"}
 
-//line mmixio.gw:128
+//line mmixio.gw:127
 func New(sim Simulator, stdout, stderr io.Writer) *IO {
 	x := &IO{sim: sim}
 	x.sfile[0] = simFileInfo{&stream{isStdin: true}, 1}
@@ -88,53 +87,44 @@ func New(sim Simulator, stdout, stderr io.Writer) *IO {
 	return x
 }
 
-//line mmixio.gw:153
+//line mmixio.gw:149
 func (x *IO) Fopen(handle byte, name, mode Octa) Octa {
 	var nameBuf [filenameMax]byte
 	if mode > 4 {
-		return x.abort(handle)
+		return mmixarith.NegOne
 	}
 	m := x.sim.MMGetChars(nameBuf[:], filenameMax, name, 0)
 	if m == filenameMax {
-		return x.abort(handle)
+		return mmixarith.NegOne
 	}
-	if x.sfile[handle].mode != 0 && handle > 2 {
-		x.sfile[handle].fp.close()
-	}
+	x.Fclose(handle)
 	f, err := os.OpenFile(string(nameBuf[:m]), modeFlags[mode], 0o666)
 	if err != nil {
-		return x.abort(handle)
+		return mmixarith.NegOne
 	}
 	x.sfile[handle].fp = &stream{f: f, r: bufio.NewReader(f)}
-	x.streams = append(x.streams, x.sfile[handle].fp)
 	x.sfile[handle].mode = modeCode[mode]
 	return 0 // success
 }
 
-func (x *IO) abort(handle byte) Octa {
-	x.sfile[handle].mode = 0
-	return mmixarith.NegOne // failure
-}
-
-//line mmixio.gw:201
+//line mmixio.gw:189
 func (x *IO) FakeStdin(f *os.File) {
 	x.sfile[0].fp = &stream{f: f, r: bufio.NewReader(f)} // |f| should be open for reading
-	x.streams = append(x.streams, x.sfile[0].fp)
 }
 
-//line mmixio.gw:207
+//line mmixio.gw:198
 func (x *IO) Fclose(handle byte) Octa {
 	if x.sfile[handle].mode == 0 {
 		return mmixarith.NegOne
 	}
-	if handle > 2 && !x.sfile[handle].fp.close() {
+	x.sfile[handle].mode = 0
+	if !x.sfile[handle].fp.close() {
 		return mmixarith.NegOne
 	}
-	x.sfile[handle].mode = 0
 	return 0 // success
 }
 
-//line mmixio.gw:235
+//line mmixio.gw:226
 func (x *IO) Fread(handle byte, buffer, size Octa) Octa {
 	o := mmixarith.NegOne
 	if x.sfile[handle].mode&0x1 == 0 {
@@ -147,7 +137,7 @@ func (x *IO) Fread(handle byte, buffer, size Octa) Octa {
 		return o - size
 	}
 
-//line mmixio.gw:257
+//line mmixio.gw:248
 	fp := x.sfile[handle].fp
 	buf := make([]byte, min(size, 1<<16))
 	n := 0
@@ -175,11 +165,11 @@ func (x *IO) Fread(handle byte, buffer, size Octa) Octa {
 		}
 	}
 
-//line mmixio.gw:247
+//line mmixio.gw:238
 	return Octa(n) - size
 }
 
-//line mmixio.gw:292
+//line mmixio.gw:283
 func (x *IO) Fgets(handle byte, buffer, size Octa) Octa {
 	var buf [256]byte
 	var n, s int
@@ -197,7 +187,7 @@ func (x *IO) Fgets(handle byte, buffer, size Octa) Octa {
 	size--
 	for {
 
-//line mmixio.gw:328
+//line mmixio.gw:319
 		s = 255
 		if size < Octa(s) {
 			s = int(size)
@@ -228,7 +218,7 @@ func (x *IO) Fgets(handle byte, buffer, size Octa) Octa {
 		}
 		buf[n] = 0
 
-//line mmixio.gw:309
+//line mmixio.gw:300
 		x.sim.MMPutChars(buf[:], n+1, buffer)
 		o += Octa(n)
 		size -= Octa(n)
@@ -239,7 +229,7 @@ func (x *IO) Fgets(handle byte, buffer, size Octa) Octa {
 	}
 }
 
-//line mmixio.gw:373
+//line mmixio.gw:364
 func (x *IO) Fgetws(handle byte, buffer, size Octa) Octa {
 	var buf [256]byte
 	var n, s int
@@ -258,7 +248,7 @@ func (x *IO) Fgetws(handle byte, buffer, size Octa) Octa {
 	size--
 	for {
 
-//line mmixio.gw:406
+//line mmixio.gw:397
 		s = 127
 		if size < Octa(s) {
 			s = int(size)
@@ -292,7 +282,7 @@ func (x *IO) Fgetws(handle byte, buffer, size Octa) Octa {
 		}
 		buf[p], buf[p+1] = 0, 0
 
-//line mmixio.gw:391
+//line mmixio.gw:382
 		x.sim.MMPutChars(buf[:], 2*n+2, buffer)
 		o += Octa(n)
 		size -= Octa(n)
@@ -303,7 +293,7 @@ func (x *IO) Fgetws(handle byte, buffer, size Octa) Octa {
 	}
 }
 
-//line mmixio.gw:448
+//line mmixio.gw:439
 func (x *IO) Fwrite(handle byte, buffer, size Octa) Octa {
 	var buf [256]byte
 	var n int
@@ -331,7 +321,7 @@ func (x *IO) Fwrite(handle byte, buffer, size Octa) Octa {
 	}
 }
 
-//line mmixio.gw:479
+//line mmixio.gw:470
 func (x *IO) Fputs(handle byte, str Octa) Octa {
 	var buf [256]byte
 	var o Octa
@@ -355,7 +345,7 @@ func (x *IO) Fputs(handle byte, str Octa) Octa {
 	}
 }
 
-//line mmixio.gw:521
+//line mmixio.gw:500
 func (x *IO) Fputws(handle byte, str Octa) Octa {
 	var buf [256]byte
 	var o Octa
@@ -365,12 +355,9 @@ func (x *IO) Fputws(handle byte, str Octa) Octa {
 	if x.sfile[handle].mode&0x8 != 0 {
 		x.sfile[handle].mode &^= 0x1
 	}
+	str &^= 1
 	for {
 		n := x.sim.MMGetChars(buf[:], 256, str, 1)
-		if n < 0 {
-			x.sfile[handle].fp.bad = true // the original |fwrite| fails and sets the error indicator
-			return mmixarith.NegOne
-		}
 		if x.sfile[handle].fp.write(buf[:n]) != n {
 			return mmixarith.NegOne
 		}
@@ -383,7 +370,7 @@ func (x *IO) Fputws(handle byte, str Octa) Octa {
 	}
 }
 
-//line mmixio.gw:556
+//line mmixio.gw:532
 func (x *IO) Fseek(handle byte, offset Octa) Octa {
 	if x.sfile[handle].mode&0x4 == 0 {
 		return mmixarith.NegOne
@@ -409,7 +396,7 @@ func (x *IO) Fseek(handle byte, offset Octa) Octa {
 	return 0
 }
 
-//line mmixio.gw:589
+//line mmixio.gw:565
 func (x *IO) Ftell(handle byte) Octa {
 	if x.sfile[handle].mode&0x4 == 0 {
 		return mmixarith.NegOne
@@ -421,7 +408,7 @@ func (x *IO) Ftell(handle byte) Octa {
 	return Octa(Tetra(pos))
 }
 
-//line mmixio.gw:613
+//line mmixio.gw:589
 func (x *IO) PrintTripWarning(n int, loc Octa) {
 	if x.sfile[2].mode&0x2 != 0 {
 		x.sfile[2].fp.fprintf("Warning: %s at location %016x\n", tripWarning[n], loc)
@@ -435,24 +422,21 @@ func (s *stream) fprintf(format string, a ...any) {
 	s.write(fmt.Appendf(nil, format, a...))
 }
 
-//line mmixio.gw:634
+//line mmixio.gw:610
 func (x *IO) StderrError() bool {
 	return x.stderr.bad
 }
 
-//line mmixio.gw:656
+//line mmixio.gw:624
 func (x *IO) FlushAll() {
-	for h := range 3 {
-		if x.sfile[h].fp.f == nil { // an original standard stream
-			x.sfile[h].fp.flush()
+	for _, f := range x.sfile {
+		if f.fp != nil {
+			f.fp.flush()
 		}
-	}
-	for _, fp := range x.streams {
-		fp.flush()
 	}
 }
 
-//line mmixio.gw:713
+//line mmixio.gw:678
 func (s *stream) read(p []byte) int {
 	if s.eof || s.r == nil {
 		return 0
@@ -471,7 +455,7 @@ func (s *stream) read(p []byte) int {
 
 func (s *stream) clearerr() { s.eof, s.bad = false, false }
 
-//line mmixio.gw:739
+//line mmixio.gw:704
 func (s *stream) fgets(buf []byte, n int) bool {
 	if n <= 0 || s.r == nil {
 		return false
@@ -504,7 +488,7 @@ func (s *stream) fgets(buf []byte, n int) bool {
 	return true
 }
 
-//line mmixio.gw:784
+//line mmixio.gw:749
 func (s *stream) startReading() {
 	if s.writing {
 		s.flush()
@@ -512,7 +496,7 @@ func (s *stream) startReading() {
 	}
 }
 
-//line mmixio.gw:806
+//line mmixio.gw:771
 func (s *stream) write(p []byte) int {
 	if s.f != nil {
 		if !s.writing {
@@ -547,7 +531,7 @@ func (s *stream) flush() bool {
 	return true
 }
 
-//line mmixio.gw:848
+//line mmixio.gw:813
 func (s *stream) seek(off int64, whence int) bool {
 	if s.f == nil || !s.flush() {
 		return false

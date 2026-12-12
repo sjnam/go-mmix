@@ -1,4 +1,4 @@
-//line mmixio.gw:900
+//line mmixio.gw:860
 package mmixio
 
 import (
@@ -19,7 +19,7 @@ func (f *fakeSim) StdinChr() byte {
 	return c
 }
 
-//line mmixio.gw:921
+//line mmixio.gw:881
 func (f *fakeSim) MMGetChars(buf []byte, size int, addr Octa, stop int) int {
 	for m := 0; m < size; m++ {
 		a := addr + Octa(m)
@@ -40,7 +40,7 @@ func (f *fakeSim) MMPutChars(buf []byte, size int, addr Octa) {
 	}
 }
 
-//line mmixio.gw:945
+//line mmixio.gw:905
 func setup(t *testing.T) (*IO, *fakeSim, *bytes.Buffer, *bytes.Buffer, string) {
 	t.Helper()
 	f := &fakeSim{mem: map[Octa]byte{}}
@@ -58,7 +58,7 @@ func (f *fakeSim) str(addr Octa, n int) string {
 	return string(b)
 }
 
-//line mmixio.gw:970
+//line mmixio.gw:930
 func TestReadWrite(t *testing.T) {
 	x, f, _, _, _ := setup(t)
 	f.MMPutChars([]byte("Hello\nworld\n"), 12, 0x200)
@@ -84,7 +84,7 @@ func TestReadWrite(t *testing.T) {
 	check("Fclose", x.Fclose(3), NegOne)
 }
 
-//line mmixio.gw:1001
+//line mmixio.gw:961
 func TestModes(t *testing.T) {
 	x, _, _, _, _ := setup(t)
 	if x.Fopen(4, 0x100, 1) != 0 {
@@ -100,6 +100,7 @@ func TestModes(t *testing.T) {
 		{"Fgets", x.Fgets(4, 0x200, 5), NegOne},
 		{"Fwrite(stdin)", x.Fwrite(0, 0x200, 5), NegOne - 4},
 		{"Fopen", x.Fopen(4, 0x100, 5), NegOne},
+		{"Fclose", x.Fclose(4), 0},
 		{"Fputs", x.Fputs(4, 0x100), NegOne},
 	} {
 		if c.got != c.want {
@@ -108,10 +109,10 @@ func TestModes(t *testing.T) {
 	}
 }
 
-//line mmixio.gw:1025
+//line mmixio.gw:986
 const NegOne = ^Octa(0)
 
-//line mmixio.gw:1032
+//line mmixio.gw:994
 func TestStdStreams(t *testing.T) {
 	x, f, out, _, _ := setup(t)
 	f.stdin = []byte("abc\ndef")
@@ -123,7 +124,7 @@ func TestStdStreams(t *testing.T) {
 	if n := x.Fputs(1, 0x300); n != 3 {
 		t.Errorf("Fputs = %d", n)
 	}
-	if n := x.Fputws(1, 0x400); n != 2 {
+	if n := x.Fputws(1, 0x401); n != 2 {
 		t.Errorf("Fputws = %d", n)
 	}
 	if out.String() != "hi!\x00W\x00X" {
@@ -131,7 +132,7 @@ func TestStdStreams(t *testing.T) {
 	}
 }
 
-//line mmixio.gw:1056
+//line mmixio.gw:1018
 func TestTripWarning(t *testing.T) {
 	x, _, _, errs, name := setup(t)
 	x.PrintTripWarning(2, 0x100)
