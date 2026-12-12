@@ -1,4 +1,4 @@
-//line mmotype/mmotype.gw:25
+//line mmotype.gw:30
 package main
 
 import (
@@ -10,10 +10,10 @@ import (
 	"time"
 )
 
-//line mmotype/mmotype.gw:79
+//line mmotype.gw:87
 type typer struct {
 
-//line mmotype/mmotype.gw:117
+//line mmotype.gw:126
 	listing bool           // are we listing everything?
 	verbose bool           // are we also showing the tetras of input as they are read?
 	mmoFile *bufio.Reader  // the input file
@@ -21,14 +21,14 @@ type typer struct {
 	stderr  io.Writer      // standard error
 	loc     *time.Location // time zone for printing the file creation time
 
-//line mmotype/mmotype.gw:195
+//line mmotype.gw:211
 	count     int     // the number of tetrabytes we've read
 	byteCount int     // index of the next-to-be-read byte
 	buf       [4]byte // the most recently read bytes
 	yz        int     // the two least significant bytes
 	tet       Tetra   // |buf| bytes packed big-endianwise
 
-//line mmotype/mmotype.gw:285
+//line mmotype.gw:312
 	curLoc     Octa        // the current location
 	listedFile int         // the most recently listed file number
 	curFile    int         // the most recently selected file number
@@ -37,22 +37,22 @@ type typer struct {
 	fileNamed  [256]bool   // have we seen the file name with that number?
 	tmp        Octa        // an octabyte of temporary interest
 
-//line mmotype/mmotype.gw:675
+//line mmotype.gw:744
 	stabStart int    // where the symbol table began
 	symBuf    []byte // the characters on middle transitions to current node
 
-//line mmotype/mmotype.gw:81
+//line mmotype.gw:89
 }
 
 type exitSignal int // a signal to end the program with this exit code
 
-//line mmotype/mmotype.gw:153
+//line mmotype.gw:163
 type (
 	Tetra = uint32 // a tetrabyte
 	Octa  = uint64 // an octabyte
 )
 
-//line mmotype/mmotype.gw:128
+//line mmotype.gw:137
 const (
 	mm       = 0x98 // the escape code of \.{mmo} format
 	lopQuote = 0x0  // the quotation lopcode
@@ -70,10 +70,10 @@ const (
 	lopEnd   = 0xc  // the end-it-all lopcode
 )
 
-//line mmotype/mmotype.gw:672
+//line mmotype.gw:741
 const symLengthMax = 1000
 
-//line mmotype/mmotype.gw:168
+//line mmotype.gw:183
 func (t *typer) readTet() {
 	if _, err := io.ReadFull(t.mmoFile, t.buf[:]); err != nil {
 		fmt.Fprintf(t.stderr, "Unexpected end of file after %d tetras!\n", t.count)
@@ -88,7 +88,7 @@ func (t *typer) readTet() {
 	t.count++
 }
 
-//line mmotype/mmotype.gw:185
+//line mmotype.gw:201
 func (t *typer) readByte() byte {
 	if t.byteCount == 0 {
 		t.readTet()
@@ -98,17 +98,17 @@ func (t *typer) readByte() byte {
 	return b
 }
 
-//line mmotype/mmotype.gw:240
+//line mmotype.gw:261
 func (t *typer) err(m string) {
 	fmt.Fprintf(t.stderr, "Error in tetra %d: %s!\n", t.count, m)
 
 }
 
-//line mmotype/mmotype.gw:302
+//line mmotype.gw:331
 func (t *typer) y() int { return int(t.buf[2]) } // the next-to-least significant byte
 func (t *typer) z() int { return int(t.buf[3]) } // the least significant byte
 
-//line mmotype/mmotype.gw:586
+//line mmotype.gw:647
 func (t *typer) printStab() {
 	m := int(t.readByte()) // the master control byte
 	if m&0x40 != 0 {
@@ -116,7 +116,7 @@ func (t *typer) printStab() {
 	}
 	if m&0x2f != 0 {
 
-//line mmotype/mmotype.gw:619
+//line mmotype.gw:681
 		var hi byte
 		if m&0x80 != 0 {
 			hi = t.readByte() // 16-bit character
@@ -126,7 +126,7 @@ func (t *typer) printStab() {
 			c = '?' // oops, we can't print |(hi<<8)+c| easily at this time
 		}
 
-//line mmotype/mmotype.gw:593
+//line mmotype.gw:654
 		t.symBuf = append(t.symBuf, c)
 		if len(t.symBuf) == symLengthMax {
 			fmt.Fprintf(t.stderr, "Oops, the symbol is too long!\n")
@@ -135,7 +135,7 @@ func (t *typer) printStab() {
 		}
 		if m&0xf != 0 {
 
-//line mmotype/mmotype.gw:640
+//line mmotype.gw:709
 			var equiv string
 			j := m & 0xf
 			switch {
@@ -167,7 +167,7 @@ func (t *typer) printStab() {
 			}
 			fmt.Fprintf(t.out, "    %s = %s (%d)\n", sym, equiv, serial-128) // the serial number is $|serial|-128$
 
-//line mmotype/mmotype.gw:601
+//line mmotype.gw:662
 		}
 		if m&0x20 != 0 {
 			t.printStab() // traverse the middle subtrie
@@ -179,14 +179,14 @@ func (t *typer) printStab() {
 	}
 }
 
-//line mmotype/mmotype.gw:40
+//line mmotype.gw:45
 func mmotype(args []string, stdout, stderr io.Writer, loc *time.Location) (code int) {
 	var j, delta int
 	postamble := false
 	t := &typer{out: bufio.NewWriter(stdout), stderr: stderr, loc: loc}
 	defer func() {
 
-//line mmotype/mmotype.gw:66
+//line mmotype.gw:72
 		t.out.Flush()
 		if r := recover(); r != nil {
 			e, ok := r.(exitSignal)
@@ -196,10 +196,10 @@ func mmotype(args []string, stdout, stderr io.Writer, loc *time.Location) (code 
 			code = int(e)
 		}
 
-//line mmotype/mmotype.gw:46
+//line mmotype.gw:51
 	}()
 
-//line mmotype/mmotype.gw:88
+//line mmotype.gw:97
 	t.listing, t.verbose = true, false
 options:
 	for j = 1; j < len(args)-1 && len(args[j]) == 2 && args[j][0] == '-'; j++ {
@@ -218,9 +218,9 @@ options:
 		return -1
 	}
 
-//line mmotype/mmotype.gw:48
+//line mmotype.gw:53
 
-//line mmotype/mmotype.gw:107
+//line mmotype.gw:116
 	f, err := os.Open(args[len(args)-1])
 	if err != nil {
 		fmt.Fprintf(stderr, "Can't open file %s!\n", args[len(args)-1])
@@ -230,12 +230,12 @@ options:
 	defer f.Close()
 	t.mmoFile = bufio.NewReader(f)
 
-//line mmotype/mmotype.gw:294
+//line mmotype.gw:321
 	t.listedFile, t.curFile = -1, -1
 
-//line mmotype/mmotype.gw:49
+//line mmotype.gw:54
 
-//line mmotype/mmotype.gw:514
+//line mmotype.gw:564
 	t.readTet() // read the first tetrabyte of input
 	if t.buf[0] != mm || t.buf[1] != lopPre {
 		fmt.Fprintf(stderr, "Input is not an MMO file (first two bytes are wrong)!\n")
@@ -261,11 +261,11 @@ options:
 		}
 	}
 
-//line mmotype/mmotype.gw:50
+//line mmotype.gw:55
 items:
 	for !postamble {
 
-//line mmotype/mmotype.gw:210
+//line mmotype.gw:228
 		t.readTet()
 	loop:
 		for {
@@ -279,7 +279,7 @@ items:
 					}
 					t.readTet()
 
-//line mmotype/mmotype.gw:310
+//line mmotype.gw:341
 				case lopLoc:
 					if t.z() == 2 {
 						j = t.y()
@@ -299,7 +299,7 @@ items:
 					t.curLoc += Octa(t.yz)
 					continue items
 
-//line mmotype/mmotype.gw:338
+//line mmotype.gw:372
 				case lopFixo:
 					if t.z() == 2 {
 						j = t.y()
@@ -321,7 +321,7 @@ items:
 				case lopFixr:
 					delta = t.yz
 
-//line mmotype/mmotype.gw:383
+//line mmotype.gw:419
 					if delta >= 0x1000000 {
 						t.tmp = t.curLoc + Octa(int64(-((delta&0xffffff)-(1<<j))<<2))
 					} else {
@@ -331,10 +331,10 @@ items:
 						fmt.Fprintf(t.out, "%016x: %08x\n", t.tmp, Tetra(delta))
 					}
 
-//line mmotype/mmotype.gw:359
+//line mmotype.gw:393
 					continue items
 
-//line mmotype/mmotype.gw:362
+//line mmotype.gw:396
 				case lopFixrx:
 					j = t.yz
 					if j != 16 && j != 24 {
@@ -350,7 +350,7 @@ items:
 						continue items
 					}
 
-//line mmotype/mmotype.gw:383
+//line mmotype.gw:419
 					if delta >= 0x1000000 {
 						t.tmp = t.curLoc + Octa(int64(-((delta&0xffffff)-(1<<j))<<2))
 					} else {
@@ -360,10 +360,10 @@ items:
 						fmt.Fprintf(t.out, "%016x: %08x\n", t.tmp, Tetra(delta))
 					}
 
-//line mmotype/mmotype.gw:377
+//line mmotype.gw:411
 					continue items
 
-//line mmotype/mmotype.gw:402
+//line mmotype.gw:445
 				case lopFile:
 					if t.fileNamed[t.y()] {
 						for j = t.z(); j > 0; j-- {
@@ -382,7 +382,7 @@ items:
 							continue items
 						}
 
-//line mmotype/mmotype.gw:437
+//line mmotype.gw:481
 						y := t.y()
 						t.curFile = y
 						var name []byte
@@ -398,7 +398,7 @@ items:
 						}
 						t.fileName[y], t.fileNamed[y] = string(name), true
 
-//line mmotype/mmotype.gw:420
+//line mmotype.gw:463
 					}
 					t.curLine = 0
 					continue items
@@ -411,7 +411,7 @@ items:
 					t.curLine = t.yz
 					continue items
 
-//line mmotype/mmotype.gw:457
+//line mmotype.gw:503
 				case lopSpec:
 					if t.listing {
 						fmt.Fprintf(t.out, "Special data %d at loc %016x", t.yz, t.curLoc)
@@ -419,7 +419,7 @@ items:
 							fmt.Fprintf(t.out, "\n")
 						} else {
 
-//line mmotype/mmotype.gw:270
+//line mmotype.gw:295
 							if t.curFile == t.listedFile {
 								fmt.Fprintf(t.out, " (line %d)\n", t.curLine)
 							} else {
@@ -431,7 +431,7 @@ items:
 								t.listedFile = t.curFile
 							}
 
-//line mmotype/mmotype.gw:464
+//line mmotype.gw:510
 						}
 					}
 					for {
@@ -447,7 +447,7 @@ items:
 						}
 					}
 
-//line mmotype/mmotype.gw:483
+//line mmotype.gw:531
 				case lopPre:
 					t.err("Can't have another preamble")
 
@@ -472,7 +472,7 @@ items:
 					t.err("Symbol table can't end before it begins")
 					continue items
 
-//line mmotype/mmotype.gw:223
+//line mmotype.gw:241
 				default:
 					t.err("Unknown lopcode")
 
@@ -483,7 +483,7 @@ items:
 		}
 		if t.listing {
 
-//line mmotype/mmotype.gw:250
+//line mmotype.gw:274
 			fmt.Fprintf(t.out, "%016x: %08x", t.curLoc, t.tet)
 			if t.curLine == 0 {
 				fmt.Fprintf(t.out, "\n")
@@ -492,7 +492,7 @@ items:
 					fmt.Fprintf(t.out, "\n")
 				} else {
 
-//line mmotype/mmotype.gw:270
+//line mmotype.gw:295
 					if t.curFile == t.listedFile {
 						fmt.Fprintf(t.out, " (line %d)\n", t.curLine)
 					} else {
@@ -504,19 +504,19 @@ items:
 						t.listedFile = t.curFile
 					}
 
-//line mmotype/mmotype.gw:258
+//line mmotype.gw:282
 				}
 				t.curLine++
 			}
 			t.curLoc = (t.curLoc + 4) &^ 3
 
-//line mmotype/mmotype.gw:233
+//line mmotype.gw:251
 		}
 
-//line mmotype/mmotype.gw:53
+//line mmotype.gw:58
 	}
 
-//line mmotype/mmotype.gw:543
+//line mmotype.gw:594
 	for j = t.z(); j < 256; j++ {
 		t.readTet()
 		t.tmp = Octa(t.tet) << 32
@@ -530,9 +530,9 @@ items:
 		}
 	}
 
-//line mmotype/mmotype.gw:55
+//line mmotype.gw:60
 
-//line mmotype/mmotype.gw:560
+//line mmotype.gw:615
 	t.readTet()
 	if t.buf[0] != mm || t.buf[1] != lopStab {
 		fmt.Fprintf(stderr, "Symbol table does not follow the postamble!\n")
@@ -548,7 +548,7 @@ items:
 	t.symBuf = t.symBuf[:0]
 	t.printStab()
 
-//line mmotype/mmotype.gw:687
+//line mmotype.gw:762
 	for t.byteCount != 0 {
 		if t.readByte() != 0 {
 			fmt.Fprintf(stderr, "Nonzero byte follows the symbol table!\n")
@@ -573,7 +573,7 @@ items:
 		}
 	}
 
-//line mmotype/mmotype.gw:56
+//line mmotype.gw:61
 	return 0
 }
 

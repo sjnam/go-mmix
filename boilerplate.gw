@@ -1,31 +1,42 @@
-% 이 파일은 MMIXware를 한글 GWEB(Go)로 옮긴 모든 .gw의 첫머리에 @i로 들어간다.
-% 원본 MMIXware (c) 1999 Donald E. Knuth. 이 번역은 MMIXware 패키지의 일부가 아니다.
+% This material goes at the beginning of all the GWEB files of this repository
+% that are translated from MMIXware, (c) 1999 Donald E. Knuth, into Go.
+% The translation is not part of the MMIXware package.
 
+\font\ninett=cmtt9
 \def\botofcontents{\vskip 0pt plus 1filll
-    \ninepoint\baselineskip12pt
-    \noindent 원본 \copyright\ 1999 Donald E. Knuth
+    \ninerm\baselineskip10pt
+    \noindent Original programs \copyright\ 1999 Donald E. Knuth
     \bigskip\noindent
-    커누스의 원본 파일들은 아무것도 바꾸지 않는다는 조건으로 자유롭게 복사하고
-    배포할 수 있다. 커누스는 모든 사용자에게 {\tt MMIX}ware 파일들이 세상 어디서나
-    똑같이, ``오염되지 않은'' 채로 유지되도록 도와 달라고 부탁한다. 고친 파일은
-    {\tt MMIX}ware 패키지에 있는 기존 파일과 다른 새 이름을 달고, 그 패키지의
-    일부가 아님을 분명히 밝힐 때에만 허용된다.
+    Knuth's original files may be freely copied and distributed, provided that
+    no changes whatsoever are made. All users are asked to help keep
+    the {\ninett MMIX}ware files consistent and ``uncorrupted,''
+    identical everywhere in the world. Changes are permissible only
+    if the modified file is given a new name, different from the names of
+    existing files in the {\ninett MMIX}ware package,
+    and only if the modified file is clearly identified
+    as not being part of that package.
     \bigskip\noindent
-    이 문서는 그 조건에 따라 원본을 한글과 \GO/로 옮기면서 새 이름을 붙인 것이며,
-    {\tt MMIX}ware 패키지의 일부가 아니다. 손대지 않은 원본은 커누스의
-    누리집 {\tt https://www-cs-faculty.stanford.edu/\char`\~knuth/mmix.html}에서
-    받을 수 있다. 번역에 잘못이 있다면 그것은 옮긴이의
-    탓이지 커누스의 탓이 아니다.}
+    In accordance with those conditions, this document is a translation of the
+    original into \GO/, under a new name, and it is not part of the
+    {\ninett MMIX}ware package. The unmodified originals are now maintained by
+    Martin Ruckert at {\ninett https://gitlab.lrz.de/mmix/mmixware};
+    see also Knuth's home page,
+    {\ninett https://www-cs-faculty.stanford.edu/\char`\~knuth/mmix.html}.
+    Any errors of translation are the fault of the translator, not of Knuth.
+    \bigskip\noindent
+    Comments that begin with ``Supplement:'' are not Knuth's; they were added by the
+    translator, and so were the sections about testing.}
 
 \def\MMIX{\.{MMIX}}
 \def\MMIXAL{\.{MMIXAL}}
-\def\Hex#1{\hbox{$^{\scriptscriptstyle\#}$\tt#1}} % 커누스의 십육진 상수 표기
+\def\Hex#1{\hbox{$^{\scriptscriptstyle\#}$\tt#1}} % hexadecimal constant
 \def\dts{\mathinner{\ldotp\ldotp}}
 \def\<#1>{\hbox{$\langle\,$#1$\,\rangle$}}\let\is=\longrightarrow
 \def\bull{\smallbreak\textindent{$\bullet$}}
 
-% gweave가 형으로 알아보지 못하는 이름들. 표준 패키지와 이 저장소의 다른 패키지,
-% 같은 패키지의 다른 .gw에서 정의한 형이다.
+% Names that gweave cannot recognize as types by itself, because they are defined
+% in the standard packages, in other packages of this repository, or in another
+% .gw file of the same package.
 @s atomic.Bool int
 @s big.Int int
 @s bufio.Reader int
