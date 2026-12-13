@@ -45,7 +45,7 @@
 \def\Supplement:{\ifvmode\smallbreak\noindent\fi\copy\gobox\hskip.6em\ignorespaces}
 % The picture is explained above the first section, where \datethis puts the date.
 % (A footnote won't do, because gtwill's page makeup has no place for it.)
-\def\gonote{\noindent\copy\gobox\hskip.6em{\eightrm This picture marks the comments
+\def\gonote{\noindent\copy\gobox\hskip.6em{This picture marks the comments
     that were added by the translator; they are not Knuth's.}\par\bigskip}
 \let\oldemitdate=\emitdate
 \def\emitdate{\oldemitdate\gonote\global\let\gonote=\relax}
