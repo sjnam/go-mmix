@@ -59,7 +59,15 @@
 
 % Names that gweave cannot recognize as types by itself, because they are defined
 % in the standard packages, in other packages of this repository, or in another
-% .gw file of the same package.
+% .gw file of the same package, are listed below with @@s.
+%
+% Names in capitals are typeset in typewriter type, as CWEB does it; but gweave
+% knows only the constants that are declared in the same .gw file. So @@d lists the
+% macros of the C originals that we quote, and then the constants that come from
+% other files. (Everything up to the next control code belongs to an @@d, even a
+% comment; therefore the first @@s must follow immediately.)
+@d ARGS FILENAME_MAX NULL ROUND_OFF ROUND_UP SEEK_SET SEEK_END
+@d ABSTIME BYTE GET NEGI PUTI RESUME UNSAVE os.O_RDWR
 @s atomic.Bool int
 @s big.Int int
 @s bufio.Reader int
