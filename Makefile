@@ -135,7 +135,9 @@ nnix:
 	go run ./mmixal -b 250 -o nnix/nnix.mmo nnix/nnix.mms
 	go run ./mmixal -b 250 -o nnix/sh.mmo nnix/sh.mms
 
+# The file golang.pdf isn't made by typesetting; it's the picture that marks the
+# translator's additions (see boilerplate.gw).
 clean:
-	rm -f *.tex *.idx *.scn *.toc *.log *.pdf *.dvi
+	rm -f *.tex *.idx *.scn *.toc *.log *.dvi $(filter-out golang.pdf,$(wildcard *.pdf))
 	rm -f */*.tex */*.idx */*.scn */*.toc */*.log */*.pdf */*.dvi
 	rm -f *.aux *.mref *.smref *.bux */*.aux */*.mref */*.smref */*.bux  # make twill

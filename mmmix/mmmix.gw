@@ -15,7 +15,7 @@ The present program module, which contains the main routine for the
 \MMIX\ meta-simulator, is primarily devoted to administrative tasks. Other modules
 do the actual work after this module has told them what to do.
 
-Supplement: The job of the original's |main| function is done here by a
+\Supplement: The job of the original's |main| function is done here by a
 function called |mmmix|. As in \.{mmixsim}, it receives the command line
 arguments, the standard input, the standard output, and the standard error as
 parameters, and returns the exit code. The original's |exit| becomes a panic
@@ -67,7 +67,7 @@ func main() {
 	os.Exit(mmmix(os.Args, os.Stdin, os.Stdout, os.Stderr))
 }
 
-@ Supplement: The simulator's own output and the standard output of the
+@ \Supplement: The simulator's own output and the standard output of the
 simulated program shared a single \CEE/ stream, |stdout|, in the original.
 They share a single buffer here too. Likewise the standard input is read both
 by interactive commands and by the simulated program.
@@ -77,7 +77,7 @@ out:    bufio.NewWriter(stdout),
 stderr: stderr,
 stdin:  &cfile{r: bufio.NewReader(stdin)},
 
-@ Supplement: We intercept a panic only if it is an |exitSignal|. Any other
+@ \Supplement: We intercept a panic only if it is an |exitSignal|. Any other
 panic is a mistake in this program, so it is raised again. When the original
 program ended, the library function |exit| of \CEE/ flushed the buffers of
 all streams. Here we flush the simulator's own standard output, then use
@@ -121,7 +121,7 @@ simulator silently until a \.{TRAP} \.{0,Halt,0} instruction is executed.
 For now I'm forgetting them and simplifying everything until I gain
 further experience.
 
-Supplement: The translator has added an option. If you say \.{-k<filename>},
+\Supplement: The translator has added an option. If you say \.{-k<filename>},
 the kernel in that object file is loaded after the program has been input;
 see the chapter called ``Loading a kernel.'' The form of this option imitates
 the \.{-f<filename>} of {\mc MMIX-SIM}. Furthermore, \.{-d<filename>}
@@ -179,7 +179,7 @@ places the octabyte
 \Hex{0123456789abcdef} into memory location \Hex{0123456789a8}
 and \Hex{fedcba9876543210} into location \Hex{0123456789b0}.
 
-Supplement: The original's global array |buffer| is shared by the hexadecimal
+\Supplement: The original's global array |buffer| is shared by the hexadecimal
 file and the interactive commands. Therefore, if the |fgets| that reads an
 interactive command fails, the last line of the file remains as the command.
 A single buffer is shared here too.
@@ -203,7 +203,7 @@ var (
 	diskFileName   string       // supplement: disk image given by \.{-d}
 )
 
-@ Supplement: If the first null character was at the beginning of the line,
+@ \Supplement: If the first null character was at the beginning of the line,
 the original looked at |buffer[-1]|. Here such a line is treated as if it
 were too long.
 
@@ -235,7 +235,7 @@ for {
 	}
 }
 
-@ Supplement: The original read the line with |sscanf(buffer,"%4x%8x",...)|,
+@ \Supplement: The original read the line with |sscanf(buffer,"%4x%8x",...)|,
 which is imitated by the function |sscanfX|.
 
 @<Change the current location@>=
@@ -248,7 +248,7 @@ if h, l, ok := sscanfX(cstr(buffer[:]), 4, 8); !ok {
 }
 newChunk = true
 
-@ Supplement: The original adds 8 to the lower tetrabyte of the current
+@ \Supplement: The original adds 8 to the lower tetrabyte of the current
 location only, with no carry to the upper tetrabyte.
 
 @<Read an octabyte and advance |curLoc|@>=
@@ -326,7 +326,7 @@ taking care as usual to be big-endian regardless of the host computer's bias.
 @^big-endian versus little-endian@>
 @^little-endian versus big-endian@>
 
-Supplement: The original put the result into its global variable |cur_dat|,
+\Supplement: The original put the result into its global variable |cur_dat|,
 and the upper tetrabyte was changed first, after four bytes had been read. We
 do the same.
 
@@ -386,7 +386,7 @@ pool segment, and stack segment as in {\mc MMIX-SIM}. The runtime stack
 will be initialized if we \.{UNSAVE} from the last location loaded
 in the \.{.mmb} file.
 
-Supplement: The original set one tetrabyte at a time here, and so do we.
+\Supplement: The original set one tetrabyte at a time here, and so do we.
 
 @<Set up the canned environment@>=
 if curLoc>>32 != 3 {
@@ -443,7 +443,7 @@ curDat = 3<<32 | 6
 curLoc = 4<<32 | 9<<13
 mx.memWrite(curLoc, curDat) // PTE for the stack segment
 
-@* Loading a kernel. Supplement: This chapter was added by the translator.
+@* Loading a kernel. \Supplement: This chapter was added by the translator.
 Knuth's \NNIX\ has never been written; in its place there is a small kernel
 in the file \.{nnix/nnix.mms} of this repository. It puts genuine handlers at
 rT and rTT, does demand paging, and performs input and output with the host
@@ -721,7 +721,7 @@ speed of instruction issue.
 
 \bull\.q: Quit.
 
-Supplement: When a command wasn't recognized, the original jumped to a label
+\Supplement: When a command wasn't recognized, the original jumped to a label
 called |what_say|. Here we set a boolean variable |whatSay|, and say
 ``\.{Eh?}'' after the |switch|. The original didn't care whether the |fgets|
 that reads a command failed; so it repeats the last command forever when the
@@ -777,7 +777,7 @@ mx.printf(" h to print this message\n")
 mx.printf(" q to exit\n")
 mx.printf("(Here <n> is a decimal integer, <x> is hexadecimal.)\n")
 
-@ Supplement: In the case of \.{k} the original jumped to a label
+@ \Supplement: In the case of \.{k} the original jumped to a label
 |new_inst_ptr|, which was inside the case of \.{@@}. Here that final part is
 a section, used in two places. The original's |sscanf(buffer,"%d",&n)| is
 imitated by the function |sscanfD|.
@@ -823,7 +823,7 @@ from a buffer. It changes the buffer by storing a null character
 after the input.
 @^radix conversion@>
 
-Supplement: The original shifted an |int| by 32 or more bits, which is
+\Supplement: The original shifted an |int| by 32 or more bits, which is
 undefined. On the computer where the original was tested, the amount of shift
 is reduced modulo~32; so if there are more than 16 digits, the extra ones are
 added on top of the upper tetrabyte. We do the same. The end of the buffer is
@@ -860,7 +860,7 @@ scan:
 	return Octa(h)<<32 | Octa(l)
 }
 
-@ Supplement: The original's |cool<=hot| compares positions in the reorder
+@ \Supplement: The original's |cool<=hot| compares positions in the reorder
 buffer, so we compare the |idx| fields.
 
 @<Cases for interaction@>=
@@ -895,7 +895,7 @@ in the |g| array. Therefore we have to deduce their values by
 examining the pipeline.
 @:g}{\ID{g} (global registers)@>
 
-Supplement: The original had a function |sl3| that shifts an octabyte left by
+\Supplement: The original had a function |sl3| that shifts an octabyte left by
 three bits. In \GO/ it's the operator |<<|.
 
 @<Cases for interaction@>=
@@ -985,7 +985,7 @@ case '!':
 		mx.printf("unit %s %d\n", mx.funit[j].name, mx.funit[j].k)
 	}
 
-@* Imitating the \CEE/ library. Supplement: This chapter was added by the
+@* Imitating the \CEE/ library. \Supplement: This chapter was added by the
 translator. As in \.{mmixsim}, we imitate the original's reliance on the
 functions |fgets| and |sscanf| of \CEE/. The function |fgets| writes into the
 buffer only the bytes that were read and a terminating null, leaving the rest

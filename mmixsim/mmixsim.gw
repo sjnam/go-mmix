@@ -49,7 +49,7 @@ counter~rI decreases by~1 for each~$\upsilon$; and the usage
 @^rU@>
 count field of~rU may increase by~1 (modulo~$2^{47}$) for each instruction.
 
-Supplement: The job of the original's |main| function is done here by a
+\Supplement: The job of the original's |main| function is done here by a
 function called |mmix|, which receives the command line arguments, the
 standard input, the standard output, and the standard error as parameters,
 and returns the exit code. Thus a test program can call the simulator many
@@ -104,7 +104,7 @@ func main() {
 	os.Exit(mmix(os.Args, os.Stdin, os.Stdout, os.Stderr))
 }
 
-@ Supplement: We intercept a panic only if it is an |exitSignal|. Any other
+@ \Supplement: We intercept a panic only if it is an |exitSignal|. Any other
 panic is a mistake in this program, so it is raised again. When the original
 program ended, the library function |exit| of \CEE/ flushed the buffers of
 all streams. Here we flush the simulator's own standard output, then use
@@ -126,7 +126,7 @@ if r := recover(); r != nil {
 	code = int(e)
 }
 
-@ Supplement: The original's global variables that are shared by subroutines
+@ \Supplement: The original's global variables that are shared by subroutines
 are fields of the structure |simulator|. Each field is added, by a
 continuation of the next section, at the place where that variable first
 appears in the original.
@@ -138,7 +138,7 @@ type simulator struct {
 
 type exitSignal int // a signal to end the program with this exit code
 
-@ Supplement: The simulator's own output and the standard output of the
+@ \Supplement: The simulator's own output and the standard output of the
 simulated program shared a single \CEE/ stream, |stdout|, in the original.
 They share a single buffer here too. Likewise the standard input is read both
 by interactive commands and by the simulated program. It is read with the
@@ -644,13 +644,13 @@ ReadErr  GETA t,1F              readerr: fputs("Trouble r...!",stderr)\cr
 1H       BYTE "Trouble reading!",\#a,0\cr
 }$$
 
-Supplement: The right-hand column shows the \CEE/ code that corresponds to
+\Supplement: The right-hand column shows the \CEE/ code that corresponds to
 each instruction. This program is part of Knuth's package, where it is called
 \.{copy.mms}.
 
 @* Basics. To get started, we define a type that provides semantic sugar.
 
-Supplement: That type was |bool|, which \GO/ already has.
+\Supplement: That type was |bool|, which \GO/ already has.
 
 @ This program for the 64-bit \MMIX\ architecture is based on 32-bit integer
 arithmetic, because nearly every computer available to the author at the time
@@ -661,7 +661,7 @@ given here should be changed, if necessary, to agree with the
 definition in that module.
 @^system dependencies@>
 
-Supplement: The translator has represented an octabyte as a 64-bit unsigned
+\Supplement: The translator has represented an octabyte as a 64-bit unsigned
 integer, as in \.{mmixarith}, not as a structure of two tetrabytes. The
 definitions of \.{mmixarith} are used without change. The original also had a
 macro called \.{ARGS}, so that subroutines could be declared for old \CEE/
@@ -673,7 +673,7 @@ type (
 	Octa  = mmixarith.Octa  // two tetrabytes make one octabyte
 )
 
-@ Supplement: The original's |print_hex| used the format |"%x%08x"| when the
+@ \Supplement: The original's |print_hex| used the format |"%x%08x"| when the
 upper tetrabyte was nonzero, |"%x"| when it was zero. That's the same as
 using |"%x"| with a 64-bit number.
 
@@ -682,7 +682,7 @@ func (m *simulator) printHex(o Octa) {
 	m.printf("%x", o)
 }
 
-@ Supplement: The original printed its warnings and error messages with
+@ \Supplement: The original printed its warnings and error messages with
 |fprintf(stderr,...)|. On macOS, where the original was tested, |fprintf|
 writes nothing if the error indicator of |stderr| is on. Therefore everything
 written to the standard error goes through this method, and \.{mmixio} is
@@ -695,7 +695,7 @@ func (m *simulator) eprintf(format string, a ...any) {
 	}
 }
 
-@ Supplement: Here's a method that writes to the buffer of standard output,
+@ \Supplement: Here's a method that writes to the buffer of standard output,
 like the original's |printf|. To write a single byte we use
 |m.out.WriteByte|, because the \.{\%c} of \GO/ prints a byte that is 128 or
 more as two bytes of UTF-8.
@@ -711,7 +711,7 @@ sum of octabytes |y| and~|z|. Division inputs the high
 half of a dividend in the global variable~|aux| and returns
 the remainder in~|aux|.
 
-Supplement: The translated \.{mmixarith} has no global variables. The
+\Supplement: The translated \.{mmixarith} has no global variables. The
 remainder, the overflow indicator, and the exception bits are all second or
 third return values, and the rounding mode is a parameter. Of the subroutines
 that the original declared to be \.{extern}, |oplus|, |ominus|, |incr|,
@@ -730,7 +730,7 @@ const (
 
 @ Here's a quick check to see if arithmetic is in trouble.
 
-Supplement: If the type \KW{tetra} had been defined incorrectly, the upper
+\Supplement: If the type \KW{tetra} had been defined incorrectly, the upper
 tetrabyte of |shift_left(neg_one,1)| wouldn't have been \Hex{ffffffff}. The
 types of \GO/ have guaranteed sizes, so that check is gone. But the |panic|
 macro, which the check used, is used in other places too, so it remains as a
@@ -747,7 +747,7 @@ func (m *simulator) panic(msg string) {
 as a signed integer. The identity $\lfloor(an+b)/10\rfloor=
 \lfloor a/10\rfloor n+\lfloor((a\bmod 10)n+b)/10\rfloor$ is helpful here.
 
-Supplement: The original used this identity to divide a 64-bit number by~10
+\Supplement: The original used this identity to divide a 64-bit number by~10
 with 32-bit arithmetic only. In \GO/ we can simply convert the 64-bit number
 to a signed integer and give it to |strconv.FormatInt|. The smallest number,
 $-2^{63}$, is printed as \.{-9223372036854775808}, just as it was in the
@@ -799,7 +799,7 @@ idea of Fibonacci hashing [see {\sl Sorting and Searching}, Section~6.4].
 This is good enough for our purposes, and it guarantees that
 no two stamps will be identical.
 
-Supplement: If |calloc| failed, the original said ``\.{Can't allocate any
+\Supplement: If |calloc| failed, the original said ``\.{Can't allocate any
 more memory}'' and quit. In \GO/ the runtime system stops the program when
 there isn't enough memory.
 @.Can't allocate...@>
@@ -832,7 +832,7 @@ priority: 314159265,
 @ The |memFind| routine finds a given tetrabyte in the simulated
 memory, inserting a new node into the treap if necessary.
 
-Supplement: The original returned a pointer |ll| to a tetrabyte, and the
+\Supplement: The original returned a pointer |ll| to a tetrabyte, and the
 caller obtained the lower tetrabyte of an octabyte from |ll+1|. In \GO/ we
 return the slice of the chunk's array that begins at the desired tetrabyte;
 then |ll[0]| is the original's |*ll|, and |ll[1]| is the original's
@@ -851,7 +851,7 @@ func (m *simulator) memFind(addr Octa) []memTetra {
 	return p.dat[offset>>2:]
 }
 
-@ Supplement: The first loop looks for an existing node. If there is none,
+@ \Supplement: The first loop looks for an existing node. If there is none,
 the second loop finds the place to insert a new one, namely below all nodes
 whose stamp is less than the new node's stamp. When the search was
 successful, the original said |goto found| to skip the insertion; here we
@@ -934,7 +934,7 @@ const (
 implement \.{MMIXAL}-style expressions for interactive debugging,
 but such enhancements are left to the interested reader.)
 
-Supplement: The name of the object file is |args[curArg]|, the argument that
+\Supplement: The name of the object file is |args[curArg]|, the argument that
 follows the options on the command line. The original used the macro
 |mmo_file_name| for this. If there is no file of that name, we try again with
 \.{.mmo} appended. If the original couldn't allocate a buffer for the
@@ -955,7 +955,7 @@ if err != nil {
 }
 m.mmoFile = bufio.NewReader(mf)
 
-@ Supplement: The original also had a variable |byte_count|, the index of the
+@ \Supplement: The original also had a variable |byte_count|, the index of the
 next byte. It was used only by the subroutine |read_byte|, which is discussed
 below.
 
@@ -965,7 +965,7 @@ buf     [4]byte       // the most recently read bytes
 yzbytes int           // the two least significant bytes
 tet     Tetra         // |buf| bytes packed big-endianwise
 
-@ Supplement: The global variables |postamble| and |delta| of the original
+@ \Supplement: The global variables |postamble| and |delta| of the original
 are used only in |main|, so they are local variables here. Such variables are
 collected by continuations of this section, and declared at the beginning of
 |mmix|.
@@ -994,7 +994,7 @@ func (m *simulator) mmoErr() {
 	panic(exitSignal(-4))
 }
 
-@ Supplement: The original also had a subroutine |read_byte|, which read a
+@ \Supplement: The original also had a subroutine |read_byte|, which read a
 single byte; but no part of the program ever called it. Evidently it was a
 remnant of the routines taken from \.{mmotype}, so the translator has omitted
 it. The original used the names |ybyte| and |zbyte| for |buf[2]| and
@@ -1019,7 +1019,7 @@ if m.buf[3] == 0 {
 	}
 }
 
-@ Supplement: After reading all of the special data of a \.{lop\_spec}, the
+@ \Supplement: After reading all of the special data of a \.{lop\_spec}, the
 original said |goto loop| in order to interpret the newly read tetrabyte from
 scratch. Here the loop that interprets lopcodes is labeled |dispatch|, and
 |continue dispatch| does the job. The original's |continue| went to the test
@@ -1054,7 +1054,7 @@ to be loaded into the current location. We load not only the current
 location but also the current file position, if |curLine| is nonzero
 and |curLoc| belongs to segment~0.
 
-Supplement: The actual code doesn't test whether |curLoc| belongs to
+\Supplement: The actual code doesn't test whether |curLoc| belongs to
 segment~0. The original's macro |mmo_load| loads a value into memory by
 forming its exclusive or with the value that was already there. This macro
 has become a method.
@@ -1078,7 +1078,7 @@ func (m *simulator) mmoLoad(loc Octa, val Tetra) []memTetra {
 @ @<Local variables@>=
 curLoc Octa // the current location
 
-@ Supplement: The original's global variable |tmp| is used only in
+@ \Supplement: The original's global variable |tmp| is used only in
 \.{lop\_fixo}, so it is a local variable of that case.
 
 @<State of the simulator@>=
@@ -1089,7 +1089,7 @@ objTime Tetra // when the object file was created
 @ @<Initial values of the simulator@>=
 curFile: -1,
 
-@ Supplement: The original used a |do|\dots|while| loop to read items until
+@ \Supplement: The original used a |do|\dots|while| loop to read items until
 coming to the postamble. Since |postamble| is initially false, a loop with
 the condition in front is always executed at least once too.
 
@@ -1110,7 +1110,7 @@ m.curLine = 0
 falls through to the normal case after reading an extra tetrabyte.
 Now let's consider the other lopcodes in turn.
 
-Supplement: The original had the same code twice, in \.{lop\_loc} and
+\Supplement: The original had the same code twice, in \.{lop\_loc} and
 \.{lop\_fixo}, for reading an address. The translator has made it into a
 method called |readAddress|. If the Z~byte of such a lopcode is~2, the Y~byte
 becomes the leading byte of the upper tetrabyte, and the next tetrabyte is
@@ -1145,7 +1145,7 @@ func (m *simulator) readAddress() Octa {
 been resolved. The current file name and line number are not considered
 relevant.
 
-Supplement: In \.{lop\_fixr} the original said |goto fixr|, jumping into the
+\Supplement: In \.{lop\_fixr} the original said |goto fixr|, jumping into the
 last part of \.{lop\_fixrx}. Here the two cases are combined. With
 \.{lop\_fixr} we have |delta|${}<\Hex{1000000}$, so |j| is not used.
 
@@ -1178,7 +1178,7 @@ case lopFixr, lopFixrx:
 
 @ The space for file names isn't allocated until we are sure we need it.
 
-Supplement: The original kept names as \CEE/ strings, so a name ended at the
+\Supplement: The original kept names as \CEE/ strings, so a name ended at the
 first null character. Here too we truncate it at the first null. The original
 decided whether a name had been given to a file number by seeing if |name|
 was a null pointer. The same test works in \GO/, because a slice made by
@@ -1238,7 +1238,7 @@ of segment~3, also known as \.{Stack\_Segment}).
 @:Stack_Segment}\.{Stack\_Segment@>
 @:Pool_Segment}\.{Pool\_Segment@>
 
-Supplement: The original found the tetrabyte at \Hex{6000000000000018} and
+\Supplement: The original found the tetrabyte at \Hex{6000000000000018} and
 called it |ll|, then used preceding tetrabytes such as |ll-1| and |ll-5| too.
 Slices in \GO/ can't have negative indices, so here we use the slice that
 starts at the beginning of the chunk; then the original's |ll| corresponds to
@@ -1290,7 +1290,7 @@ buffer   []Char
 but the user is allowed to increase the limit. (Longer lines will silently
 be truncated to the buffer size when the simulator lists them.)
 
-Supplement: If the original couldn't allocate the buffer, it said ``\.{Can't
+\Supplement: If the original couldn't allocate the buffer, it said ``\.{Can't
 allocate source line buffer}.''
 @.Can't allocate...@>
 
@@ -1305,7 +1305,7 @@ file, we make a map of starting locations for each line. Source files
 should contain at most 65535 lines. We assume that they contain
 no null characters.
 
-Supplement: The original did this in a subroutine called |make_map|; but it
+\Supplement: The original did this in a subroutine called |make_map|; but it
 was called from only one place, so here it is a section. The original used
 |fgets| to read as many bytes as the buffer could hold, and if they didn't
 end with a newline it said |goto loop| to read the rest of the line. When
@@ -1341,7 +1341,7 @@ the information we need; so we use the \UNIX/ system function |stat|,
 in hopes that other operating systems provide a similar way to do the job.
 @^system dependencies@>
 
-Supplement: In \GO/ the function |os.Stat| does this job. The original
+\Supplement: In \GO/ the function |os.Stat| does this job. The original
 compared modification times after truncating them to 32 bits.
 
 @<Check if the source file has been modified@>=
@@ -1359,7 +1359,7 @@ if st, err := os.Stat(string(m.fileInfo[m.curFile].name)); err == nil {
 nothing is printed---not even an error message; the absence of
 listed data is itself a message.
 
-Supplement: The original's format \.{"line \%.6s \%s"} prints the first six
+\Supplement: The original's format \.{"line \%.6s \%s"} prints the first six
 characters of a string made by \.{"\%d:\ \ \ \ "}. A line number has at most
 five digits, so only trailing blanks are lost. The original gave
 \.{SEEK\_SET} to |fseek|, with a definition of its own for old libraries.
@@ -1383,7 +1383,7 @@ func (m *simulator) printLine(k int) {
 	m.lineShown = true
 }
 
-@ Supplement: The original moved by means of |fseek|, which throws away the
+@ \Supplement: The original moved by means of |fseek|, which throws away the
 read buffer and clears the end-of-file indicator.
 
 @<Move to the position of line |k| in the source file; |return| if that fails@>=
@@ -1400,7 +1400,7 @@ if the source file changes, and by connecting the previously output
 lines to the new one. Sometimes no output is necessary, because the
 desired line has already been printed.
 
-Supplement: In the original, |gap| and |shown_line| had \CEE/'s 32-bit type
+\Supplement: In the original, |gap| and |shown_line| had \CEE/'s 32-bit type
 |int|. The user can set |gap| to any value on the command line, so
 |shown_line+gap+1| might overflow. Here too we compute with 32 bits, in order
 to get the same results as the original.
@@ -1443,7 +1443,7 @@ profileShowingSource bool   // |showingSource| within final frequencies
 @ @<Initial values of the simulator@>=
 shownFile: -1,
 
-@ Supplement: The original opened the first file with |fopen|, then used
+@ \Supplement: The original opened the first file with |fopen|, then used
 |freopen| to open the same |FILE| again for every other file. But it ignored
 the result of |freopen|; so |src_file| continues to point to a closed |FILE|
 after a failure to reopen. Then only the name of the file is printed, and all
@@ -1503,7 +1503,7 @@ func (m *simulator) printFreqs(p *memNode) {
 @ An ellipsis (\.{...}) is printed between frequency data for nonconsecutive
 instructions, unless source line information intervenes.
 
-Supplement: When a source line had been shown, the original said |goto
+\Supplement: When a source line had been shown, the original said |goto
 loc_implied| to skip the ellipsis. Here a flag called |shown| does that. The
 original printed frequency counts with \.{\%10d}, that is, as signed 32-bit
 integers.
@@ -1541,7 +1541,7 @@ m.printFreqs(m.memRoot)
 @* Lists. This simulator needs to deal with 256 different opcodes,
 so we might as well enumerate them~now.
 
-Supplement: The original enumerated them with \CEE/'s |enum|. Here they are
+\Supplement: The original enumerated them with \CEE/'s |enum|. Here they are
 constants numbered by |iota|. Names like \.{2ADDU} can't be identifiers of
 \GO/, so we write \.{IIADDU} as in the original. Semicolons are used in order
 to have eight per line, as in the original.
@@ -1639,7 +1639,7 @@ const maxSysCall = Ftell
 @* The main loop. Now let's plunge in to the guts of the simulator,
 the master switch that controls most of the action.
 
-Supplement: When the original met a privileged or illegal instruction, it
+\Supplement: When the original met a privileged or illegal instruction, it
 said |goto privileged_inst| or |goto illegal_inst| and went to a common
 ending at the bottom of the switch. Here we set a local variable |trouble| to
 \.{"!privileged"} or \.{"!illegal"}, then |break| from the switch, which is
@@ -1690,7 +1690,7 @@ if resuming && op != RESUME {
 @ Operands |x| and |a| are usually destinations (results), computed from
 the source operands |y|, |z|, and/or~|b|.
 
-Supplement: Global variables of the original that are used only in |main| are
+\Supplement: Global variables of the original that are used only in |main| are
 local variables here. The original's |lhs| was an array of 32 characters, and
 |rhs| was the part of a 48-character array |switchable_string| that began
 with the second byte; here both of them are strings of \GO/. Notice that
@@ -2099,7 +2099,7 @@ var info = [256]opInfo{
 {"SWYM", 0x00, 0, 0, 1, ""},
 {"GET", 0x20, 0, 0, 1, "%l = %s = %#x"},
 {"TRIP", 0x0a, 255, 0, 5, "rW=%#w, rX=%#x, rY=%#y, rZ=%#z, rB=%#b, g[255]=%#a"},
-@ Supplement: The YZ field is an unsigned 16-bit number; in \.{JMP} the XYZ
+@ \Supplement: The YZ field is an unsigned 16-bit number; in \.{JMP} the XYZ
 field is an unsigned 24-bit number. An odd opcode denotes a backward branch,
 so we subtract $2^{16}$ or $2^{24}$ in that case.
 
@@ -2171,13 +2171,13 @@ if xx >= G {
 	b = m.l[(O+xx)&m.lringMask]
 }
 
-@ Supplement: These variables get their first values when the postamble is
+@ \Supplement: These variables get their first values when the postamble is
 loaded; then they are set again by the \.{UNSAVE} that starts everything.
 
 @<Local variables@>=
 G, L, O int // accessible copies of key registers
 
-@ Supplement: The original's |S| was a global variable, because it is used by
+@ \Supplement: The original's |S| was a global variable, because it is used by
 |stackStore| and |stackLoad|.
 
 @<State of the simulator@>=
@@ -2200,7 +2200,7 @@ the ``{\mc UNIX} epoch,'' is less than~$2^{32}$. Beware: Our assumption will
 fail in February of 2106.)
 @^system dependencies@>
 
-Supplement: Here the program \.{abstime} makes a \GO/ file named
+\Supplement: Here the program \.{abstime} makes a \GO/ file named
 \.{abstime.go} in the same directory, and that file defines the constant
 |ABSTIME|. We truncate its value to 32 bits, as the original did. If the
 original couldn't allocate the local registers, it said ``\.{No room for the
@@ -2237,7 +2237,7 @@ shifted left 48 bits. We also want |y| to be register~X, which has
 previously been placed in |b|; then \.{INCH} can be simulated as if
 it were \.{ADDU}.
 
-Supplement: The original distinguished four cases according to the two
+\Supplement: The original distinguished four cases according to the two
 low-order bits of the opcode. That's equivalent to shifting |yz| left by
 $48-16(|op|\bmod4)$ bits.
 
@@ -2248,7 +2248,7 @@ y = b
 @ @<Set |b| from special register@>=
 b = m.g[info[op].thirdOperand]
 
-@ Supplement: The original prepared |lhs| with |sprintf|; we use |fmt.Sprintf|.
+@ \Supplement: The original prepared |lhs| with |sprintf|; we use |fmt.Sprintf|.
 
 @<Install register~X as the destination, adjusting the register stack if necessary@>=
 if xx >= G {
@@ -2274,7 +2274,7 @@ if (m.S-O-L)&m.lringMask == 0 {
 ring of local registers, by storing the oldest local register into memory
 location~rS and advancing rS.
 
-Supplement: The original's macros |test_store_bkpt| and |test_load_bkpt| have
+\Supplement: The original's macros |test_store_bkpt| and |test_load_bkpt| have
 become methods. They appear at the end of this chapter.
 
 @<Subroutines@>=
@@ -2316,7 +2316,7 @@ func (m *simulator) stackLoad() {
 	}
 }
 
-@ Supplement: These methods look at the breakpoint bits to see whether we
+@ \Supplement: These methods look at the breakpoint bits to see whether we
 should stop.
 
 @<Subroutines@>=
@@ -2332,7 +2332,7 @@ func (m *simulator) testLoadBkpt(t memTetra) {
 	}
 }
 
-@ Supplement: In many places the original assembled an octabyte from the two
+@ \Supplement: In many places the original assembled an octabyte from the two
 tetrabytes |ll->tet| and |(ll+1)->tet|. Here is a function that does it.
 
 @<Subroutines@>=
@@ -2368,7 +2368,7 @@ case ADD, ADDI:
 of course, similar. Overflow occurs in the calculation |x=y-z| if and
 only if it occurs in the calculation |y=x+z|.
 
-Supplement: In the instructions from \.{2ADDU} to \.{16ADDU}, bits 3, 2,
+\Supplement: In the instructions from \.{2ADDU} to \.{16ADDU}, bits 3, 2,
 and~1 of the opcode are 3~more than the amount of shift.
 
 @<Cases for individual \MMIX\ instructions@>=
@@ -2424,7 +2424,7 @@ given the subroutines of {\mc MMIX-ARITH}.
 The |MUX| operation has three inputs;
 in such cases the inputs appear in |y|, |z|, and~|b|.
 
-Supplement: The original's macro |shift_amt| is 64 when |z| is 64 or more. In
+\Supplement: The original's macro |shift_amt| is 64 when |z| is 64 or more. In
 \GO/ a 64-bit number becomes zero when it is shifted by 64 bits, and a signed
 number is filled with copies of its sign when it is shifted right by 64 bits;
 that's what the original's |shift_left| and |shift_right| do. The original's
@@ -2453,7 +2453,7 @@ case SADD, SADDI:
 	x = Octa(bits.OnesCount64(y &^ z))
 	*xPtr = x
 
-@ Supplement: Here are the remaining bit manipulations. For \.{BDIF} and
+@ \Supplement: Here are the remaining bit manipulations. For \.{BDIF} and
 \.{WDIF}, the subroutines of \.{mmixarith} deal with all 64 bits at once; the
 original called them separately for each tetrabyte.
 
@@ -2495,7 +2495,7 @@ func shiftAmt(z Octa) int {
 @ When an operation has two outputs, the primary output is placed in~|x|
 and the auxiliary output is placed in~|a|.
 
-Supplement: In the original, the remainder of a division was returned in the
+\Supplement: In the original, the remainder of a division was returned in the
 global variable |aux|, and overflow in the global variable |overflow|. Here
 they are return values. The upper half of a 64-bit product is the first value
 returned by |bits.Mul64|.
@@ -2538,7 +2538,7 @@ the |exc| variable. The |uBit| is not exactly the
 same as ``underflow,'' but the true definition of underflow will be applied
 when |exc| is combined with~rA.
 
-Supplement: In the translated \.{mmixarith}, exception bits are the second
+\Supplement: In the translated \.{mmixarith}, exception bits are the second
 value returned. The original's {\mc MMIX-ARITH} understood rounding mode~0 to
 mean ``the current mode,'' but with the translated \.{mmixarith} that's the
 responsibility of the caller. So we first find out whether the instruction is
@@ -2571,7 +2571,7 @@ case FADD, FSUB, FMUL, FDIV, FREM:
 	exc |= e
 	*xPtr = x
 
-@ Supplement: In a floating point instruction that has only one operand, the
+@ \Supplement: In a floating point instruction that has only one operand, the
 Y~field is the rounding mode. The instruction is illegal if that field
 exceeds~4. No overflow is reported by \.{FIXU}.
 
@@ -2606,7 +2606,7 @@ case FSQRT, FINT, FIX, FIXU, FLOT, FLOTI, FLOTU, FLOTUI,
 @ We have now done all of the arithmetic operations except for the
 cases that compare two registers and yield a value of $-1$~or~0~or~1.
 
-Supplement: The original handled these cases by jumping between labels such
+\Supplement: The original handled these cases by jumping between labels such
 as |cmp_neg|, |cmp_pos|, |cmp_zero|, and |cmp_fin|. Its macro |cmp_zero| was
 |store_x|, since |x| is 0 by default. The result of \.{FCMPE} is 0 if $y\sim
 z\ (\epsilon)$ or if the comparison is invalid (namely, if |FEpsComp| yields
@@ -2714,7 +2714,7 @@ case CSN, CSNI, CSZ, CSZI, CSP, CSPI, CSOD, CSODI,
 @ Didn't that feel good, when 32 opcodes reduced to a single case?
 We get to do it one more time. Happiness!
 
-Supplement: The upper tetrabyte of the clock counts $\mu$, and the lower
+\Supplement: The upper tetrabyte of the clock counts $\mu$, and the lower
 tetrabyte counts $\upsilon$. Therefore the penalty $2\upsilon$ for a bad
 guess is added to the lower 32 bits only, with no carry.
 
@@ -2744,7 +2744,7 @@ case BN, BNB, BZ, BZB, BP, BPB, BOD, BODB,
 @ Memory operations are next on our agenda. The memory address,
 |y+z|, has already been placed in~|w|.
 
-Supplement: After setting |i| and |j| the original said |goto fin_ld| to
+\Supplement: After setting |i| and |j| the original said |goto fin_ld| to
 reach the common part, and it tested for a negative address at |check_ld|.
 When the two low-order bits of its opcode are cleared, \.{LDHT} looks the
 same as \.{LDSF}, so it comes to the |default| case.
@@ -2786,7 +2786,7 @@ if w&signBit != 0 {
 	*xPtr = x
 }
 
-@ Supplement: Here too the original shared common parts, by means of |goto
+@ \Supplement: Here too the original shared common parts, by means of |goto
 fin_pst|, |goto fin_st|, and |goto check_st|. A partial store changes only
 the appropriate bytes of a tetrabyte. If the store is signed, we also check
 whether the value fits into that size, and signal overflow if it doesn't.
@@ -2925,7 +2925,7 @@ for j = int(z); j < G; j++ {
 }
 G = int(z)
 
-@ Supplement: The original defined the rounding modes \.{ROUND\_OFF}~(1),
+@ \Supplement: The original defined the rounding modes \.{ROUND\_OFF}~(1),
 \.{ROUND\_UP}~(2), \.{ROUND\_DOWN}~(3), and \.{ROUND\_NEAR}~(4) here. The
 translated \.{mmixarith} has constants from |RoundOff| to |RoundNear| with
 the same values.
@@ -2944,7 +2944,7 @@ if z >= 0x10000 {
 @ Pushing and popping are rather delicate, because we want to trace
 them coherently.
 
-Supplement: After setting the location of the next instruction, the
+\Supplement: After setting the location of the next instruction, the
 original's \.{PUSHGO} and \.{PUSHJ} said |goto push| to reach the common
 part; and \.{POP} said |goto sync_L| to share the last line of \.{PUSH}. The
 original called |sprintf| with the format \.{"l[\%d]=\#\%x\%08x, "} when the
@@ -2977,7 +2977,7 @@ case PUSHGO, PUSHGOI, PUSHJ, PUSHJB:
 	a = Octa(L)
 	m.g[rL] = a
 
-@ Supplement: First \.{POP} gets hold of the value |y| to be returned; then
+@ \Supplement: First \.{POP} gets hold of the value |y| to be returned; then
 it restores from memory as many registers as will be popped from the stack.
 The number |k| that was recorded in the ``hole'' is the number of registers
 that had been pushed.
@@ -3020,7 +3020,7 @@ case POP:
 @ To complete our simulation of \MMIX's register stack, we need
 to implement \.{SAVE} and \.{UNSAVE}.
 
-Supplement: When the original's \.{SAVE} pushes the ``hole,'' it says
+\Supplement: When the original's \.{SAVE} pushes the ``hole,'' it says
 |l[(O+L)&lring_mask].l=L|, which stores only the lower tetrabyte. So the
 upper tetrabyte of that octabyte still has the value of whatever register was
 there before. We imitate that faithfully.
@@ -3177,7 +3177,7 @@ case SYNCID, SYNCIDI, PREST, PRESTI, SYNCD, SYNCDI, PREGO, PREGOI, PRELD, PRELDI
 @ Several loose ends remain to be nailed down.
 % (Incidentally, a ``loose end'' should never be confused with ``Lucent.'')
 
-Supplement: In the original, \.{JMP} fell through to the next case, \.{SWYM};
+\Supplement: In the original, \.{JMP} fell through to the next case, \.{SWYM};
 and \.{SYNC} fell through to \.{LDVTS}, becoming a privileged instruction, if
 |zz>3|. The common ending of privileged and illegal instructions is in the
 next section.
@@ -3199,7 +3199,7 @@ case SYNC:
 case LDVTS, LDVTSI:
 	trouble = "!privileged"
 
-@ Supplement: A privileged or illegal instruction makes us stop and trace, as
+@ \Supplement: A privileged or illegal instruction makes us stop and trace, as
 if at a breakpoint. If we aren't interacting, the program halts.
 
 @<Treat the instruction as privileged or illegal@>=
@@ -3219,7 +3219,7 @@ this will trigger an interruption to location~0.
 The |TRAP| instruction is not simulated, except for the system calls
 mentioned in the introduction.
 
-Supplement: The original called its input/output subroutines with a handle of
+\Supplement: The original called its input/output subroutines with a handle of
 type |unsigned char|. Here we call the methods of \.{mmixio} with |byte(zz)|.
 
 @<Cases for individual \MMIX\ instructions@>=
@@ -3268,7 +3268,7 @@ case Ftell:
 	m.g[rBB] = m.io.Ftell(byte(zz))
 }
 
-@ Supplement: The call \.{TRAP}~\.{0,Halt,1} is a special one that lets a
+@ \Supplement: The call \.{TRAP}~\.{0,Halt,1} is a special one that lets a
 trip handler print a warning. It can be used only in the trip handlers at
 locations \Hex{0} through~\Hex{80}; the warning shows $\rm rW-4$, the
 location of the instruction that caused the trip.
@@ -3303,7 +3303,7 @@ var trapFormat = [...]string{
 	"$255 = Fseek(%!z,%b) = %x",
 	"$255 = Ftell(%!z) = %x"}
 
-@ Supplement: The address |b| is the value of \$255, so it might not be a
+@ \Supplement: The address |b| is the value of \$255, so it might not be a
 multiple of~8. Therefore we align the address before reading an octabyte.
 Martin Ruckert's version of November 2026 does the alignment in the case for
 |TRAP|; but then the string addresses of |Fputs| and |Fputws| are rounded
@@ -3331,7 +3331,7 @@ done by subroutines in an auxiliary program module called {\mc MMIX-IO}.
 Here we need only declare those subroutines, and write three primitive
 interfaces on which they depend.
 
-Supplement: In \GO/ we import the package \.{mmixio}, and give |simulator|
+\Supplement: In \GO/ we import the package \.{mmixio}, and give |simulator|
 the three methods |MMGetChars|, |MMPutChars|, and |StdinChr| that are
 required by that package's interface |mmixio.Simulator|. The original's
 |mmix_io_init| has become |mmixio.New|.
@@ -3345,7 +3345,7 @@ the process; otherwise |addr| is even, and two consecutive null bytes
 starting at an even address will terminate the process. The number
 of bytes read and stored, exclusive of terminating nulls, is returned.
 
-Supplement: In the original, |m| was the number of characters read so far,
+\Supplement: In the original, |m| was the number of characters read so far,
 and |p| was |buf+m|. In \GO/ the receiver is named |m|, so a single index |k|
 takes the place of both.
 
@@ -3365,7 +3365,7 @@ func (m *simulator) MMGetChars(buf []byte, size int, addr Octa, stop int) int {
 	return size
 }
 
-@ Supplement: When |stop| is positive, |addr| is even; so we have |k>0|
+@ \Supplement: When |stop| is positive, |addr| is even; so we have |k>0|
 whenever the byte at an odd address is read.
 
 @<Read and store one byte; |return| if done@>=
@@ -3440,7 +3440,7 @@ might read a null character before coming to a newline character.
 We cannot deduce the number of characters read by |fgets| simply
 by looking at |strlen(stdinBuf)|.
 
-Supplement: The original's |stdin_buf| was a global array of 256 bytes, and
+\Supplement: The original's |stdin_buf| was a global array of 256 bytes, and
 |fgets| writes only the bytes that it has read, followed by a null character,
 leaving the rest alone. When the last line doesn't end with a newline, bytes
 of the previous line therefore remain in the buffer, and they are passed to
@@ -3481,7 +3481,7 @@ stdinBufEnd   int       // current end of that buffer
 Underflow that is exact and not enabled is ignored. (This applies
 also to underflow that was triggered by |resumeSet|.)
 
-Supplement: The eight low-order bits of rA are the event bits, and the next
+\Supplement: The eight low-order bits of rA are the event bits, and the next
 eight are the enable bits. The bits of |exc| occupy the same positions as the
 enable bits. Therefore the exceptions that are enabled are the bits of |exc|
 that match an enable bit of rA or |hBit|, and the event bits are updated with
@@ -3539,7 +3539,7 @@ case RESUME:
 @ Here we check to see if the ropcode restrictions hold.
 If so, the ropcode will actually be obeyed on the next fetch phase.
 
-Supplement: In the original, \.{RESUME\_CONT} fell through to
+\Supplement: In the original, \.{RESUME\_CONT} fell through to
 \.{RESUME\_SET}, and \.{RESUME\_SET} fell through to \.{RESUME\_AGAIN}; the
 |fallthrough| of \GO/ does the same. With \.{RESUME\_CONT}, the instruction
 in~rX is not allowed to have an opcode whose leading four bits are 4, 5, 8,
@@ -3594,7 +3594,7 @@ if rop == resumeSet {
 
 @ We don't want to count the \.{UNSAVE} that bootstraps the whole process.
 
-Supplement: In the original, the low-order 47 bits of rU are the usage count,
+\Supplement: In the original, the low-order 47 bits of rU are the usage count,
 and the bits above them specify which instructions are counted. The original
 added 1 to the lower tetrabyte, propagated the carry to the upper tetrabyte,
 and subtracted it again if the carry went past the 47th bit. That is the same
@@ -3745,7 +3745,7 @@ means to treat the address as simply `\.{\%\#y}' if |z=0|,
 otherwise as `\.{\%\#y+\%z}'. This case is used only when
 |z| is a relatively small number ($z<2^{32}$).
 
-Supplement: After reading a style character, the original said |goto
+\Supplement: After reading a style character, the original said |goto
 char_switch| to do the switch again. Here the switch is inside a loop, and
 |continue charSwitch| does that job. The original kept the style in a global
 variable |style|; here it is a local variable, which is passed to
@@ -3849,7 +3849,7 @@ func (m *simulator) tracePrint(o Octa, style fmtStyle) {
 	}
 }
 
-@ Supplement: In the case of \.{\%r} the original set |p| to
+@ \Supplement: In the case of \.{\%r} the original set |p| to
 |switchable_string|. Then the |p++| of the |for| loop moved it to |rhs|,
 which is the second byte of that string. Here we change |fs| to |rhs| and set
 |p| to~$-1$.
@@ -3883,7 +3883,7 @@ case 'l':
 case 'r':
 	fs, p = rhs, -1
 
-@ Supplement: The brackets that correspond to rounding mode~0 are null
+@ \Supplement: The brackets that correspond to rounding mode~0 are null
 characters. The original's |round_mode| was initially zero, so a null
 character would have been printed if brackets had been needed before any
 floating point instruction was performed. But in fact every instruction that
@@ -3896,7 +3896,7 @@ var rightParen = [5]byte{0, ']', '^', '_', ')'} // denotes the rounding mode
 @ @<State of the simulator@>=
 goodGuesses, badGuesses int32 // branch prediction statistics
 
-@ Supplement: The original printed the number of instructions, the clocks,
+@ \Supplement: The original printed the number of instructions, the clocks,
 and the numbers of guesses with \.{\%d}, that is, as signed 32-bit integers.
 
 @<Subroutines@>=
@@ -3927,7 +3927,7 @@ func plural(many bool, s string) string {
 @* Running the program. Now we are ready to fit the pieces together into a
 working simulator.
 
-Supplement: In the original, this is the body of the |main| function. It is
+\Supplement: In the original, this is the body of the |main| function. It is
 invoked by the function |mmix| in our first section. When given the command
 `\.{q}', the original said |goto end_simulation| to jump past the main loop.
 Here the main loop is labeled |run|, and we say |break run|. The original's
@@ -4006,7 +4006,7 @@ is silently converted to \.{t4294967295}.
 The \.{-b} and \.{-c} options are effective only on the command line, but they
 are harmless while interacting.
 
-Supplement: The original read numbers with the formats \.{\%d} and \.{\%x} of
+\Supplement: The original read numbers with the formats \.{\%d} and \.{\%x} of
 |sscanf|. They are imitated by the function |sscanf| in the translator's
 chapter; as in the original, the value is 0 if nothing could be read. In the
 original, \.{-L} fell through to \.{-P}, and |fallthrough| does the same in
@@ -4028,7 +4028,7 @@ func (m *simulator) scanOption(arg string, usage bool) {
 	}
 }
 
-@ Supplement: If an option on the command line isn't recognized, we explain
+@ \Supplement: If an option on the command line isn't recognized, we explain
 the usage on the standard error file and quit. During interaction we print
 only the list of options (those before \.{-b}) on the standard output.
 
@@ -4106,7 +4106,7 @@ case 'f':
 case 'D':
 	@<Open a file for dumping binary output@>
 
-@ Supplement: The original's |interrupt| was a global variable that was
+@ \Supplement: The original's |interrupt| was a global variable that was
 changed by a signal handler. In \GO/ a signal arrives in another goroutine,
 so we make it an |atomic.Bool|, which is read and written atomically. The
 original had only a |FILE*| for the dump file; here we have a buffer and the
@@ -4194,7 +4194,7 @@ if f, err := os.Create(arg[1:]); err != nil {
 	m.dumpFile = bufio.NewWriter(f)
 }
 
-@ Supplement: Whenever the original's |catchint| received an interrupt, it
+@ \Supplement: Whenever the original's |catchint| received an interrupt, it
 made |interrupt| true and installed itself again as the handler. In \GO/ a
 goroutine that receives signals from a channel does this job. When |mmix| is
 finished, it stops receiving signals and closes the channel, so that the
@@ -4213,7 +4213,7 @@ go func() {
 	}
 }()
 
-@ Supplement: The original used |goto| to wander between labels such as
+@ \Supplement: The original used |goto| to wander between labels such as
 |interact|, |resume_simulation|, |what_say|, and |check_syntax|. Here the
 loop of interaction is labeled |interact|; we say |continue interact| to get
 the next command, and |break interact| to resume the simulation. The original
@@ -4283,7 +4283,7 @@ if incomplete || cmd[p] != '\n' {
 	}
 }
 
-@ Supplement: The original repeated at most nine characters of an
+@ \Supplement: The original repeated at most nine characters of an
 unrecognized command. If the command had ten or more characters, the rest was
 abbreviated by \.{...}. This was done by storing \.{"..."} into the command
 buffer, starting at its tenth byte. If the command has fewer than nine
@@ -4305,7 +4305,7 @@ func (m *simulator) whatSay() {
 		cstr(m.commandBuf[:]))
 }
 
-@ Supplement: If the original found no command in an included file, it
+@ \Supplement: If the original found no command in an included file, it
 printed the prompt; and when it had opened a new file it said |goto
 incl_read|, going back to read that file. Here both are combined into a
 single loop.
@@ -4348,7 +4348,7 @@ for !ready {
 	}
 }
 
-@ Supplement: The original's |command_buf| had 1024 bytes. While scanning a
+@ \Supplement: The original's |command_buf| had 1024 bytes. While scanning a
 string constant, the original looks at |*(p+2)|, which might be beyond the
 end of the buffer. We put two more bytes at the end of the buffer, so that it
 can't happen. The slice |cmd|, which refers to the command buffer,
@@ -4375,7 +4375,7 @@ var specRegCode = [26]byte{rA, rB, rC, rD, rE, rF, rG, rH, rI, rJ, rK, rL, rM,
 var specReggCode = [26]byte{0, rBB, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, rTT, 0, 0, rWW, rXX, rYY, rZZ}
 
-@ Supplement: The interactive commands \.{l}, \.{g}, \.\$, \.{r}, and \.{M}
+@ \Supplement: The interactive commands \.{l}, \.{g}, \.\$, \.{r}, and \.{M}
 set a new display mode and a new address, and they clear |curDispSet|. Only
 the command \.+ remembers an equals sign. For \.{l}, \.{g}, and \.\$, the
 original set only the lower tetrabyte of the address; but the upper tetrabyte
@@ -4422,7 +4422,7 @@ default: // \.!, \.., \.\#, \."
 	curDispSet, repeating = false, 1
 }
 
-@ Supplement: The name of a special register has either one letter or two
+@ \Supplement: The name of a special register has either one letter or two
 letters that are equal. The only names with two letters are \.{rBB}, \.{rTT},
 \.{rWW}, \.{rXX}, \.{rYY}, and \.{rZZ}.
 
@@ -4453,7 +4453,7 @@ if cmd[p] == '!' || cmd[p] == '.' || cmd[p] == '#' || cmd[p] == '"' {
 	@<Scan the value after an equals sign@>
 }
 
-@ Supplement: The original's |val| was a global variable of {\mc MMIX-ARITH}.
+@ \Supplement: The original's |val| was a global variable of {\mc MMIX-ARITH}.
 Its value survives between commands, and a later \.+ command uses it again.
 But the commands \.t, \.u, and~\.b put an address into that variable too. For
 example, if you type `\.{g200=3}', then `\.{t1000}', then `\.{+5}', registers
@@ -4463,7 +4463,7 @@ field of the structure, in order to imitate that faithfully.
 @<State of the simulator@>=
 val Octa // the value to be stored by an interactive command
 
-@ Supplement: If |scan_const| returned a value greater than 0 (a floating
+@ \Supplement: If |scan_const| returned a value greater than 0 (a floating
 point constant), the original changed the type to |'.'|; otherwise it changed
 it to |'!'|. If no constant is found, the value is 0 and |p| doesn't move.
 
@@ -4506,7 +4506,7 @@ func scanHex(s []byte, p int, offset Octa) (Octa, int) {
 	return o + offset, p
 }
 
-@ Supplement: If another string followed a comma, the original said |goto
+@ \Supplement: If another string followed a comma, the original said |goto
 scan_string| and went back to the beginning of this section. Here the loop is
 labeled |str|, and we say |continue str|. The original added the characters
 between quotes as \CEE/ |char|s, and |char| is signed on macOS, where the
@@ -4670,7 +4670,7 @@ case '"':
 	@<Print |aux| as a string@>
 }
 
-@ Supplement: The original did this in a subroutine called |print_string|,
+@ \Supplement: The original did this in a subroutine called |print_string|,
 but it was called from only one place, so here it is a section. The variable
 |state| is 0 if nothing has been printed yet, 1 if the last thing printed was
 a number, 2 if it was a character between quotes.
@@ -4712,7 +4712,7 @@ if state == 0 {
 	m.printf("\"")
 }
 
-@ Supplement: After \.T, \.D, \.P, or \.S had set the current segment, or
+@ \Supplement: After \.T, \.D, \.P, or \.S had set the current segment, or
 after \.B had shown the breakpoints, the original said |goto passit| to pass
 over the command letter.
 
@@ -4749,7 +4749,7 @@ case 'B':
 	m.showBreaks(m.memRoot)
 	p++
 
-@ Supplement: The original replaces |bkpt| by the bitwise or of |ll->bkpt&-8|
+@ \Supplement: The original replaces |bkpt| by the bitwise or of |ll->bkpt&-8|
 and~|k|. In other words, only the trace bit is kept, and the three low-order
 bits are set anew. All letters in front of the address that aren't
 hexadecimal digits are passed over, but only \.r, \.w, and \.x have a
@@ -4804,7 +4804,7 @@ octabyte in the pool segment is placed in M$_8[\.{Pool\_Segment}]$.
 @:Pool_Segment}\.{Pool\_Segment@>
 @^command line arguments@>
 
-Supplement: The original called |mem_find(loc)| once before storing a string.
+\Supplement: The original called |mem_find(loc)| once before storing a string.
 Without that call, the chunk wouldn't be created if the string is empty; but
 the output is the same whether or not the chunk exists. We leave it as it
 was.
@@ -4824,7 +4824,7 @@ x = 0x4000000000000000
 ll = m.memFind(x)
 ll[0].tet, ll[1].tet = Tetra(loc>>32), Tetra(loc)
 
-@ Supplement: After dumping, the original said |exit(0)|. Here we say |return
+@ \Supplement: After dumping, the original said |exit(0)|. Here we say |return
 0|; the buffers are flushed by the deferred function in the first section.
 
 @<Get ready to \.{UNSAVE} the initial context@>=
@@ -4856,7 +4856,7 @@ followed by zero. The simulated simulator knows how to load programs
 in such a format (see exercise 1.4.3\'{}--20), and so does
 the meta-simulator {\mc MMMIX}.
 
-Supplement: The original's |dump| used the global variable |x| for ``the
+\Supplement: The original's |dump| used the global variable |x| for ``the
 location expected to come next.'' Its initial value, 1, means that nothing
 has been written yet. Here we pass a pointer to that variable.
 
@@ -4895,7 +4895,7 @@ func (m *simulator) dumpTet(t Tetra) {
 	m.dumpFile.WriteByte(byte(t))
 }
 
-@* Imitating the \CEE/ library. Supplement: This chapter was added by the
+@* Imitating the \CEE/ library. \Supplement: This chapter was added by the
 translator. The original read source files, included command files, and the
 standard input with \CEE/'s |fgets|; for source files it also used |ftell|
 and |fseek|. The function |fgets| writes into the buffer only the bytes that

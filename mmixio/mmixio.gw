@@ -12,7 +12,7 @@ simple simulator.
 @^I/O@>
 @^input/output@>
 
-Supplement: An \MMIX\ program calls on a primitive operating system with
+\Supplement: An \MMIX\ program calls on a primitive operating system with
 instructions like \.{TRAP}~\.{0,Fopen,5}. The Y~field is the number of the
 call and the Z~field is a file handle; the arguments are in~\$255 and in the
 memory that it points to. The simulator collects those arguments, calls a
@@ -52,7 +52,7 @@ up to accommodate older versions of \CEE/.
 The unsigned 32-bit type \KW{tetra} must agree with its definition
 in the simulators.
 
-Supplement: The original used an \.{ARGS} macro for the sake of older
+\Supplement: The original used an \.{ARGS} macro for the sake of older
 versions of~\CEE/, and had substitute definitions of \.{FILENAME\_MAX},
 \.{SEEK\_SET}, and \.{SEEK\_END}. None of this is needed in \GO/. However, we
 do limit the length of a file name to 1024, as in \.{mmixal}; that is the
@@ -74,7 +74,7 @@ memory and to put strings into that memory. These subroutines are
 defined appropriately in each simulator. We also use a few subroutines
 and constants defined in {\mc MMIX-ARITH}.
 
-Supplement: The operators of 64-bit \GO/ are enough to replace the
+\Supplement: The operators of 64-bit \GO/ are enough to replace the
 subroutines and constants of {\mc MMIX-ARITH}. The simulators of the original
 obey the following conventions. |MMGetChars(buf,size,addr,stop)| reads
 characters starting at address |addr| in the simulated memory and stores them
@@ -104,7 +104,7 @@ type simFileInfo struct {
 	mode int    // [read OK] + 2[write OK] + 4[binary] + 8[readwrite]
 }
 
-@ Supplement: The global array |sfile| of the original is put together with
+@ \Supplement: The global array |sfile| of the original is put together with
 the three subroutines of the simulator. Each simulator makes one |IO| value
 for itself.
 
@@ -117,7 +117,7 @@ type IO struct {
 
 @ The first three handles are initially open.
 
-Supplement: The task of |mmix_io_init| in the original is performed here by
+\Supplement: The task of |mmix_io_init| in the original is performed here by
 the function |New|, which creates an |IO| value. It is given the same
 standard output and standard error that the simulator uses for its own
 output, because the output of a simulated program shared the |stdout| of
@@ -137,7 +137,7 @@ func New(sim Simulator, stdout, stderr io.Writer) *IO {
 protect the standard input, output, and error streams from being
 preempted.
 
-Supplement: Therefore |Fclose|, which is called first, doesn't close the
+\Supplement: Therefore |Fclose|, which is called first, doesn't close the
 original streams of handles 0, 1, and~2. The number |mode| is one of the
 predefined symbols of \MMIXAL: \.{TextRead}~(0), \.{TextWrite}~(1),
 \.{BinaryRead}~(2), \.{BinaryWrite}~(3), or \.{BinaryReadWrite}~(4). The
@@ -165,7 +165,7 @@ func (x *IO) Fopen(handle byte, name, mode Octa) Octa {
 	return 0 // success
 }
 
-@ Supplement: The original had a table of the mode strings \.{"r"}, \.{"w"}, \.{"rb"},
+@ \Supplement: The original had a table of the mode strings \.{"r"}, \.{"w"}, \.{"rb"},
 \.{"wb"}, and \.{"w+b"} to be given to |fopen|. In \GO/ we have a table of the
 corresponding flags for |os.OpenFile|. Modes \.{"w"} and \.{"w+b"} create the
 file, or truncate it to length zero. There is no difference between text mode
@@ -190,7 +190,7 @@ func (x *IO) FakeStdin(f *os.File) {
 	x.sfile[0].fp = &stream{f: f, r: bufio.NewReader(f)} // |f| should be open for reading
 }
 
-@ Supplement: The original program tests explicitly that |fp| isn't |stdin|,
+@ \Supplement: The original program tests explicitly that |fp| isn't |stdin|,
 |stdout|, or |stderr| before it calls |fclose|. Here the method |close| of a
 |stream| does nothing to the three standard streams.
 
@@ -206,7 +206,7 @@ func (x *IO) Fclose(handle byte) Octa {
 	return 0 // success
 }
 
-@ Supplement: |Fread| reads |size| bytes into |buffer|, in the simulated
+@ \Supplement: |Fread| reads |size| bytes into |buffer|, in the simulated
 memory, and returns the number of bytes actually read minus |size|. Thus the
 result is zero if everything was read, and negative if the end of the file
 was reached. The result is $-1-|size|$ in case of error.
@@ -238,7 +238,7 @@ func (x *IO) Fread(handle byte, buffer, size Octa) Octa {
 	return Octa(n) - size
 }
 
-@ Supplement: From the standard input we read exactly |size| characters,
+@ \Supplement: From the standard input we read exactly |size| characters,
 using the simulator's |StdinChr|. Before reading from a file, the original
 said |clearerr| to reset the end-of-file and error indicators. Therefore we
 might be able to read more from a file that has grown in the meantime, even
@@ -272,7 +272,7 @@ if fp.isStdin {
 	}
 }
 
-@ Supplement: |Fgets| reads a single line, but at most |size|$-1$ characters
+@ \Supplement: |Fgets| reads a single line, but at most |size|$-1$ characters
 of it. A null character is appended, the result is put into the simulated
 memory, and the number of characters read is returned. The original read up
 to 255 characters at a time. The process stops when a newline character has
@@ -307,7 +307,7 @@ func (x *IO) Fgets(handle byte, buffer, size Octa) Octa {
 	}
 }
 
-@ Supplement: The original used |fgets| to read from a file. But |fgets|
+@ \Supplement: The original used |fgets| to read from a file. But |fgets|
 doesn't tell us how many characters it has read; so the original scanned the
 buffer and counted the characters up to the newline. If the end of the file
 was reached, the first null character marks the end; otherwise null
@@ -355,7 +355,7 @@ prepared on random operating systems might be backwards.
 @^big-endian versus little-endian@>
 @^system dependencies@>
 
-Supplement: |Fgetws| is like |Fgets|, but its units are wyde characters, of
+\Supplement: |Fgetws| is like |Fgets|, but its units are wyde characters, of
 two bytes each. The buffer address is made even; up to 127 characters are
 read at a time; the process stops at a wyde newline character, \.{\#000a};
 and the number of wyde characters is returned.
@@ -389,7 +389,7 @@ func (x *IO) Fgetws(handle byte, buffer, size Octa) Octa {
 	}
 }
 
-@ Supplement: We read from a file two bytes at a time, as the original did with
+@ \Supplement: We read from a file two bytes at a time, as the original did with
 |fread|. If two bytes cannot be read, we stop if it's the end of the file, but
 return failure if it's an error.
 
@@ -427,7 +427,7 @@ if fp.isStdin {
 }
 buf[p], buf[p+1] = 0, 0
 
-@ Supplement: |Fwrite| writes |size| bytes from |buffer|, in the simulated
+@ \Supplement: |Fwrite| writes |size| bytes from |buffer|, in the simulated
 memory, and returns the negative of the number of bytes that couldn't be
 written; thus it returns zero if everything was written. It writes 256~bytes
 at a time and flushes the stream after each write.
@@ -463,7 +463,7 @@ func (x *IO) Fwrite(handle byte, buffer, size Octa) Octa {
 	}
 }
 
-@ Supplement: |Fputs| writes a string that is terminated by a null character,
+@ \Supplement: |Fputs| writes a string that is terminated by a null character,
 and returns the number of bytes written.
 
 @<Subroutines@>=
@@ -490,7 +490,7 @@ func (x *IO) Fputs(handle byte, str Octa) Octa {
 	}
 }
 
-@ Supplement: |Fputws| writes a string of wyde characters that is terminated
+@ \Supplement: |Fputws| writes a string of wyde characters that is terminated
 by a null wyde character, and returns the number of wyde characters written.
 
 The address of the string is made even first, because the |MMGetChars| of the
@@ -521,7 +521,7 @@ func (x *IO) Fputws(handle byte, str Octa) Octa {
 	}
 }
 
-@ Supplement: |Fseek| can be used only with a file that was opened in a
+@ \Supplement: |Fseek| can be used only with a file that was opened in a
 binary mode. A nonnegative |offset| goes to the position that is |offset|
 bytes from the beginning of the file; a negative |offset| goes to the
 position that is $|offset|+1$ bytes from its end. Therefore $-1$ means the
@@ -554,7 +554,7 @@ func (x *IO) Fseek(handle byte, offset Octa) Octa {
 	return 0
 }
 
-@ Supplement: The original tested separately whether |offset.h| was
+@ \Supplement: The original tested separately whether |offset.h| was
 \Hex{ffffffff} and whether the sign bit of |offset.l| was set. With 64-bit
 arithmetic we can do both at once, by looking to see whether the leading
 33~bits are all~1; and in the nonnegative case, whether those 33~bits are
@@ -576,7 +576,7 @@ func (x *IO) Ftell(handle byte) Octa {
 @ One last subroutine belongs here, just in case the user has
 modified the standard error handle.
 
-Supplement: The instruction \.{TRAP}~\.{0,Halt,1} calls for a warning to be
+\Supplement: The instruction \.{TRAP}~\.{0,Halt,1} calls for a warning to be
 printed when there is no handler for an arithmetic exception. The simulator
 deduces |n| from the location of the handler that was invoked. The warning is
 printed only if handle~2 is open for writing. The original printed it with
@@ -599,7 +599,7 @@ func (s *stream) fprintf(format string, a ...any) {
 	s.write(fmt.Appendf(nil, format, a...))
 }
 
-@ Supplement: The simulator itself also uses |fprintf| to print its warnings
+@ \Supplement: The simulator itself also uses |fprintf| to print its warnings
 and error messages on |stderr|. In the original, that is the very same \CEE/
 stream as the standard error of this package, so the simulator's messages
 vanish too once the error indicator has been set. This method reports the
@@ -611,7 +611,7 @@ func (x *IO) StderrError() bool {
 	return x.stderr.bad
 }
 
-@ Supplement: The original simulators ended by calling |exit|, and |exit|
+@ \Supplement: The original simulators ended by calling |exit|, and |exit|
 flushes the buffers of all \CEE/ streams that are open. There is no such
 mechanism in \GO/, so the translator has added a method |FlushAll|, to be
 called when the simulator ends.
@@ -641,7 +641,7 @@ var tripWarning = [...]string{
 	"floating point division by zero",
 	"floating point inexact"}
 
-@* Imitating the files of \CEE/. Supplement: The translator has added this
+@* Imitating the files of \CEE/. \Supplement: The translator has added this
 chapter. It introduces a type |stream| that mimics the properties of \CEE/'s
 |FILE| on which the original routines rely. There are three kinds of streams.
 The standard input of the simulated program (|isStdin|) is read with the

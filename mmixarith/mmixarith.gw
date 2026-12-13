@@ -21,7 +21,7 @@ however, we can simulate the future and hope for continued progress.
 This program module has a simple structure, intended to make it
 suitable for loading with \MMIX\ simulators and assemblers.
 
-@ Supplement: The present document is that ``pure 64-bit form.''
+@ \Supplement: The present document is that ``pure 64-bit form.''
 Sixty-four-bit machines are no longer merely commonplace, a quarter of a
 century later; they are taken for granted. \GO/ has the unsigned 64-bit type
 |uint64|, as well as a standard package \.{math/bits} that gives us 128-bit
@@ -71,7 +71,7 @@ import (
 it represents an unsigned 32-bit integer.
 @^system dependencies@>
 
-Supplement: The specification of \GO/ fixes the sizes of |uint32| and
+\Supplement: The specification of \GO/ fixes the sizes of |uint32| and
 |uint64|, so this worry has disappeared.
 
 The \KW{octa} of the original was a structure of two tetrabytes, |h|~(high)
@@ -89,7 +89,7 @@ $22+32=54$.
 type Tetra = uint32 // tetrabyte: 32 bits
 type Octa = uint64  // two tetrabytes make one octabyte
 
-@ Supplement: The global variable |zero_octa| of the original has become
+@ \Supplement: The global variable |zero_octa| of the original has become
 simply~0. The other three are constants. The |sign_bit| of the original was
 the sign bit of the high tetrabyte, \Hex{80000000}, but ours is the sign bit
 of an entire octabyte.
@@ -108,7 +108,7 @@ worried about speed.
 In the following subroutine, |delta| is a signed quantity that is
 assumed to fit in a signed tetrabyte.
 
-Supplement: The original defined subroutines |oplus| and |ominus| at this
+\Supplement: The original defined subroutines |oplus| and |ominus| at this
 point, followed by |incr(y,delta)|. A carry occurs when the sum of two low
 tetrabytes is less than one of the addends, and then 1~is added to the high
 tetrabyte (`|if (x.l<y.l) x.h++|'); subtraction handles the borrow in a
@@ -121,7 +121,7 @@ the result is correct even when a negative |delta| has been converted to
 
 @ Left and right shifts are only a bit more difficult.
 
-Supplement: The original had subroutines |shift_left| and |shift_right|. Each
+\Supplement: The original had subroutines |shift_left| and |shift_right|. Each
 of them had a separate loop that moved entire tetrabytes when the shift was
 32~bits or more, because the effect of shifting by at least the width of the
 operand is undefined in~\CEE/.
@@ -153,7 +153,7 @@ by using Algorithm 4.3.1M of {\sl Seminumerical Algorithms}, with $b=2^{16}$.
 The following subroutine returns the lower half of the product, and
 puts the upper half into a global octabyte called |aux|.
 
-Supplement: That subroutine, called |omult|, unpacked both operands into four
+\Supplement: That subroutine, called |omult|, unpacked both operands into four
 16-bit digits each, in arrays |u| and~|v|; then it performed the
 multiplication that we learned in elementary school, obtaining an eight-digit
 product~|w|. The digits have 16~bits because the product of two 16-bit
@@ -172,7 +172,7 @@ multiplication. The signed upper half product is obtained with at most two
 further subtractions, after which the result has overflowed if and only if
 the upper half is unequal to 64 copies of the sign bit in the lower half.
 
-Supplement: Why are subtractions needed? If |y| is regarded as a signed
+\Supplement: Why are subtractions needed? If |y| is regarded as a signed
 number, its value when the sign bit is set is $2^{64}$ less than its unsigned
 value. Therefore when $y<0$ the signed product is less than the unsigned
 product by $2^{64}z$, which amounts to subtracting |z| from the upper half.
@@ -210,7 +210,7 @@ The quotient~$q$ is returned by the subroutine;
 the remainder~$r$ is stored in~|aux|.
 @^multiprecision division@>
 
-Supplement: In this version the remainder~$r$ is simply the second value
+\Supplement: In this version the remainder~$r$ is simply the second value
 returned.
 
 The original worked with 16-bit digits. It unpacked the dividend into eight
@@ -246,7 +246,7 @@ func Div(x, y, z Octa) (q, r Octa) {
 @ Signed division can be reduced to unsigned division in a tedious
 but straightforward manner. We assume that the divisor isn't zero.
 
-Supplement: The \.{DIV} instruction of \MMIX\ rounds its quotient toward
+\Supplement: The \.{DIV} instruction of \MMIX\ rounds its quotient toward
 $-\infty$. Hence the remainder is either zero or has the same sign as the
 divisor. We divide the absolute values, then correct the quotient and the
 remainder according to the four possible combinations of signs. By setting
@@ -301,7 +301,7 @@ func SignedDiv(y, z Octa) (q, r Octa, overflow bool) {
 	@<Negate the quotient@>
 }
 
-@ Supplement: The original called |odiv(zero_octa,yy,zz)| here. The upper
+@ \Supplement: The original called |odiv(zero_octa,yy,zz)| here. The upper
 half of the dividend is zero, so this is ordinary 64-bit division; the
 operators |/| and~|%| of~\GO/ suffice.
 
@@ -315,7 +315,7 @@ return -q, r, false
 implement directly, but three of them occur often enough to deserve
 packaging as subroutines.
 
-Supplement: The three are |oand|, |oandn|, and |oxor|, which compute the
+\Supplement: The three are |oand|, |oandn|, and |oxor|, which compute the
 bitwise and, and-not, and exclusive-or of two octabytes. They had to operate
 separately on the high and low halves, but in \GO/ each of them is a single
 operator: |&|, |&^|, and~|^|. It's amusing to note that |&^| (``and not''),
@@ -337,7 +337,7 @@ Balbir Singh, Peter Rossmanith, and Stefan Schwoon.]
 @^Rossmanith, Peter@>
 @^Schwoon, Stefan@>
 
-Supplement: Here's how it works. First, $x-((x\gg1)\land\Hex{55555555})$ puts
+\Supplement: Here's how it works. First, $x-((x\gg1)\land\Hex{55555555})$ puts
 into every 2-bit field the number of 1s (0,~1, or~2) that were in that field.
 Then $(x\land\Hex{33333333})+((x\gg2)\land\Hex{33333333})$ gives the sums for
 every 4-bit field, and $(x+(x\gg4))\land\Hex{0f0f0f0f}$ gives the sums for
@@ -357,7 +357,7 @@ results.
 @ To compute the nonnegative byte differences of two given tetrabytes,
 we can carry out the following 20-step branchless computation.
 
-Supplement: (This is the \.{BDIF} operation of \MMIX.) Here's why it works.
+\Supplement: (This is the \.{BDIF} operation of \MMIX.) Here's why it works.
 Consider |y&0x00ff00ff|, which keeps only the even-numbered bytes. We add
 \Hex{01000100}, which puts a~1 into the 256s position of each 16-bit field,
 then subtract the bytes of~|z| that have been masked in the same way. Each
@@ -391,7 +391,7 @@ with fewer operations?)
 
 @^research problem@>
 
-Supplement: (This is the \.{WDIF} operation of \MMIX.) The trick of the
+\Supplement: (This is the \.{WDIF} operation of \MMIX.) The trick of the
 original is
 $$\vbox{\halign{\tt#\hfil\cr
 a=((y>>16)-(z>>16))\&0x10000;\cr
@@ -423,7 +423,7 @@ func WydeDiff(y, z Octa) Octa {
 @ The last bitwise subroutine we need is the most interesting:
 It implements \MMIX's \.{MOR} and \.{MXOR} operations.
 
-Supplement: If the argument |xor| is true, exclusive-or is used instead of
+\Supplement: If the argument |xor| is true, exclusive-or is used instead of
 or. The operation treats octabytes as $8\times8$ matrices of bits and
 multiplies two matrices. Byte~$j$ of the product is the or (or exclusive-or)
 of bytes~$k$ of~|y|, over all $k$ such that bit~$k$ of byte~$j$ of~|z| is~1.
@@ -461,7 +461,7 @@ numbers pack a sign, exponent, and fraction into a tetrabyte
 or octabyte. In this section we consider basic subroutines that
 convert between IEEE format and the separate unpacked components.
 
-Supplement: The four rounding modes were defined by macros \.{ROUND\_OFF},
+\Supplement: The four rounding modes were defined by macros \.{ROUND\_OFF},
 \.{ROUND\_UP}, \.{ROUND\_DOWN}, and \.{ROUND\_NEAR} in the original. Their
 numbers, 1 to~4, must not be changed, because those values are used in the
 Y~fields of \MMIX\ instructions and in special register~\.{rA}. This package
@@ -513,7 +513,7 @@ tiny, |XBit| if and only if the result is inexact.
 @^tininess@>
 @^accuracy loss@>
 
-Supplement: The sign~|s| is a |bool| here, true if the number is negative,
+\Supplement: The sign~|s| is a |bool| here, true if the number is negative,
 instead of one of the characters |'+'| and |'-'|; and instead of changing a
 global variable |exceptions|, every function returns the exceptions as a
 second value called |exc|.
@@ -542,7 +542,7 @@ const (
 	EBit = 1 << 18 // external (dynamic) trap bit
 )
 
-@ Supplement: If the exponent is negative, we make a subnormal number by
+@ \Supplement: If the exponent is negative, we make a subnormal number by
 shifting $f$ right by $-e$~bits. If any of the bits that are lost was
 nonzero, the least significant bit is set. This is the ``sticky bit''; it
 allows the rounding step to distinguish between a discarded part that is
@@ -576,7 +576,7 @@ func fpack(f Octa, e int, s bool, r Round) (o Octa, exc int) {
 The conditional expression in the case for |RoundNear|
 rounds towards an even number in case of a tie.
 
-Supplement: Before rounding, |o| has two extra bits at the right, namely the
+\Supplement: Before rounding, |o| has two extra bits at the right, namely the
 true next bit and the sticky bit. The result is inexact if they aren't both
 zero. Rounding off (|RoundOff|) merely discards them. When a negative number
 is rounded toward $-\infty$, or a positive number toward $+\infty$, we add~3
@@ -628,7 +628,7 @@ return
 @ Similarly, |sfpack| packs a short float, from inputs
 having the same conventions as |fpack|.
 
-Supplement: A short float has a sign bit, 8~exponent bits, and 23~fraction
+\Supplement: A short float has a sign bit, 8~exponent bits, and 23~fraction
 bits; its exponent is biased by~127. Since the bias in double precision is
 1023, the raw exponents differ by $1023-127=896=\Hex{380}$. Thus a raw
 exponent of \Hex{380} is the borderline below which the exponent field of a
@@ -663,7 +663,7 @@ func sfpack(f Octa, e int, s bool, r Round) (o Tetra, exc int) {
 	@<Round and return the short result@>
 }
 
-@ Supplement: A short result is rounded in exactly the same way as a long
+@ \Supplement: A short result is rounded in exactly the same way as a long
 one. The exponent field of a short float is zero, that is, the result is
 tiny, when the result is less than \Hex{800000}.
 
@@ -715,7 +715,7 @@ it will have set $f$, $e$, and~$s$
 to the values from which |fpack| would produce the original number~$x$
 without exceptions.
 
-Supplement: There's no need to clear |exceptions| here, because exceptions
+\Supplement: There's no need to clear |exceptions| here, because exceptions
 are returned values. The original stored $f$, $e$, and~$s$ at addresses
 supplied by the caller; those, too, have become returned values.
 
@@ -732,7 +732,7 @@ const (
 
 const zeroExponent = -1000 // zero is assumed to have this exponent
 
-@ Supplement: If we shift $x$ left by two bits and keep only the rightmost
+@ \Supplement: If we shift $x$ left by two bits and keep only the rightmost
 54~bits, the 52-bit fraction field lies in positions $2^2$ through $2^{53}$
 of~$f$, and the two bits for rounding are~0. If the exponent field is
 nonzero, we insert the hidden bit $2^{54}$, and the raw exponent is one less
@@ -772,7 +772,7 @@ func funpack(x Octa) (t ftype, f Octa, e int, s bool) {
 	return num, f, ee, s
 }
 
-@ Supplement: The subroutine |sfunpack|, which unpacks a short float, is
+@ \Supplement: The subroutine |sfunpack|, which unpacks a short float, is
 similar. The 23~fraction bits of a short float go into positions $2^{31}$
 through $2^{53}$ of~$f$, and the difference \Hex{380} discussed above is
 added to the raw exponent.
@@ -812,7 +812,7 @@ func sfunpack(x Tetra) (t ftype, f Octa, e int, s bool) {
 only when loading and storing short floats, or when converting
 from fixed point to floating point.
 
-Supplement: It's always possible to load a short float exactly, because every
+\Supplement: It's always possible to load a short float exactly, because every
 value that can be represented as a short float can also be represented as a
 long one. The |load_sf| of the original didn't record any exceptions either
 (although it called |fpack|, the result was never inexact or tiny), so we
@@ -840,7 +840,7 @@ func LoadSF(z Tetra) Octa {
 	return x
 }
 
-@ Supplement: Rounding is necessary when a long float is stored as a short
+@ \Supplement: Rounding is necessary when a long float is stored as a short
 one. If the number is a NaN, and if the leading bit of its fraction part
 (position $2^{53}$ here) is zero, it was a signaling NaN; so we set that bit,
 making it quiet, and record an invalid operation. Then we move the upper bits
@@ -876,7 +876,7 @@ The hardest fixed point operations were multiplication and division;
 but these two operations are the {\it easiest\/} to implement in floating point
 arithmetic, once their fixed point counterparts are available.
 
-Supplement: After unpacking two numbers, we distinguish cases according to
+\Supplement: After unpacking two numbers, we distinguish cases according to
 their two types. There are four types, so a single |switch| on |4*yt+zt|
 covers all sixteen possibilities. The result is negative when the signs
 differ. The original, whose signs were characters, computed this with the
@@ -909,7 +909,7 @@ func FMult(y, z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-@ Supplement: If an operand is a NaN, so is the result. If both operands are
+@ \Supplement: If an operand is a NaN, so is the result. If both operands are
 NaNs, |z| wins. If a NaN is signaling (that is, if the leading bit of its
 fraction part, bit~51, is zero), an invalid operation is recorded, and the
 result is the quiet NaN obtained by setting that bit. These cases are common
@@ -938,7 +938,7 @@ case 4*nan + zro, 4*nan + num, 4*nan + inf:
 	}
 	return y, exc
 
-@ Supplement: Both fraction parts lie in $[2^{54}\dts2^{55})$. If we shift
+@ \Supplement: Both fraction parts lie in $[2^{54}\dts2^{55})$. If we shift
 |zf| left 9~bits and multiply, the upper half of the 128-bit product lies in
 $[2^{53}\dts2^{55})$. If it is less than $2^{54}$, we shift it left by one to
 normalize it, and decrease the exponent by one. The lower half is folded into
@@ -966,7 +966,7 @@ if lo != 0 {
 }
 return fpack(xf, xe, xs, r)
 
-@ Supplement: Division has the same framework. If a nonzero number is divided
+@ \Supplement: Division has the same framework. If a nonzero number is divided
 by zero, we record a division by zero and the result is infinite. The
 operations $0/0$ and $\infty/\infty$ are invalid.
 
@@ -996,7 +996,7 @@ func FDivide(y, z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-@ Supplement: We divide $2^{64}yf$ by $2^9zf$. Since
+@ \Supplement: We divide $2^{64}yf$ by $2^9zf$. Since
 $yf<2^{55}\le2^{63}\le2^9zf$, the assumption $x<z$ of |Div| is always
 satisfied. The quotient lies in $[2^{54}\dts2^{56})$. If it is $2^{55}$ or
 more, we shift it right by one, folding the bit that is lost into the
@@ -1020,7 +1020,7 @@ return fpack(xf, xe, xs, r)
 operation, the sum of two floating point numbers.
 It is not terribly difficult, but many cases need to be handled carefully.
 
-Supplement: If one of the operands is zero, it might seem that we can simply
+\Supplement: If one of the operands is zero, it might seem that we can simply
 deliver the other; but the original goes through |fpack| even in that case,
 because an underflow might occur when the result is subnormal. The sum of two
 numbers of equal magnitude and opposite sign is zero, and that zero is
@@ -1056,7 +1056,7 @@ func FPlus(y, z Octa, r Round) (x Octa, exc int) {
 	return
 }
 
-@ Supplement: If just one operand is zero, the sum is obtained by packing the
+@ \Supplement: If just one operand is zero, the sum is obtained by packing the
 other one again.
 
 @<Cases of addition when just one operand is zero@>=
@@ -1065,7 +1065,7 @@ case 4*zro + num:
 case 4*num + zro:
 	return fpack(yf, ye, ys, RoundOff) // may underflow
 
-@ Supplement: If infinity is involved, the answer is infinity, with the sign
+@ \Supplement: If infinity is involved, the answer is infinity, with the sign
 of the infinite operand. But it is invalid to add two infinities of opposite
 sign.
 
@@ -1082,7 +1082,7 @@ case 4*num + inf, 4*zro + inf:
 case 4*inf + num, 4*inf + zro:
 	x, xs = InfOcta, ys
 
-@ Supplement: First we exchange the two numbers if necessary, so that |y| has
+@ \Supplement: First we exchange the two numbers if necessary, so that |y| has
 the larger magnitude. The sign and exponent of the result start out to be
 those of the larger number. If the signs are equal, we add the fraction
 parts; a sum that is $2^{55}$ or more is shifted right by one, and the bit
@@ -1121,7 +1121,7 @@ if ys == zs {
 }
 return fpack(xf, xe, xs, r)
 
-@ Supplement: The original exchanged three pairs with the help of temporary
+@ \Supplement: The original exchanged three pairs with the help of temporary
 variables. No temporary variables are needed with the parallel assignments of
 \GO/.
 
@@ -1143,7 +1143,7 @@ shift |yf| left~1 before shifting |zf| to the right, an incorrect
 answer would be obtained in certain cases---for example, if
 $|yf|=2^{54}$, $|zf|=2^{54}+2^{53}-4$, $d=52$.
 
-Supplement: When two numbers of opposite sign are subtracted, the result
+\Supplement: When two numbers of opposite sign are subtracted, the result
 might become small, and then it will be shifted left. If the sticky bit of
 |zf| moved up at that time, it would masquerade as a genuine bit. By moving
 |yf| one place to the left in advance, and moving |zf| one place less to the
@@ -1192,7 +1192,7 @@ or |e| is negative. It returns 1 if |s=0| and $y\approx z\ (e)$ or if
 as defined in Section~4.2.2 of {\sl Seminumerical Algorithms\/};
 otherwise it returns~0.
 
-Supplement: The argument |s| is a |bool| here. Let us recall the definitions
+\Supplement: The argument |s| is a |bool| here. Let us recall the definitions
 of Section~4.2.2. If $u=(e_u,f_u)$ and $v=(e_v,f_v)$, the relation $u\sim v\
 (\epsilon)$ (``$u$ is similar to~$v$'') means that $|v-u|\le\epsilon\cdot
 \min(b^{e_u-q},b^{e_v-q})$, and $u\approx v\ (\epsilon)$ (``$u$ is
@@ -1212,7 +1212,7 @@ func FEpsComp(y, z, e Octa, s bool) int {
 	@<Compare two numbers with respect to epsilon and |return|@>
 }
 
-@ Supplement: An infinite epsilon is treated like a number with a very large
+@ \Supplement: An infinite epsilon is treated like a number with a very large
 exponent.
 
 @<Unpack epsilon, and |return| 2 if it is NaN or negative@>=
@@ -1227,7 +1227,7 @@ case inf:
 	ee = 10000
 }
 
-@ Supplement: Two infinities are approximately equal if they have the same
+@ \Supplement: Two infinities are approximately equal if they have the same
 sign or if $\epsilon\ge2$. An infinity and a finite number are considered
 similar only if $\epsilon\ge1$, and only with respect to the relation of
 similarity. A zero and a nonzero number are examined further only with
@@ -1292,7 +1292,7 @@ if o <= ef {
 }
 return 0
 
-@ Supplement: The |funpack| routine normalizes a subnormal number, and
+@ \Supplement: The |funpack| routine normalizes a subnormal number, and
 thereby makes its exponent negative. For the purposes of this comparison we
 must restore a subnormal number to the form with exponent~0 and fraction part
 $x\cdot4$, in order to get the proper magnitude of the difference. When $x$
@@ -1354,7 +1354,7 @@ representation that will be input as precisely the same value.
 @^radix conversion@>
 @^multiprecision conversion@>
 
-Supplement: The original |print_float| printed its result on the standard
+\Supplement: The original |print_float| printed its result on the standard
 output. Here the result is returned as a string, so the caller can write it
 anywhere.
 
@@ -1402,7 +1402,7 @@ dealing with such short exponents and fractions, would be
 \.{2.}, \.{2.5}, \.{3.}, \.{3.5}, \.{Inf}, \.{NaN.2}, \.{NaN}, \.{NaN.8},
 respectively.
 
-Supplement: The interval is the set of all real numbers that are rounded to
+\Supplement: The interval is the set of all real numbers that are rounded to
 the given bit pattern. Its endpoints lie halfway between neighboring numbers;
 a number that is exactly halfway is rounded to even, so the interval of an
 even pattern includes its endpoints and the interval of an odd pattern
@@ -1451,7 +1451,7 @@ such points the interval extends only half as far to the left of that
 power of~2 as it does to the right. For example, in the 4-bit minifloat numbers
 considered above, case 1000 corresponds to the interval $[1.875\;\dts\;2.25]$.
 
-Supplement: The exponent of the neighbor below is one less, and the spacing
+\Supplement: The exponent of the neighbor below is one less, and the spacing
 there is only half as much. So we decrease the exponent by one, cut the unit
 of the fraction part in half, and set $f=2^{54}-1$ and $g=2^{54}+2$. The
 interval then extends one unit downward and two units upward.
@@ -1532,7 +1532,7 @@ const bignumPrec = 157 // would be 77 if we cared only about |FloatString|
 @ Here, for example, is how we go from $f$ to $10f$, assuming that
 overflow will not occur and that the radix is $2^{28}$:
 
-Supplement: The pointers |p| and~|q| of the original have become an index
+\Supplement: The pointers |p| and~|q| of the original have become an index
 of~|dat|.
 
 @<Subroutines@>=
@@ -1555,7 +1555,7 @@ func (f *bignum) timesTen() {
 @ And here is how we test whether $f<g$, $f=g$, or $f>g$, using any
 radix whatever.
 
-Supplement: The value returned is $-1$, 0, or~1, respectively.
+\Supplement: The value returned is $-1$, 0, or~1, respectively.
 
 @<Subroutines@>=
 func (f *bignum) compare(g *bignum) int {
@@ -1612,7 +1612,7 @@ func (f *bignum) dec(g *bignum, r Tetra) {
 	@<Correct the end indices after a subtraction@>
 }
 
-@ Supplement: We increase |a|, because the leading digits might have become
+@ \Supplement: We increase |a|, because the leading digits might have become
 zero after the subtraction. If the entire result is zero, both |a| and |b|
 are set to the last digit position, as agreed above.
 
@@ -1639,7 +1639,7 @@ when $e$ has its maximum value \Hex{7ff}, the leading digit will
 go into position |dat[1]|, and so that when the number to be printed
 is exactly~1 the integer part of~$g$ will also be exactly~1.
 
-Supplement: The fraction part $f$ has at most 55~bits, so it occupies three
+\Supplement: The fraction part $f$ has at most 55~bits, so it occupies three
 of the 28-bit digits: |dat[k-1]|, |dat[k]|, and |dat[k+1]|. If we choose
 $k=\lfloor(c-e)/28\rfloor$, the value of $c-e-28k$ lies between 0 and~27,
 inclusive; therefore |dat[k-1]| receives $f$ shifted right by 28 to 55~bits,
@@ -1692,7 +1692,7 @@ The invariant relations |ff.dat[ff.a]!=0| and |gg.dat[gg.a]!=0| are
 not maintained by the computation here, when |ff.a=origin| or |gg.a=origin|.
 But no harm is done, because |compare| is not used.
 
-Supplement: The loop looks at the integer parts (|dat[origin]|) of the two
+\Supplement: The loop looks at the integer parts (|dat[origin]|) of the two
 endpoints. If |gg.a>origin|, we have $g<0.1$, so to speak; the significant
 digits haven't started yet, hence we only decrease the decimal exponent by
 one. Otherwise, as long as the two integer parts are equal, we output that
@@ -1738,7 +1738,7 @@ decimal digits. Therefore we change the invariant relation to $0\le f<g\le 1$,
 when open intervals are involved,
 and we do not terminate the process when $f=0$ or $g=1$.
 
-Supplement: The variable |tt| is the denominator~$10^e$. First we determine
+\Supplement: The variable |tt| is the denominator~$10^e$. First we determine
 the decimal exponent~|e| by multiplying |tt| by~10 repeatedly until it
 exceeds~$g$ (or until it is at least~$g$, if the interval is open). Then we
 multiply $f$ and $g$ by~10, and subtract |tt| as often as possible; the
@@ -1775,7 +1775,7 @@ if !done {
 	@<Choose the middle digit@>
 }
 
-@ Supplement: We find the integer part~|k| of~$10g$ by counting how many more
+@ \Supplement: We find the integer part~|k| of~$10g$ by counting how many more
 times $g$ contains~|tt|; the last digit is midway between $d=|j|$ and~|k|,
 rounded up.
 
@@ -1804,7 +1804,7 @@ We prefer the output `\.{300.}' to the form `\.{3e2}', and we prefer
 explicit exponent only if the alternative would take more than
 18~characters.
 
-Supplement: The four \CEE/ |printf| formats of the original work almost
+\Supplement: The four \CEE/ |printf| formats of the original work almost
 without change in the |fmt| package of~\GO/, which also has the~|*| for
 widths and precisions that are given as arguments.
 
@@ -1861,7 +1861,7 @@ fit in an octabyte is computed modulo~$2^{64}$.
 
 The value of |exceptions| set by |ScanConst| is not necessarily correct.
 
-Supplement: Here |ScanConst| returns |val| and |next| as its first two
+\Supplement: Here |ScanConst| returns |val| and |next| as its first two
 values, instead of setting global variables; |next| is the position of the
 first unscanned character. The third value, |kind|, is |FloatConst|,
 |DecimalConst|, or |NoConst|, corresponding to 1, 0, or~$-1$ in the original.
@@ -1878,7 +1878,7 @@ const (
 	FloatConst   ConstKind = 1  // floating constant
 )
 
-@ Supplement: Thanks to the null character at the end of a \CEE/ string, the
+@ \Supplement: Thanks to the null character at the end of a \CEE/ string, the
 original could freely look one character ahead with expressions like
 |*(p+1)|. We get the same convenience by appending a null character to the
 string, as a sentinel. The sentinel is neither a digit nor a sign, so no rule
@@ -1919,13 +1919,13 @@ func ScanConst(s string) (val Octa, next int, kind ConstKind) {
 	return val, next, FloatConst
 }
 
-@ Supplement: The original used |isdigit| from the standard library
+@ \Supplement: The original used |isdigit| from the standard library
 \.{ctype.h}.
 
 @<Subroutines@>=
 func isDigit(c byte) bool { return '0' <= c && c <= '9' }
 
-@ Supplement: The local variables |p| and~|q| of the original were pointers,
+@ \Supplement: The local variables |p| and~|q| of the original were pointers,
 sometimes to the input string and sometimes to the buffer. Here |p| is an
 index of the input string, while |q| and |decPt| are indices of the
 buffer~|buf|. The original represented the absence of a decimal point by a
@@ -1935,7 +1935,7 @@ null pointer; here it is~$-1$.
 var q int     // where we put the next digit in |buf|
 var decPt int // position of decimal point in |buf|; $-1$ if none
 
-@ Supplement: The standard NaN is obtained by packing the number whose
+@ \Supplement: The standard NaN is obtained by packing the number whose
 fraction part is $1.5\cdot2^{54}$ and whose raw exponent is \Hex{3fe},
 namely~$1.5$, and then turning it into a NaN. What happens after the packing
 will be seen shortly.
@@ -1944,7 +1944,7 @@ will be seen shortly.
 next = p
 val, exp = 0x60000000000000, 0x3fe
 
-@ Supplement: For infinity we choose a raw exponent so large that |fpack|
+@ \Supplement: For infinity we choose a raw exponent so large that |fpack|
 will treat it as an overflow.
 
 @<Prepare infinity@>=
@@ -1966,7 +1966,7 @@ to \Hex{0010000000000001}.
 We assume here that the user prefers a perfectly correct answer to
 a speedy almost-correct one, so we implement the most general case.
 
-Supplement: We do two things at once while scanning the digits of the integer
+\Supplement: We do two things at once while scanning the digits of the integer
 part. On the one hand we accumulate the value modulo~$2^{64}$, in case it's a
 decimal constant. (The original computed |val*10+d| by first multiplying
 by~5, with |val+(val<<2)|, and then multiplying by~2 and adding the digit,
@@ -2010,7 +2010,7 @@ if decPt < 0 {
 }
 @<Convert the digits in the buffer to a binary fraction and binary exponent@>
 
-@ Supplement: The zeros that come immediately after the decimal point don't
+@ \Supplement: The zeros that come immediately after the decimal point don't
 go into the buffer; we merely count them in |zeros|.
 
 @<Scan a fraction part@>=
@@ -2031,7 +2031,7 @@ for zeros = 0; isDigit(s[p]); p++ {
 by up to $1022+53-307$ significant digits, followed by a ``sticky'' digit
 at position |bufMax-1|, and eight more digits of padding.
 
-Supplement: The buffer of the original was a global static array, used again
+\Supplement: The buffer of the original was a global static array, used again
 in each call. Here every call gets a fresh local array, whose first positions
 are filled with |"00000000"|, the initial value in the original.
 
@@ -2056,7 +2056,7 @@ Strange inputs like `\.{-00.0e9999999}' must also be accommodated.
 (But we {\it don't\/} try to deliver precise answers when there are
 a billion or more leading zeros.)
 
-Supplement: For example, \.{1e} is the decimal constant~1, and |next| points
+\Supplement: For example, \.{1e} is the decimal constant~1, and |next| points
 to the~\.e.
 
 @<Scan an exponent@>=
@@ -2091,7 +2091,7 @@ will appear in |ff.dat[ff.a]|, |ff.dat[ff.a+1]|, \dots,
 The radix-$10^9$ digit in ${\it ff}[36-k]$ is understood to be multiplied
 by $10^{9k}$, for $36\ge k\ge-120$.
 
-Supplement: The value of~|x| measures where the first significant digit
+\Supplement: The value of~|x| measures where the first significant digit
 of~|buf| falls. The digits in the buffer represent the number
 $0.d_1d_2\ldots\times10^{333-x}$; thus the number is small when |x| is large.
 If $x\ge1413$, the number is less than $10^{-1080}$, so it is rounded to
@@ -2117,7 +2117,7 @@ default:
 	@<Determine the binary fraction and binary exponent@>
 }
 
-@ Supplement: We make radix-$10^9$ digits from groups of nine decimal digits.
+@ \Supplement: We make radix-$10^9$ digits from groups of nine decimal digits.
 To align the groups with the decimal point, we start reading at |buf0-x%9|;
 the padding there consists of zeros. Eight zeros are appended at the right,
 too, so that the last group will be complete. If any of the digits that go
@@ -2180,7 +2180,7 @@ func (f *bignum) double() {
 	}
 }
 
-@ Supplement: There are two cases, depending on whether the number is less
+@ \Supplement: There are two cases, depending on whether the number is less
 than~1.
 
 If it is (that is, if |ff.a>36|), we double it until its integer part
@@ -2242,7 +2242,7 @@ Although the input `\.{NaN.0}' is illegal, strictly speaking, we silently
 convert it to \Hex{7ff0000000000001}---a number that would be
 output as `\.{NaN.0000000000000002}'.
 
-Supplement: A NaN is first packed as an ordinary number of the form $1.xxx$.
+\Supplement: A NaN is first packed as an ordinary number of the form $1.xxx$.
 (Recall that the digit~\.1 was placed at the front of the buffer.) The
 exponent of that number is \Hex{3ff}, so by setting the $2^{62}$ bit we
 change it to \Hex{7ff}, and the number becomes a NaN. If the fraction part
@@ -2273,7 +2273,7 @@ The easiest task remaining is to compare two floating point quantities.
 Routine |FComp| returns $-1$~if~$y<z$, 0~if~$y=z$, $+1$~if~$y>z$, and
 $+2$~if $y$ and~$z$ are unordered.
 
-Supplement: Two zeros are equal, regardless of their signs. Otherwise, if the
+\Supplement: Two zeros are equal, regardless of their signs. Otherwise, if the
 signs differ, the positive number is larger. If the signs are equal, we use a
 splendid property of the IEEE format: The exponent is to the left of the
 fraction, so nonnegative floating point numbers can be compared by comparing
@@ -2330,7 +2330,7 @@ func FIntegerize(z Octa, r Round) (x Octa, exc int) {
 	@<Integerize and |return|@>
 }
 
-@ Supplement: If the exponent is 1074 or more, the fraction part has no bits
+@ \Supplement: If the exponent is 1074 or more, the fraction part has no bits
 after the radix point, so the number is already an integer. Otherwise we
 gather the bits after the radix point into a sticky bit, round in the same
 way as |fpack|, and clear the two bits that were used for rounding. If the
@@ -2389,7 +2389,7 @@ case RoundNear:
 
 @ To convert floating point to fixed point, we use |FixIt|.
 
-Supplement: First we make the number an integer, with |FIntegerize|. The
+\Supplement: First we make the number an integer, with |FIntegerize|. The
 original cleared |exceptions| when it unpacked that result, so the exceptions
 that arose in that step are discarded. Then we shift the fraction part
 appropriately to get the integer. If the result is not between $-2^{63}$
@@ -2439,7 +2439,7 @@ return o, exc
 the given fixed point octabyte is signed or unsigned, and whether the
 result should be rounded to short precision.
 
-Supplement: The number is normalized so that $2^{54}\le z<2^{55}$. When
+\Supplement: The number is normalized so that $2^{54}\le z<2^{55}$. When
 shifting right, we let the bits that are lost become sticky. Changing the
 sign of the signed number $-2^{63}$ leaves it as~$2^{63}$, but that does no
 harm because we treat it as unsigned.
@@ -2470,7 +2470,7 @@ func FloatIt(z Octa, r Round, unsigned, short bool) (Octa, int) {
 	return x, exc | ex
 }
 
-@ Supplement: We round to short precision, then unpack that number and pack
+@ \Supplement: We round to short precision, then unpack that number and pack
 it in long precision. The original had to save the exceptions left by
 |sfpack| and restore them later, because |sfunpack| cleared |exceptions|.
 Here |sfpack| returns its exceptions, so we simply keep them. The second
@@ -2517,7 +2517,7 @@ and $n$ by $2n+(0,1)$. The following code implements this idea with
 $2n$ in~|xf| and $r$ in~|rf|. (It could easily be made to run about
 twice as fast.)
 
-Supplement: When $s$ is replaced by $4s+t$ and $n$ by~$2n$, the value of $r$
+\Supplement: When $s$ is replaced by $4s+t$ and $n$ by~$2n$, the value of $r$
 becomes $4r+t$. If this exceeds twice the new~$n$, namely the new |xf|, we
 must increase $n$ to $2n+1$. Then $(2n+1)^2-(2n)^2=4n+1$ must be subtracted
 from~$r$; the program adds~1 to |xf|, subtracts the result, which is $4n+1$,
@@ -2565,7 +2565,7 @@ gives a decrease in exponent that is acceptable for incomplete results;
 if |delta| is sufficiently large, say 2500, the correct result will
 always be obtained in one step of |FRemStep|.
 
-Supplement: The IEEE remainder $y\,{\rm rem}\,z$ is $y-nz$, where $n$ is the
+\Supplement: The IEEE remainder $y\,{\rm rem}\,z$ is $y-nz$, where $n$ is the
 integer nearest to~$y/z$, and $n$ is even in case of a tie. Therefore the
 magnitude of the remainder is never more than $|z|/2$, and the result is
 always exact.
@@ -2599,7 +2599,7 @@ important enough to justify such expensive hardware.
 Results of floating remainder are always exact, so the rounding mode
 is immaterial.
 
-Supplement: The loop is like binary long division. We bring the exponent
+\Supplement: The loop is like binary long division. We bring the exponent
 of~$y$ down to the exponent of~$z$, one step at a time, and subtract $z$
 whenever possible. If we subtracted when the exponents were equal, the least
 significant bit of the quotient is~1; that is, an odd multiple of~$z$ has
@@ -2622,7 +2622,7 @@ if !zero {
 @ Here we are careful not to change the sign of |y|, because a remainder
 of~0 is supposed to inherit the original sign of~|y|.
 
-Supplement: If the remainder is zero we set |zero|, and if it's time to try
+\Supplement: If the remainder is zero we set |zero|, and if it's time to try
 the complement we set |complement|; the loop stops in both cases.
 
 @<Reduce |(ye,yf)| by a multiple of |zf|@>=
@@ -2647,7 +2647,7 @@ for yf < 1<<54 {
 	yf <<= 1
 }
 
-@ Supplement: If the loop ended because of the threshold and the exponent
+@ \Supplement: If the loop ended because of the threshold and the exponent
 of~$y$ is still at least as large as that of~$z$, the job isn't finished; we
 set |EBit| and return the number as reduced so far. If $y$ has become less
 than~$z/4$, it is the answer. In between (when the exponent is one less), we

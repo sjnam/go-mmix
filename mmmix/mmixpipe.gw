@@ -26,7 +26,7 @@ It sort of boggles the mind when one realizes that the present program might
 someday be translated by a \CEE/~compiler for \MMIX\ and used to simulate
 {\it itself}.
 
-Supplement: In the \GO/ version the meta-simulator is a single \.{main}
+\Supplement: In the \GO/ version the meta-simulator is a single \.{main}
 package in the directory \.{mmmix}. Knuth's four files \.{mmix-pipe.w},
 \.{mmix-config.w}, \.{mmix-mem.w}, and \.{mmmix.w} have become
 \.{mmixpipe.gw}, \.{mmixconfig.gw}, \.{mmixmem.gw}, and \.{mmmix.gw}, each of
@@ -144,7 +144,7 @@ required to treat them in greater generality.
 
 @ Here's the overall structure of the present program module.
 
-Supplement: The skeleton in the preceding section is that structure. The
+\Supplement: The skeleton in the preceding section is that structure. The
 original declared the variables that other modules use as \KW{Extern}, which
 became empty in this module and \KW{extern} in the header file. In \GO/ the
 names of a package are visible everywhere in the package, so no such device
@@ -180,7 +180,7 @@ The |MMIXSilent()| routine is a noninteractive variant of |MMIXRun()|:
 It will return the value of register |g[255].l| when executing a
 \.{TRAP} \.{0,Halt,0} instruction.
 
-Supplement: In \GO/ all three are methods of |machine|, named |MMIXInit|,
+\Supplement: In \GO/ all three are methods of |machine|, named |MMIXInit|,
 |MMIXRun|, and |MMIXSilent|. The original's |MMIX_silent| and |MMIX_run| each
 incorporated the same section, ``Perform one machine cycle''; here that
 section is the method |cycle|, and both of them call it. In the original,
@@ -237,7 +237,7 @@ breakpointHit bool // was the breakpoint instruction fetched?
 halted        bool // has the machine halted?
 breakpoint    Octa // the breakpoint of |MMIXRun|
 
-@ Supplement: The original had a ``slightly extended boolean'' type with a
+@ \Supplement: The original had a ``slightly extended boolean'' type with a
 third value |wow| besides false and true. But |wow| is never used, so \GO/'s
 |bool| is sufficient.
 
@@ -245,7 +245,7 @@ third value |wow| besides false and true. But |wow| is never used, so \GO/'s
 The macro called |confusion| will never be needed unless this program is
 internally inconsistent.
 
-Supplement: The original's macro |panic(x)| printed \.{"Panic: "}, printed a
+\Supplement: The original's macro |panic(x)| printed \.{"Panic: "}, printed a
 message with |x|, printed \.{"!\\n"}, and then called |expire|. In \GO/ it is
 a method |panic| that receives the message as a string. The original's
 |confusion(m)| is the message \.{"This can't happen: "} followed by |m|. The
@@ -274,7 +274,7 @@ func (mx *machine) expire() { // the last gasp before dying
 	panic(exitSignal(-2))
 }
 
-@ Supplement: Here are methods that write to the standard output and the
+@ \Supplement: Here are methods that write to the standard output and the
 standard error, corresponding to the original's |printf| and
 |fprintf(stderr,...)|. The standard output is buffered; the standard error is
 written directly.
@@ -311,7 +311,7 @@ We will not ``cheat'' by letting one coroutine access a value early in its
 cycle that another one computes late in its cycle, unless computer hardware
 could ``cheat'' in an equivalent way.
 
-Supplement: The coroutines are programmed here in~\GO/, of course, rather
+\Supplement: The coroutines are programmed here in~\GO/, of course, rather
 than in~\CEE/.
 
 @* Low-level routines. Where should we begin? It is tempting to start with a
@@ -332,7 +332,7 @@ definition of type \KW{tetra} should be changed, if necessary, to conform with
 the definitions found there.
 @^system dependencies@>
 
-Supplement: As in \.{mmixsim}, an octabyte is a 64-bit unsigned integer, and
+\Supplement: As in \.{mmixsim}, an octabyte is a 64-bit unsigned integer, and
 we use the definition of \.{mmixarith}.
 
 @<Type definitions@>=
@@ -341,7 +341,7 @@ type (
 	Octa  = mmixarith.Octa  // two tetrabytes make one octabyte
 )
 
-@ Supplement: The original's |print_octa| printed with |"%x%08x"| if the high
+@ \Supplement: The original's |print_octa| printed with |"%x%08x"| if the high
 tetra was nonzero, otherwise with |"%x"|. That's the same as printing a
 64-bit number with |"%x"|.
 
@@ -356,7 +356,7 @@ sum of octabytes |y| and~|z|. Multiplication returns the high
 half of a product in the global variable~|aux|; division returns
 the remainder in~|aux|.
 
-Supplement: The translated \.{mmixarith} has no global variables. The upper
+\Supplement: The translated \.{mmixarith} has no global variables. The upper
 half of a product, the remainder, overflow, and the exception bits are
 returned as results, and the rounding mode is passed as a parameter. The
 current rounding mode, which was the global variable |cur_round| in the
@@ -380,7 +380,7 @@ exceptions int             // bits set by floating point operations
 
 @ We had better check that our 32-bit assumption holds.
 
-Supplement: \GO/'s types have definite sizes, so the original's test has been
+\Supplement: \GO/'s types have definite sizes, so the original's test has been
 dropped.
 @.Incorrect implementation...@>
 
@@ -407,7 +407,7 @@ of a pipeline); a pointer to the next coroutine scheduled at the same time (or
 (or |nil| if no lock is currently relevant);
 and a reference to a control block containing the data to be processed.
 
-Supplement: The original found the next pipeline stage of a functional unit
+\Supplement: The original found the next pipeline stage of a functional unit
 as |self+1|, because the coroutines stood side by side in an array. There is
 no pointer arithmetic in \GO/, so we have the field |succ|, which points to
 that coroutine. A lock variable is a pointer to a coroutine, so |lockloc| is
@@ -464,7 +464,7 @@ for k := range mx.ring {
 being logged; it does not affect the computation, but we will
 generally set |s| to the state at which the scheduled coroutine will begin.)
 
-Supplement: The original computed the index of the queue, and took the
+\Supplement: The original computed the index of the queue, and took the
 address of that queue, before it checked the delay. Here we first check that
 the delay is in range, then access the array. The time in the original's
 tracing output is an unsigned 32-bit sum that is printed with \.{\%d}.
@@ -568,7 +568,7 @@ an unlocked state when a coroutine holding the lock is aborted.
 A \KW{lockvar} variable is |nil| when it is unlocked; otherwise it
 points to the coroutine responsible for unlocking~it.
 
-Supplement: The original's macros |set_lock(c,l)| and |release_lock(c,l)|
+\Supplement: The original's macros |set_lock(c,l)| and |release_lock(c,l)|
 received the lock variable itself. In \GO/ they are methods that receive a
 pointer to that variable.
 
@@ -629,7 +629,7 @@ a 64-bit |addr| field, to identify the list and give further information.
 A \KW{specnode} list keeps track of speculative values related to a specific
 register or to all of main memory; we will discuss such lists in detail~later.
 
-Supplement: The field |ctl| was added by the translator. If a |specnode| lies
+\Supplement: The field |ctl| was added by the translator. If a |specnode| lies
 in a control block, it points to that control block. The original got this
 information in two ways. One was to compare addresses, in order to determine
 which control block of the reorder buffer contains a |specnode|. The other
@@ -650,7 +650,7 @@ type specnode struct {
 	ctl      *control // the control block containing this |specnode|
 }
 
-@ Supplement: The original's global variable |zero_spec| is |spec{}| in \GO/.
+@ \Supplement: The original's global variable |zero_spec| is |spec{}| in \GO/.
 
 @<Subroutines@>=
 func (mx *machine) printSpec(s spec) {
@@ -716,7 +716,7 @@ precisely. The |go| field is a \KW{specnode} for convenience in programming,
 although we use only its |known| and |o| subfields. It generally contains
 the address of the subsequent instruction.
 
-Supplement: Since |go| is a reserved word in \GO/, the name of this field is
+\Supplement: Since |go| is a reserved word in \GO/, the name of this field is
 |goLoc|. The field |idx| was added by the translator; it is the index of this
 block within the reorder buffer, and it isn't used in blocks outside the
 reorder buffer. The original got this information by pointer arithmetic. The
@@ -756,7 +756,7 @@ setL       bool // does |rl| correspond to a new value of rL?
 interim    bool // does this instruction need to be reissued on interrupt?
 stackAlert bool // is there potential for stack overflow?
 
-@ Supplement: This function makes the four |specnode|s of a control block
+@ \Supplement: This function makes the four |specnode|s of a control block
 point to their own block. It is called once, after the control block has been
 created.
 
@@ -929,7 +929,7 @@ generated operations that have no official OP code; for example,
 there are internal operations to shift the $\gamma$ pointer in the
 register stack, and to compute page table entries.
 
-Supplement: The original's internal operation |go| has the same name as a
+\Supplement: The original's internal operation |go| has the same name as a
 reserved word of \GO/, so we call it |goOp|.
 
 @<Constants@>=
@@ -944,7 +944,7 @@ const (
 	maxRealCommand = trip
 )
 
-@ Supplement: The first group contains the operations whose pipeline times
+@ \Supplement: The first group contains the operations whose pipeline times
 can be set by |MMIXConfig|.
 
 @<Internal opcodes with configurable pipeline times@>=
@@ -971,7 +971,7 @@ fix         // \.{FIX[U]}
 flot        // \.{[S]FLOT[U][I]}
 feps        // \.{FCMPE}, \.{FUNE}, \.{FEQLE}
 
-@ Supplement: The next group contains the remaining arithmetic and logical
+@ \Supplement: The next group contains the remaining arithmetic and logical
 operations.
 
 @<Other internal opcodes for arithmetic@>=
@@ -1008,7 +1008,7 @@ odif        // \.{ODIF[I]}
 zset        // \.{ZS[N][N,Z,P][I]}, \.{ZSEV[I]}, \.{ZSOD[I]}
 cset        // \.{CS[N][N,Z,P][I]}, \.{CSEV[I]}, \.{CSOD[I]}
 
-@ Supplement: The last group contains the operations on memory and control
+@ \Supplement: The last group contains the operations on memory and control
 flow, and the operations that are generated internally.
 
 @<Internal opcodes for memory and control@>=
@@ -1392,7 +1392,7 @@ buffer is empty; otherwise it contains the control records |hot|, |hot-1|,
 \dots,~|cool+1|, except of course that we wrap around from |reorderBot| to
 |reorderTop| when moving down in the buffer.
 
-Supplement: The original went around this circle by pointer arithmetic. Here
+\Supplement: The original went around this circle by pointer arithmetic. Here
 the control blocks are in the array |reorder|, and we use the methods
 |prevCtl| and |nextCtl|, which find a block's neighbors by means of its |idx|
 field.
@@ -1458,7 +1458,7 @@ func plural(n int) string {
 
 @ Here is an overview of what happens on each clock cycle.
 
-Supplement: The original incorporated this section into |MMIX_run| and
+\Supplement: The original incorporated this section into |MMIX_run| and
 |MMIX_silent|. Here it is the body of the method |cycle|. The variables |i|,
 |j|, and~|m|, which were local to those two routines of the original, are
 local variables of this method.
@@ -1492,7 +1492,7 @@ dispatchLock     lockvar // lock to prevent instruction issues
 dispatchStat     []int32 // how often did we dispatch 0, 1, \dots\ instructions?
 securityDisabled bool    // omit security checks for testing purposes?
 
-@ Supplement: Every |break| inside the original's loop leaves this loop. Some
+@ \Supplement: Every |break| inside the original's loop leaves this loop. Some
 of the places where we need to leave it are inside other loops of the
 commitment code, so the loop has been given the label |commit|.
 
@@ -1542,7 +1542,7 @@ at the instruction to see whether it is a jump or probable branch;
 and a |hist| field, which records the recent branch history.
 (The least significant bits of~|hist| correspond to the most recent branches.)
 
-Supplement: The field |idx| was added by the translator; it is an index
+\Supplement: The field |idx| was added by the translator; it is an index
 within the fetch buffer.
 
 @<Type definitions@>=
@@ -1579,7 +1579,7 @@ func (mx *machine) prevFetch(p *fetch) *fetch {
 	return &mx.fetchBuf[p.idx-1]
 }
 
-@ Supplement: The original's \.{UNKNOWN\_SPEC} was |(specnode*)1|, a value
+@ \Supplement: The original's \.{UNKNOWN\_SPEC} was |(specnode*)1|, a value
 that cannot be used as a pointer. Here we use the address of the |specnode|
 field |unknownSpec|, which serves only for this purpose.
 
@@ -1590,7 +1590,7 @@ mx.instPtr.p = &mx.unknownSpec
 @ @<State of the machine@>=
 unknownSpec specnode // where the original's \.{UNKNOWN\_SPEC} points
 
-@ Supplement: The original had put the address of the control block into the
+@ \Supplement: The original had put the address of the control block into the
 |up| part of the |go| field, and recovered it here. In this version the |ctl|
 field of the |specnode| is that control block.
 
@@ -1664,7 +1664,7 @@ for j = 0; j < mx.dispatchMax+mx.peekahead; j++ {
 }
 mx.head = trueHead
 
-@ Supplement: When an instruction could not be issued, the original jumped to
+@ \Supplement: When an instruction could not be issued, the original jumped to
 the end of this section with |goto stall|. Here the issuing part is enclosed
 in a loop that is executed only once, with the label |stall|; so |break
 stall| is the original's |goto stall|. If the loop goes all the way to its
@@ -1729,7 +1729,7 @@ of coroutines for the pipeline stages. There are $k$ coroutines in the
 array, where $k$ is the maximum number of stages needed by any of the opcodes
 supported.
 
-Supplement: Since |func| is a reserved word in \GO/, the name of this type is
+\Supplement: Since |func| is a reserved word in \GO/, the name of this type is
 |funcUnit|. The original's |co| was a pointer to the first of the
 $k$~coroutines; here it is the array itself.
 
@@ -1815,7 +1815,7 @@ mx.dispatchCount++
 totally unoccupied, if possible; otherwise we assign the first
 functional unit that supports |op| and has stage~1 unoccupied.
 
-Supplement: The original did this with |goto unit_found| and |goto
+\Supplement: The original did this with |goto unit_found| and |goto
 unit_busy|. It ran through the stages of the unit with the variable |i|,
 which contains the internal opcode; but |i| isn't read again after that, so a
 separate variable is used here.
@@ -1900,7 +1900,7 @@ var flags = [256]byte{
 	0xc0, 0xc0, 0xe0, 0xe0, 0x60, 0x60, 0x02, 0x01, // \.{JMP}, \dots
 	0x80, 0x80, 0x00, 0x02, 0x01, 0x00, 0x20, 0x8a} // \.{POP}, \dots
 
-@ Supplement: XYZ is an unsigned 24-bit quantity in a \.{JMP}, and YZ is an
+@ \Supplement: XYZ is an unsigned 24-bit quantity in a \.{JMP}, and YZ is an
 unsigned 16-bit quantity in the other instructions. If the opcode is odd the
 jump goes backward, so we subtract $2^{24}$ or $2^{16}$.
 
@@ -2010,7 +2010,7 @@ the ``{\mc UNIX} epoch,'' is less than~$2^{32}$. Beware: Our assumption will
 fail in February of 2106.)
 @^system dependencies@>
 
-Supplement: As in \.{mmixsim}, the constant |ABSTIME| is defined in the \GO/
+\Supplement: As in \.{mmixsim}, the constant |ABSTIME| is defined in the \GO/
 version by the file \.{abstime.go}, which is made by \.{abstime}. The version
 number of the meta-simulator differs slightly from that of \.{mmixsim}.
 
@@ -2060,7 +2060,7 @@ func (mx *machine) printSpecnodeID(a Octa) {
 @ The |specval| subroutine produces a \KW{spec} corresponding to the
 currently coolest value of a given local or global register.
 
-Supplement: When the value is unknown, the original returned a \KW{spec}
+\Supplement: When the value is unknown, the original returned a \KW{spec}
 whose |o| field was uninitialized. Here it is zero. Nobody looks at the |o|
 of such a \KW{spec} until its |p| becomes |nil|.
 
@@ -2110,7 +2110,7 @@ to \.{GET} the value of~rA will be executed only in the hot seat.
 The other bits of~rA, which are needed to control trip handlers and
 floating point rounding, are treated in the normal way.
 
-Supplement: The original found the index of a local register by masking a sum
+\Supplement: The original found the index of a local register by masking a sum
 of tetras with |lring_mask|, as in |l[(cool_O.l+x)&lring_mask]|. We have the
 method |lr| to do that calculation.
 
@@ -2153,7 +2153,7 @@ cool.goLoc.known = false
 cool.goLoc.addr = cool.goLoc.addr&0xffffffff | 0xffffffff<<32
 cool.interim, cool.stackAlert = false, false
 
-@ Supplement: After inserting an instruction, the original skipped the switch
+@ \Supplement: After inserting an instruction, the original skipped the switch
 for the special cases with |goto dispatch_done|. Here that part is enclosed
 in a loop that is executed only once, with the label |dispatchDone|. The
 switch for the special cases has the label |special|, which is used where a
@@ -2290,7 +2290,7 @@ if to := thirdOperand[op]; to != rA {
 	cool.b = mx.specval(&mx.g[to])
 }
 
-@ Supplement: The original distinguished four cases by the two low-order bits
+@ \Supplement: The original distinguished four cases by the two low-order bits
 of the opcode. That is the same as shifting the value |yz| left by
 $48-16(|op|\bmod4)$ bits.
 
@@ -2301,7 +2301,7 @@ if i != set { // register X should also be the Y operand
 	cool.b = spec{}
 }
 
-@ Supplement: When register~X is marginal, the original inserted an internal
+@ \Supplement: When register~X is marginal, the original inserted an internal
 command after the label |increase_L|, and the case for \.{TRAP} jumped to
 that label too. Here that part is a section of its own, used in two places.
 
@@ -2343,7 +2343,7 @@ if cool.memX {
 }
 mx.renameRegs -= b2i(cool.renX) + b2i(cool.renA)
 
-@ Supplement: The original simply added boolean values as integers.
+@ \Supplement: The original simply added boolean values as integers.
 
 @<Subroutines@>=
 func b2i(b bool) int {
@@ -2464,7 +2464,7 @@ issuing further instructions until such \.{PUT}s are committed.
 Moreover, we will see later that such drastic \.{PUT}s defer execution until
 they reach the hot seat.
 
-Supplement: The original gathered illegal and privileged instructions at the
+\Supplement: The original gathered illegal and privileged instructions at the
 labels |illegal_inst|, |privileged_inst|, and |noop_inst|. Here those endings
 are two small sections, which are incorporated where they are needed.
 
@@ -2558,7 +2558,7 @@ Once it is known, let $x$ be its least significant byte. We will
 be decreasing rO by $x+1$, so we may have to decrease $\gamma$ repeatedly
 in order to maintain the condition $\rm rS\le rO$.
 
-Supplement: The original jumped into the middle of this case with |goto
+\Supplement: The original jumped into the middle of this case with |goto
 pop_unsave| in the last stage of \.{UNSAVE}. Here the latter part is a
 section of its own, used in two places.
 
@@ -2701,7 +2701,7 @@ The |wait| macro is a convenient way to say ``Please schedule me to resume
 again at the current |data.state|'' after a specified time; for example,
 |wait(1)| will restart a coroutine on the next clock tick.
 
-Supplement: The coroutines of the original were all programmed in one
+\Supplement: The coroutines of the original were all programmed in one
 gigantic switch, inside the section ``Execute all coroutines scheduled for
 the current time.'' Within that switch the code goes back and forth between
 labels with |goto|, falls through from one |case| to the next, and jumps into
@@ -2770,7 +2770,7 @@ for self := mx.queuelist(mx.curTime); self != &mx.sentinel; self = mx.sentinel.n
 	}
 }
 
-@ Supplement: In the original, |i|, |j|, |p|, and |q| were local variables of
+@ \Supplement: In the original, |i|, |j|, |p|, and |q| were local variables of
 |MMIX_run|, so a value left by one coroutine could be seen by the next. But
 the coroutines always set these variables before reading them; therefore they
 are local variables of |step| here. Each special coroutine of the original
@@ -2812,7 +2812,7 @@ func (mx *machine) step(self *coroutine) bool {
 	}
 }
 
-@ Supplement: There are two kinds of points. The labels of the original have
+@ \Supplement: There are two kinds of points. The labels of the original have
 the serial numbers that are collected here. Each |case| of the original's
 state switches has the number obtained by adding the state number to a base
 value that is chosen for each switch. All state numbers are less than~100.
@@ -2841,7 +2841,7 @@ const (
 	writeSt    label = 10000 // state |case| of |writeFromWbuf|
 )
 
-@ Supplement: In the original, the state switch of the fetch coroutine is
+@ \Supplement: In the original, the state switch of the fetch coroutine is
 inside the |case| for |stage=0|, which is followed by the |case| for
 |stage=1| and the |default|, in that order. So when the state switch has no
 matching |case|, control falls through to the state switch of the next stage.
@@ -3172,7 +3172,7 @@ of the pipeline timing. (Notice that |shlu| is changed to |sh|, for this
 reason. Similar changes to the internal op codes are made for other operators
 below.)
 
-Supplement: The original's macro |shift_amt|, as in \.{mmixsim}, is 64 if |z|
+\Supplement: The original's macro |shift_amt|, as in \.{mmixsim}, is 64 if |z|
 is 64 or more.
 
 @<Cases to compute the results of register-to-register operation@>=
@@ -3204,7 +3204,7 @@ func shiftAmt(z Octa) int {
 and |data.b|; the third operand is the current (speculative) value of~rM, the
 special mask register. Otherwise \.{MUX} is unexceptional.
 
-Supplement: The original combined the two parts with |+|. They have no bits
+\Supplement: The original combined the two parts with |+|. They have no bits
 in common, so that is the same as a logical or.
 
 @<Cases to compute the results of register-to-register operation@>=
@@ -3213,7 +3213,7 @@ case mux:
 
 @ Comparisons are a breeze.
 
-Supplement: The original handled these cases by going back and forth with
+\Supplement: The original handled these cases by going back and forth with
 |goto| between labels such as |cmp_neg|, |cmp_pos|, and |cmp_zero|. The field
 |data.x.o| is initially zero.
 
@@ -3358,7 +3358,7 @@ if hot.interrupt >= hBit {
 	@<Begin an interruption and |break|@>
 }
 
-@ Supplement: The low 47 bits of rU are the usage count. As in \.{mmixsim},
+@ \Supplement: The low 47 bits of rU are the usage count. As in \.{mmixsim},
 only those 47 bits are increased by~1, modulo $2^{47}$.
 
 @<Put the results of the hottest instruction into the hot state@>=
@@ -3420,7 +3420,7 @@ mx.nullifying = false
 and a~\.{PUT}. Therefore we don't allow \.{PUT} to zero out bits that
 have become~1 since the most recently committed \.{GET}.
 
-Supplement: The original's global variable |stack_overflow| is called
+\Supplement: The original's global variable |stack_overflow| is called
 |stackOverflowed| here, so that it won't be confused with
 \.{STACK\_OVERFLOW}, the name of a bit in~rQ.
 
@@ -3506,7 +3506,7 @@ with smaller~$n$.)
 The values $a$, $b$, $c$, and $n$ in this discussion are called
 |bpA|, |bpB|, |bpC|, and |bpN| in the program.
 
-Supplement: The original's |bp_table| is an array of \CEE/'s |char|, which is
+\Supplement: The original's |bp_table| is an array of \CEE/'s |char|, which is
 signed on the macOS where the original was tested. The sign affects the
 result when $n=8$, so we use the signed byte |int8| here too.
 
@@ -3532,7 +3532,7 @@ if predicted != 0 {
 	mx.peekHist <<= 1
 }
 
-@ Supplement: The original had the same two lines that compute the index to
+@ \Supplement: The original had the same two lines that compute the index to
 the table in two places. Here they are a method.
 
 @<Subroutines@>=
@@ -3546,7 +3546,7 @@ func (mx *machine) bpIndex(loc Octa) int {
 And we store the opposite table
 value in the low tetra of |cool.x.o|, just in case our prediction turns out to be wrong.
 
-Supplement: The high tetra contains the index to the table.
+\Supplement: The high tetra contains the index to the table.
 
 @<Record the result of branch prediction@>=
 if mx.bpTable != nil {
@@ -3599,7 +3599,7 @@ if mx.bpN > 0 {
 	mx.bpNpower = 1 << (mx.bpN - 1) // $2^{n-1}$, the sign bit of an $n$-bit number
 }
 
-@ Supplement: The original's statistics were of type |int|, printed with
+@ \Supplement: The original's statistics were of type |int|, printed with
 \.{\%d}. They are 32~bits long here.
 
 @<State of the machine@>=
@@ -3870,7 +3870,7 @@ for the individual blocks. We use a full byte to store each |dirty| bit,
 and we use full integer words to store |rank| fields for LRU processing, etc.;
 memory economy is less important than simplicity in this simulator.
 
-Supplement: The field |pos| was added by the translator; it is the index of
+\Supplement: The field |pos| was added by the translator; it is the index of
 this block within its set. The original got that value as a difference of
 pointers. When blocks are swapped, only their tags and data are exchanged and
 the blocks themselves stay where they are, so |pos| never changes. The
@@ -4179,7 +4179,7 @@ it returns~|nil|. If the search hits, the set in which the block was
 found is stored in global variable |hitSet|. Notice that we need to check
 more bits of the tag when we search in the victim area.
 
-Supplement: The original's macro |cache_addr(c,alf)| is the method |cacheAddr|.
+\Supplement: The original's macro |cache_addr(c,alf)| is the method |cacheAddr|.
 
 @<Subroutines@>=
 func (c *cache) cacheAddr(alf Octa) cacheset {
@@ -4207,7 +4207,7 @@ func (mx *machine) cacheSearch(c *cache, alf Octa) *cacheblock {
 	return nil // double miss
 }
 
-@ Supplement: The original compared |hit_set| with the victim cache as
+@ \Supplement: The original compared |hit_set| with the victim cache as
 pointers. Slices are compared by the addresses of their first elements.
 
 @<State of the machine@>=
@@ -4412,7 +4412,7 @@ same calling conventions as the general procedures
 |memRead()| and |memWrite()|, but with an additional |size| parameter,
 which specifies that |1<<size| bytes should be read or written.
 
-Supplement: Both of these methods are defined in \.{mmixmem.gw}.
+\Supplement: Both of these methods are defined in \.{mmixmem.gw}.
 
 @ If the program tries to read from a chunk that hasn't been allocated,
 the value zero is returned, optionally with a comment to the user.
@@ -4425,7 +4425,7 @@ other words that we know must belong to the same chunk. For this purpose
 it is convenient to let |memHash[hashPrime]| be a chunk full of zeros,
 representing uninitialized memory.
 
-Supplement: There is no newline character in the original's comment to the
+\Supplement: There is no newline character in the original's comment to the
 user, and we do the same.
 
 @<Subroutines@>=
@@ -4769,7 +4769,7 @@ except that the data comes directly from the S-cache if it is present there.
 This is the |filler| coroutine for the I-cache and D-cache if an S-cache
 is present.
 
-Supplement: The original's label |S_non_miss| was between the |case| for
+\Supplement: The original's label |S_non_miss| was between the |case| for
 state~2 and the |case| for state~3.
 
 @<Starting points of the special coroutines@>=
@@ -4941,7 +4941,7 @@ mx.cleanCo.name = "Clean"
 mx.cleanCo.stage = cleanup
 mx.cleanCtl.goLoc.o = 4
 
-@ Supplement: The original went back and forth with |goto| between the labels
+@ \Supplement: The original went back and forth with |goto| between the labels
 |Dclean_loop|, |Dclean|, and |Dclean_inc|, and between |Sclean_loop|,
 |Sclean|, and |Sclean_inc|, while it searched for blocks to be cleaned. Those
 labels become points. The original's |Sprep| has the form `|Sprep|:
@@ -5203,7 +5203,7 @@ virtual address.
 The \.{LDPTP} and \.{LDPTE} commands return zero
 if their $y$~operand is zero or if the page table does not properly match~rV.
 
-Supplement: The original kept the names of the coroutines in the string
+\Supplement: The original kept the names of the coroutines in the string
 arrays |IPTname| and |DPTname|. Here they are made during the initialization.
 
 @<Constants@>=
@@ -5216,7 +5216,7 @@ const (
 IPTctl, DPTctl [5]control    // control blocks for I and D page translation
 IPTco, DPTco   [10]coroutine // each coroutine is a two-stage pipeline
 
-@ Supplement: The original got the next stage of |co[2*j]| as |self+1|. Here
+@ \Supplement: The original got the next stage of |co[2*j]| as |self+1|. Here
 we set the |succ| field. This is also the place where the specnodes of the
 control blocks are made to point to their own blocks.
 
@@ -5259,7 +5259,7 @@ cache. We wake up the caller, who holds the cache's |fillLock|, as soon as
 the translation of the given address has been calculated, unless the caller
 has been aborted. (No second wakeup call is necessary.)
 
-Supplement: In the original, |data.ptrC| was |\&IPTco[0]| or |\&DPTco[0]|.
+\Supplement: In the original, |data.ptrC| was |\&IPTco[0]| or |\&DPTco[0]|.
 Here it is a slice of ten coroutines.
 
 @<Starting points of the special coroutines@>=
@@ -5362,7 +5362,7 @@ updated. The internal \.{LDPTP} and \.{LDPTE} instructions use only the
 ``hot state'' of the memory system.
 @^operating system@>
 
-Supplement: The original's local variable |aaaaa| is used only in this
+\Supplement: The original's local variable |aaaaa| is used only in this
 section and the next. The shift that the original did with |shift_right| is
 unsigned. The segment number has been removed from the address, so $s$ is at
 most~48 here.
@@ -5390,7 +5390,7 @@ if mx.pageB[i+1] < mx.pageB[i]+j { // address too large
 control block to the second stage, |co[2*j+1]|, which will load page table
 information from memory (or hopefully from the D-cache).
 
-Supplement: The original set only the low tetra of |aaaaa|. But |aaaaa| is
+\Supplement: The original set only the low tetra of |aaaaa|. But |aaaaa| is
 zero when the loop above has ended, so its high tetra is zero.
 
 @<Issue $j$ pseudo-instructions to compute a page table entry@>=
@@ -5432,7 +5432,7 @@ physical memory addresses (or into the D-cache and/or S-cache). The ``hot
 state'' of the computation is reflected not only by the registers and caches
 but also by the instructions that are pending in the write buffer.
 
-Supplement: The field |idx| was added by the translator; it is an index
+\Supplement: The field |idx| was added by the translator; it is an index
 within the write buffer.
 
 @<Type definitions@>=
@@ -5460,7 +5460,7 @@ wbufLock             lockvar     // is the data in |writeHead| being written?
 holdingTime          int         // minimum holding time
 speedLock            lockvar     // should we ignore |holdingTime|?
 
-@ Supplement: These two methods go around the circular list. The method
+@ \Supplement: These two methods go around the circular list. The method
 |prevWrite| is the original's |p-1|, and |nextWrite| is the original's |q+1|.
 Both of them wrap around from one end to the other.
 
@@ -5492,7 +5492,7 @@ mx.writeCtl.goLoc.o = 4
 mx.startup(&mx.writeCo, 1)
 mx.writeHead, mx.writeTail = mx.wbufTop, mx.wbufTop
 
-@ Supplement: The original computed the age as an unsigned 32-bit difference,
+@ \Supplement: The original computed the age as an unsigned 32-bit difference,
 and printed it with \.{\%d}.
 
 @<Subroutines@>=
@@ -5545,14 +5545,14 @@ The |i| field in the write buffer is usually |st| or |pst|, inherited from
 a store or partial store command. It may also be |sync| (from \.{SYNC}~\.1
 or \.{SYNC}~\.3) or |stunc| (from \.{STUNC}).
 
-Supplement: The original's \.{DUNNO} was |(octa*)1|, a value that cannot be
+\Supplement: The original's \.{DUNNO} was |(octa*)1|, a value that cannot be
 used as a pointer. Here we use the address of the field |dunno|, which serves
 only for this purpose.
 
 @<State of the machine@>=
 dunno Octa // where the original's \.{DUNNO} points
 
-@ Supplement: The original compared |p| with |\&hot->x|, and |ctl| with
+@ \Supplement: The original compared |p| with |\&hot->x|, and |ctl| with
 |hot|, as addresses, in order to determine whether |p| belongs to an
 instruction that has already been committed. Everything on the list |mem|,
 except its head |mem|, is the |x|~field of a control block in the reorder
@@ -5610,7 +5610,7 @@ A store instruction that sets any of the eight interrupt bits
 When ``store'' is followed by ``store uncached'' at the same address,
 or vice versa, we believe the most recent hint.
 
-Supplement: The |break| that the original executes when the write buffer is
+\Supplement: The |break| that the original executes when the write buffer is
 full leaves the loop of commitments; here it is |break commit|. The places
 where the original jumped to the labels |addr_found| and |done_with_write|
 have been changed to a boolean variable |found| and |if| statements.
@@ -5667,7 +5667,7 @@ active. It holds the |wbufLock| while it is writing the contents of
 |writeHead|. It holds |Dcache.fillLock| while waiting for the D-cache
 to fill a block.
 
-Supplement: The original's label |write_restart| has the form
+\Supplement: The original's label |write_restart| has the form
 `|write_restart|: |data.state=0|; |case 0|:', so it is merged with the |case|
 for state~0. The original's label |mem_direct| becomes a point.
 
@@ -5705,7 +5705,7 @@ case writeSt + 3:
 case lMemDirect:
 	@<Write directly from |writeHead| to memory@>
 
-@ Supplement: The original compared the holding time as an unsigned 32-bit
+@ \Supplement: The original compared the holding time as an unsigned 32-bit
 difference.
 
 @<Try to write the head of the write buffer into the D-cache@>=
@@ -5879,7 +5879,7 @@ even though $x$ is not known during the first stage.
 
 Here's what we do at the beginning of stage~1.
 
-Supplement: In the cases |ldptp| and |ldpte| the original jumped to the label
+\Supplement: In the cases |ldptp| and |ldpte| the original jumped to the label
 |start_ld_st|, which is inside the case |ld|. Here the part after that label
 is a section of its own, used in two places.
 
@@ -5912,7 +5912,7 @@ data.state = ldStLaunch
 pc = lSwitch1
 continue
 
-@ Supplement: The original's macro \.{PRW\_BITS} is the set of protection
+@ \Supplement: The original's macro \.{PRW\_BITS} is the set of protection
 bits that this instruction needs. It is used in several places, so it is a
 function here.
 
@@ -5929,7 +5929,7 @@ func prwBits(data *control) Tetra {
 	return pwBit
 }
 
-@ Supplement: The original's label |make_ld_ready| was in the middle of the
+@ \Supplement: The original's label |make_ld_ready| was in the middle of the
 section that deals with a known physical address. Here it becomes a point.
 The original's labels |sync_check| and |emulate_virt| will appear later.
 
@@ -6102,7 +6102,7 @@ mx.passAfter(self, mx.DTcache.accessTime)
 pc = lPassit
 continue
 
-@ Supplement: The original subtracted the sign bit from the high tetra of the
+@ \Supplement: The original subtracted the sign bit from the high tetra of the
 address. The sign bit is on, so that is the same as subtracting $2^{63}$ from
 the octabyte. In the |switch| for addresses that are $2^{48}$ or more,
 \.{LDPTP} and \.{LDPTE} match no |case| and continue after it, as in the
@@ -6211,7 +6211,7 @@ translation cache searching just as the first stage did. In this
 stage, however, we don't go all out for speed, because DT-cache misses
 are rare.
 
-Supplement: The original's label |square_one| has the form `|square_one|:
+\Supplement: The original's label |square_one| has the form `|square_one|:
 |data.state=DT_retry|; |case DT_retry|:', and |ld_retry|, |prest_span|, and
 |finish_store| have the same form. All four are merged with the corresponding
 |case|. The original's label |avoid_D| becomes a point.
@@ -6433,7 +6433,7 @@ if m := mx.writeSearch(data, data.z.o); m == &mx.dunno {
 Then a load instruction is almost done, except that we might need
 to massage the input a little bit.
 
-Supplement: In the cases for bytes, wydes, and tetras, the original came
+\Supplement: In the cases for bytes, wydes, and tetras, the original came
 together at the label |fin_ld|, then fell through to the |default| and jumped
 to |fin_ex|. Here each of the three cases does its own shift and leaves the
 |switch|, and we go to |fin_ex| after the |switch|. Other cases that jumped
@@ -6464,7 +6464,7 @@ case stage2St + ldReady:
 	pc = lFinEx
 	continue
 
-@ Supplement: The original moved the low tetra to the high tetra if bit~2 of
+@ \Supplement: The original moved the low tetra to the high tetra if bit~2 of
 |z.o| was on. Here that is expressed as a shift by 32~bits.
 
 @<Other cases that modify the loaded data@>=
@@ -6499,7 +6499,7 @@ case LDPTE >> 1:
 case UNSAVE >> 1:
 	@<Handle an internal \.{UNSAVE} when it's time to load@>
 
-@ Supplement: Every |case| of the original's |switch| jumped to |fin_ex|,
+@ \Supplement: Every |case| of the original's |switch| jumped to |fin_ex|,
 |do_syncd|, or |do_syncid|. The labels |do_syncd| and |do_syncid| will appear
 later.
 
@@ -6536,7 +6536,7 @@ case lFinishStore:
 @ Store instructions have an extra complication, because some of them need
 to check for overflow.
 
-Supplement: Where a |case| of the original's |switch| jumped to |fin_ex|, we
+\Supplement: Where a |case| of the original's |switch| jumped to |fin_ex|, we
 simply leave the |switch| here. The original's |fin_st| was a label where
 three cases came together; here the section that follows it is incorporated
 three times.
@@ -6590,7 +6590,7 @@ if data.z.o&4 != 0 {
 	data.x.o = data.x.o&0xffffffff | data.b.o&^0xffffffff
 }
 
-@ Supplement: A store operation is signed if the \Hex{2} bit of its opcode is
+@ \Supplement: A store operation is signed if the \Hex{2} bit of its opcode is
 zero.
 
 @<Insert |data.b.o| into the proper field of |data.x.o|, checking for arithmetic exceptions if signed@>=
@@ -6684,7 +6684,7 @@ mx.startup(&mx.fetchCo, 1)
 @ Some of the actions here are done not only by the fetcher but also by the
 first and second stages of a |prego| operation.
 
-Supplement: The original's macro |wait_or_pass(t)| did |pass_after(t)| and
+\Supplement: The original's macro |wait_or_pass(t)| did |pass_after(t)| and
 jumped to |passit| in the case of |prego|, otherwise it did |wait(t)|. Here
 we go to |passit| if the method |waitOrPass| returns true. Thus the
 original's |wait_or_pass(t)| becomes an |if| statement that says |pc=lPassit|
@@ -6700,7 +6700,7 @@ func (mx *machine) waitOrPass(self *coroutine, t int) bool {
 	return false
 }
 
-@ Supplement: The original's label |new_fetch| has the form `|new_fetch|:
+@ \Supplement: The original's label |new_fetch| has the form `|new_fetch|:
 |data.state=0|; |case 0|:', so it is merged with the |case| for state~0. The
 label |start_fetch| comes right after |case 1|, so it is the same as the
 |case| for state~1. The labels |known_phys|, |bad_fetch|, |swym_one|, and
@@ -6856,7 +6856,7 @@ if mx.waitOrPass(self, mx.ITcache.accessTime) {
 }
 return false
 
-@ Supplement: The original had the label |known_phys| in the middle of this
+@ \Supplement: The original had the label |known_phys| in the middle of this
 section. Here the part after it is the |case| for the point |lKnownPhys|.
 
 @<Begin fetch with known physical address@>=
@@ -6919,7 +6919,7 @@ mx.fetchHi = mx.busWords
 data.state = fetchReady
 return mx.wait(self, mx.memAddrTime+mx.memReadTime)
 
-@ Supplement: The original's label |fetch_retry| has the form `|fetch_retry|:
+@ \Supplement: The original's label |fetch_retry| has the form `|fetch_retry|:
 |data.state=IT_hit|; |case IT_hit|:', so it is merged with that |case|.
 
 @<Constants@>=
@@ -7017,7 +7017,7 @@ return mx.sleep(self)
 it has filled the entire cache block. In that case we can fetch one
 or two instructions before the rest of the block has been loaded.
 
-Supplement: The original jumped out of the loop that fills the fetch buffer
+\Supplement: The original jumped out of the loop that fills the fetch buffer
 with |goto new_fetch|. Here we turn on the boolean variable |newFetch| and
 leave the loop.
 
@@ -7155,7 +7155,7 @@ Underflow that is exact and not enabled is ignored, in accordance with
 the IEEE standard conventions. (This applies also to underflow
 triggered by |resumeSet|.)
 
-Supplement: The original's macro |is_load_store| is used in several places,
+\Supplement: The original's macro |is_load_store| is used in several places,
 so it is a function |isLoadStore|. The original's label |emulate_virt|
 becomes a point; the labels |state_4| and |state_5| have the form `|state_4|:
 |data.state=4|; |case 4|:', so they are merged with the corresponding |case|.
@@ -7197,7 +7197,7 @@ if data.interrupt&0xff != 0 {
 be part of the ``real'' computation. Indeed, the present coroutine
 might have already been deissued.
 
-Supplement: The original used |MMIX_run|'s local variable |m|. Here it is
+\Supplement: The original used |MMIX_run|'s local variable |m|. Here it is
 local to this section.
 
 @<Prepare for exceptional trip handler@>=
@@ -7286,7 +7286,7 @@ case stage2St + 5:
 	pc = lState5
 	continue
 
-@ Supplement: In the case of \.{TRAP}, the original jumped to the label
+@ \Supplement: In the case of \.{TRAP}, the original jumped to the label
 |increase_L|. That part is the section ``Insert an internal command to
 increase~L.''
 
@@ -7613,7 +7613,7 @@ the page translation of virtual address zero, we don't want to execute
 the dummy \.{SWYM} instruction from virtual address $-4$! So we avoid
 the \.{SWYM} altogether.
 
-Supplement: The original's |switch| falls through from one |case| to another,
+\Supplement: The original's |switch| falls through from one |case| to another,
 and jumps to the labels |resume_again| and |bad_resume|. Here we turn on the
 boolean variables |again| and |bad|, and do those jobs after the |switch|. In
 the original |m| was a local variable of |MMIX_run|; here it is a local
@@ -7657,7 +7657,7 @@ if bad {
 	mx.resuming = 0
 }
 
-@ Supplement: The ropcode |resumeTrans| makes sense only when we return from
+@ \Supplement: The ropcode |resumeTrans| makes sense only when we return from
 a trap handler (\.{RESUME}~\.1). When we return from a trip handler
 (\.{RESUME}~\.0) it is a bad resumption.
 
@@ -7710,7 +7710,7 @@ if mx.resuming >= 3 { // |resumeSet|
 }
 cool.usage = false
 
-@ Supplement: The original's label |resume_trans| comes right after |case
+@ \Supplement: The original's label |resume_trans| comes right after |case
 do_resume_trans|, so it is the same as that |case|.
 
 @<Constants@>=
@@ -7851,7 +7851,7 @@ case put:
 be zeroed during each clock cycle. (Remember that we're currently in the hot
 seat, and holding |dispatchLock|.)
 
-Supplement: The high tetra of rG is always zero here, and its low tetra is at
+\Supplement: The high tetra of rG is always zero here, and its low tetra is at
 least~32.
 
 @<Update rG@>=
@@ -7879,7 +7879,7 @@ if data.z.o>>32 != 0 || Tetra(data.z.o) >= 256 ||
 
 @ Computed jumps put the desired destination address into the |goLoc| field.
 
-Supplement: In the case |go|, the original jumped to the label |add_go|,
+\Supplement: In the case |go|, the original jumped to the label |add_go|,
 which is inside the case |pushgo|. Here the part after that label is a
 section of its own, used in two places.
 
@@ -7920,7 +7920,7 @@ restoring the local registers again. But no information will be lost,
 even though the register from which we began unsaving has long since
 been replaced.
 
-Supplement: When |xx=3|, the original jumped to the label |pop_unsave|, which
+\Supplement: When |xx=3|, the original jumped to the label |pop_unsave|, which
 is inside the case of \.{POP}. That part is the section ``Pop or unsave the
 register stack.''
 
@@ -8107,7 +8107,7 @@ all-register parts of the execution stages.
 First let's complete the fixed point arithmetic operations,
 by dispensing with multiplication and division.
 
-Supplement: In the case |mulu|, the original jumped to the label
+\Supplement: In the case |mulu|, the original jumped to the label
 |quantify_mul|, which is inside the case |mul|. Here the part after that
 label is a section of its own, used in two places. The original's |omult| is
 |bits.Mul64|.
@@ -8153,7 +8153,7 @@ case div:
 
 @ Next let's polish off the bitwise and bytewise operations.
 
-Supplement: In the original, |odif| jumped to the label |tdif_l|, inside the
+\Supplement: In the original, |odif| jumped to the label |tdif_l|, inside the
 case |tdif|, if the high tetras were equal. The field |data.x.o| is initially
 zero, so that is the same as setting |x=y-z| only when |y>z|.
 
@@ -8217,7 +8217,7 @@ variable |exceptions|. But we consider the operation trivial if an
 input is infinite or NaN; and we may need to increase the execution
 time when subnormals are present.
 
-Supplement: The routines of the translated \.{mmixarith} return the exception
+\Supplement: The routines of the translated \.{mmixarith} return the exception
 bits as a result. Here that result is put into the field |exceptions|. The
 original's |exceptions| is cleared whenever a routine unpacks its operands,
 so its value right after a call is the set of bits that were turned on by
@@ -8249,7 +8249,7 @@ func (mx *machine) roundMode(y Octa) mmixarith.Round {
 	return mmixarith.Round(Tetra(y))
 }
 
-@ Supplement: After computing the result of each operation, the original
+@ \Supplement: After computing the result of each operation, the original
 jumped to one of the labels |fin_bflot|, |fin_uflot|, or |fin_flot|. Those
 three labels fall through in that order, so more checks are made when the
 label is nearer the front. Here we record the label to which we should jump
@@ -8320,7 +8320,7 @@ case fsqrt, fint, fix, flot:
 		@<Make |cool| an illegal instruction@>
 	}
 
-@ Supplement: The original jumped to the labels |cmp_neg|, |cmp_pos|,
+@ \Supplement: The original jumped to one of the labels |cmp_neg|, |cmp_pos|,
 |cmp_zero|, |cmp_fin|, and |cmp_zero_or_invalid|, depending on the result of
 the comparison. The field |data.x.o| is initially zero, so the label
 |cmp_zero| does nothing. The ending that starts at the label |cmp_fin| is a
@@ -8463,7 +8463,7 @@ mx.passAfter(self, mx.DTcache.accessTime)
 pc = lPassit
 continue
 
-@ Supplement: The original spelled this out separately for the DT-cache and
+@ \Supplement: The original spelled this out separately for the DT-cache and
 the IT-cache. Here the caller has set |c| to the cache in question.
 
 @<Change the protection bits of translation cache block |p|, or invalidate the block@>=
@@ -8522,7 +8522,7 @@ case sync:
 		}
 	}
 
-@ Supplement: Leaving this |switch| in the original also leaves the |switch|
+@ \Supplement: Leaving this |switch| in the original also leaves the |switch|
 that begins the execution of an operation. The same is true here.
 
 @<Cases for stage 1 execution@>=
@@ -8723,7 +8723,7 @@ on each page. We need to allow for interrupts. And we also need to
 keep the fetch buffer empty until a user's \.{SYNCID} has completely
 brought the memory up to date.
 
-Supplement: The original's labels |do_syncid|, |do_syncd|, and |next_sync|
+\Supplement: The original's labels |do_syncid|, |do_syncd|, and |next_sync|
 all have the form `label: |data.state=s|; |case s|:', so they are merged with
 the corresponding |case|. The original's |goto switch2| dispatches again to
 the state switch of the later stages.
@@ -8779,7 +8779,7 @@ case stage2St + 32:
 	return mx.wait(self, mx.Scache.accessTime)
 @<Cases 33 through 35, for \.{SYNCD}@>
 
-@ Supplement: An operating system's \.{SYNCID} goes to state~31 and discards
+@ \Supplement: An operating system's \.{SYNCID} goes to state~31 and discards
 the data in the caches; a user's \.{SYNCID} goes to state~33 and writes the
 data out.
 
@@ -8962,7 +8962,7 @@ const (
 @#
 const maxSysCall = Ftell
 
-@ Supplement: If the conditions were not satisfied, the original jumped to
+@ \Supplement: If the conditions were not satisfied, the original jumped to
 the label |magic_done|. Here the conditions are gathered in an |if|
 statement.
 
@@ -9018,7 +9018,7 @@ done by subroutines in an auxiliary program module called {\mc MMIX-IO}.
 Here we need only declare those subroutines, and write three primitive
 interfaces on which they depend.
 
-Supplement: As in \.{mmixsim}, in \GO/ we define for |machine| the three
+\Supplement: As in \.{mmixsim}, in \GO/ we define for |machine| the three
 methods |MMGetChars|, |MMPutChars|, and |StdinChr| that are required by the
 interface |mmixio.Simulator| of the package \.{mmixio}.
 
@@ -9048,7 +9048,7 @@ func (mx *machine) magicRead(addr Octa) Octa {
 	return mx.memRead(addr)
 }
 
-@ Supplement: The original had the same code twice, for the D-cache and the
+@ \Supplement: The original had the same code twice, for the D-cache and the
 S-cache. Here it is a function.
 
 @<Subroutines@>=
@@ -9101,7 +9101,7 @@ func (mx *machine) magicWriteCache(c *cache, addr, val Octa) {
 apply the trivial memory mapping in which segment~$i$ appears in
 a $2^{32}$-byte page of physical addresses starting at $2^{32}i$.
 
-Supplement: The original shifted the high tetra of the address right by
+\Supplement: The original shifted the high tetra of the address right by
 29~bits. The function |magicAddr| does that. It is assumed that the high
 tetra of the address is zero except for the segment number.
 
@@ -9129,7 +9129,7 @@ the process; otherwise |addr| is even, and two consecutive null bytes
 starting at an even address will terminate the process. The number
 of bytes read and stored, exclusive of terminating nulls, is returned.
 
-Supplement: In the original, |m| was the number of characters read and |p|
+\Supplement: In the original, |m| was the number of characters read and |p|
 was |buf+m|. Here the single index |k| takes the place of both. The loop that
 reads characters from physical address |a| has been separated as the function
 |getChars|, because the host I/O device of \.{mmixmem.gw} calls it too. The
@@ -9158,7 +9158,7 @@ func (mx *machine) getChars(buf []byte, size int, a Octa, stop int) int {
 	return size
 }
 
-@ Supplement: If |stop| is positive, |addr| is even; hence |k>0| when we read
+@ \Supplement: If |stop| is positive, |addr| is even; hence |k>0| when we read
 the byte at an odd address.
 
 @<Read and store one byte; |return| if done@>=
@@ -9216,7 +9216,7 @@ a++
 @ The subroutine |MMPutChars(buf,size,addr)| puts |size| characters
 into the simulated memory starting at address |addr|.
 
-Supplement: As with |getChars|, the loop that writes characters to physical
+\Supplement: As with |getChars|, the loop that writes characters to physical
 address |a| has been separated as the function |putChars|.
 
 @<Subroutines@>=
@@ -9271,7 +9271,7 @@ might read a null character before coming to a newline character.
 We cannot deduce the number of characters read by |fgets| simply
 by looking at |strlen(stdinBuf)|.
 
-Supplement: The original doesn't care if |fgets| fails. In that case the
+\Supplement: The original doesn't care if |fgets| fails. In that case the
 previously read bytes are still in the buffer, and they are passed to the
 simulated program again. We do exactly the same here.
 
@@ -9301,7 +9301,7 @@ stdinBuf      [256]byte // standard input to the simulated program
 stdinBufStart int       // current position in that buffer
 stdinBufEnd   int       // current end of that buffer
 
-@* The machine. Supplement: This chapter was added by the translator. All of
+@* The machine. \Supplement: This chapter was added by the translator. All of
 the original's global variables have been gathered in the section ``State of
 the machine,'' which was defined little by little above. The structure that
 has them as its fields is |machine|. Here we add the fields for input and

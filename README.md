@@ -5,9 +5,9 @@ MMIX is the 64-bit RISC computer Knuth designed for *The Art of Computer Program
 MMIXware is its specification, assembler, and simulators, written in CWEB.
 
 Every section of the original is here, with Knuth's own prose quoted as faithfully as possible;
-the translator's additions begin with "Supplement:". The programs follow the version that
-[Martin Ruckert maintains](https://gitlab.lrz.de/mmix/mmixware) (November 2026), and their output
-was compared byte for byte with that of the C originals.
+the translator's additions begin with the Go logo (`\Supplement:` in the sources). The programs
+follow the version that [Martin Ruckert maintains](https://gitlab.lrz.de/mmix/mmixware)
+(November 2026), and their output was compared byte for byte with that of the C originals.
 Bugs found in the originals along the way are listed in [BUGS.md](BUGS.md).
 
 ## Layout
@@ -95,3 +95,6 @@ The original MMIXware is © 1999 Donald E. Knuth. This repository is a modified 
 and is **not part of MMIXware.** The original is available from
 [Martin Ruckert's repository](https://gitlab.lrz.de/mmix/mmixware) and from
 [Knuth's home page](https://www-cs-faculty.stanford.edu/~knuth/mmix.html).
+
+The Go gopher in the logo that marks the translator's additions was designed by Renée French
+and is licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).

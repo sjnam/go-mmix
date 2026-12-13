@@ -6,6 +6,8 @@
 *.log
 *.dvi
 *.pdf
+# except the picture that marks the translator's additions
+!/golang.pdf
 
 # files made by gtwill (make twill makes *.bux from twill/hints.txt)
 *.aux

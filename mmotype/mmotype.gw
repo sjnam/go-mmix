@@ -9,7 +9,7 @@ the \MMIXAL\ processor and lists it in human-readable form. It lists
 only the symbol table, if invoked with the \.{-s} option. It lists
 also the tetrabytes of input, if invoked with the \.{-v} option.
 
-Supplement: The work of the original |main| is done here by a function called
+\Supplement: The work of the original |main| is done here by a function called
 |mmotype|. Its parameters are the command-line arguments, the standard output,
 the standard error, and the time zone to be used when printing the time at
 which the file was created; it returns an exit code. The original program
@@ -65,7 +65,7 @@ func main() {
 	os.Exit(mmotype(os.Args, os.Stdout, os.Stderr, time.Local))
 }
 
-@ Supplement: We recover only from an |exitSignal|. Any other panic is an
+@ \Supplement: We recover only from an |exitSignal|. Any other panic is an
 error in the program itself, so we let it go on.
 
 @<Flush the output, and convert a panic to an exit code if there was one@>=
@@ -78,7 +78,7 @@ if r := recover(); r != nil {
 	code = int(e)
 }
 
-@ Supplement: The global variables of the original are the fields of a
+@ \Supplement: The global variables of the original are the fields of a
 structure called |typer|. The fields are added to it little by little, in
 further parts of this section, at the places where the original declares its
 global variables.
@@ -90,7 +90,7 @@ type typer struct {
 
 type exitSignal int // a signal to end the program with this exit code
 
-@ Supplement: An option string must be exactly two characters long. (The
+@ \Supplement: An option string must be exactly two characters long. (The
 original looked to see if the third character of the argument was null.)
 
 @<Process the command line@>=
@@ -154,7 +154,7 @@ const (
 @* Low-level arithmetic. This program is intended to work correctly
 whenever an |int| has at least 32 bits.
 
-Supplement: This program did not use {\mc MMIX-ARITH} in the original either;
+\Supplement: This program did not use {\mc MMIX-ARITH} in the original either;
 it stood on its own. Therefore we do not import the package \.{mmixarith}
 here, but merely define types with the same names. The type |byte| of \GO/ is
 an unsigned monobyte, as it was in the original, so we needn't define it.
@@ -167,7 +167,7 @@ type (
 
 @ The |incr| subroutine adds a signed integer to an (unsigned) octabyte.
 
-Supplement: The original compared the low tetrabyte with |0xffffffff-delta|
+\Supplement: The original compared the low tetrabyte with |0xffffffff-delta|
 in order to discover in advance whether there would be a carry or a borrow.
 With 64-bit arithmetic we need only convert the signed integer to an |Octa|
 and add; the sum wraps around modulo $2^{64}$, so negative numbers are added
@@ -194,7 +194,7 @@ func (t *typer) readTet() {
 	t.count++
 }
 
-@ Supplement: The symbol table is read one byte at a time. Another tetrabyte
+@ \Supplement: The symbol table is read one byte at a time. Another tetrabyte
 is fetched whenever no unread bytes remain.
 
 @<Subroutines@>=
@@ -216,7 +216,7 @@ tet       Tetra   // |buf| bytes packed big-endianwise
 
 @* The main loop. Now for the bread-and-butter part of this program.
 
-Supplement: In the original, control left the |switch| statement and listed
+\Supplement: In the original, control left the |switch| statement and listed
 |tet| as a normal item when the tetrabyte was not a lopcode, or after
 |lopQuote| had read the following tetrabyte. When special data ended because
 a lopcode was encountered, `|goto loop|' went back to analyze that lopcode.
@@ -253,7 +253,7 @@ if t.listing {
 @ We want to catch all cases where the rules of \.{mmo} format are
 not obeyed. The |err| macro ameliorates this somewhat tedious chore.
 
-Supplement: The macro printed the message and then said |continue|. Here
+\Supplement: The macro printed the message and then said |continue|. Here
 |err| is a method that only prints the message, and the caller says |continue
 items|.
 
@@ -268,7 +268,7 @@ to be loaded into the current location. We list not only the current
 location but also the current file position, if |curLine| is nonzero
 and |curLoc| belongs to segment~0.
 
-Supplement: The name of a file is printed only when it changes.
+\Supplement: The name of a file is printed only when it changes.
 
 @<List |tet| as a normal item@>=
 fmt.Fprintf(t.out, "%016x: %08x", t.curLoc, t.tet)
@@ -284,7 +284,7 @@ if t.curLine == 0 {
 }
 t.curLoc = (t.curLoc + 4) &^ 3
 
-@ Supplement: This code is used also when special data is listed.
+@ \Supplement: This code is used also when special data is listed.
 
 @<Print the current file position@>=
 if t.curFile == t.listedFile {
@@ -294,7 +294,7 @@ if t.curFile == t.listedFile {
 	t.listedFile = t.curFile
 }
 
-@ Supplement: The original kept the names of files in an array of |char|
+@ \Supplement: The original kept the names of files in an array of |char|
 pointers, and a null pointer meant that no name had been seen for that
 number. Here the names are kept separate from the indications that they have
 been seen.
@@ -315,14 +315,14 @@ t.listedFile, t.curFile = -1, -1
 falls through to the normal case after reading an extra tetrabyte.
 Now let's consider the other lopcodes in turn.
 
-Supplement: The original defined macros |y| and |z| for |buf[2]| and
+\Supplement: The original defined macros |y| and |z| for |buf[2]| and
 |buf[3]|. Here they are small methods.
 
 @<Subroutines@>=
 func (t *typer) y() int { return int(t.buf[2]) } // the next-to-least significant byte
 func (t *typer) z() int { return int(t.buf[3]) } // the least significant byte
 
-@ Supplement: The cases of a |switch| statement do not fall through in \GO/,
+@ \Supplement: The cases of a |switch| statement do not fall through in \GO/,
 so every |continue| by which the original went on to the next item has been
 written |continue items|. The high tetrabyte of an address is formed as
 |(j<<24)+tet|, as in the original, where |j| is the Y~field that was saved
@@ -352,7 +352,7 @@ case lopSkip:
 been resolved. The current file name and line number are not considered
 relevant.
 
-Supplement: The $\delta$ of |lopFixrx| is the negative number
+\Supplement: The $\delta$ of |lopFixrx| is the negative number
 $(\delta\land\Hex{ffffff})-2^j$ if its leading byte is~1 (see the description
 of |lopFixrx| in the \MMIXAL\ document). In the original, |lopFixr| jumped to
 the common ending with `|goto fixr|'; the $\delta$ of |lopFixr| is less than
@@ -401,7 +401,7 @@ case lopFixrx:
 	@<List a relative fixup@>
 	continue items
 
-@ Supplement: Since |delta| was a signed 32-bit |int| in the original, the
+@ \Supplement: Since |delta| was a signed 32-bit |int| in the original, the
 tetrabyte just read passes through |int32| on its way to |delta|. The test
 |delta&0xfe000000| of the original becomes |delta&-0x2000000| above, because
 we are dealing with a signed integer.
@@ -418,7 +418,7 @@ if t.listing {
 
 @ The space for file names isn't allocated until we are sure we need it.
 
-Supplement: The name consists of the bytes of the tetrabytes that follow, up
+\Supplement: The name consists of the bytes of the tetrabytes that follow, up
 to but not including the first null character.
 
 If a number that already has a name is given another name, the original
@@ -460,7 +460,7 @@ case lopLine:
 	t.curLine = t.yz
 	continue items
 
-@ Supplement: We save Y and Z first, because |buf| changes while the
+@ \Supplement: We save Y and Z first, because |buf| changes while the
 tetrabytes of the name are being read. (For the same reason the original
 moved the loop count to~|j| and determined in advance where the name was to
 go, so that |y| was not needed after |readTet| had overwritten |buf|.)
@@ -484,7 +484,7 @@ t.fileName[y], t.fileNamed[y] = string(name), true
 @ Special bytes in the file might be in synch with the current location
 and/or the current file position, so we list those parameters too.
 
-Supplement: The special data continues until we come to a lopcode other than
+\Supplement: The special data continues until we come to a lopcode other than
 |lopQuote|; that lopcode is then analyzed by the main loop.
 
 @<Cases for lopcodes in the main loop@>=
@@ -512,7 +512,7 @@ case lopSpec:
 
 @ The other cases shouldn't appear in the main loop.
 
-Supplement: However, |lopPost| brings the main loop to an end, and it does so
+\Supplement: However, |lopPost| brings the main loop to an end, and it does so
 even when its Y or Z~field is wrong.
 
 @<Cases for lopcodes in the main loop@>=
@@ -543,7 +543,7 @@ case lopEnd:
 @* The preamble and postamble. Now here's what we do before and after
 the main loop.
 
-Supplement: The original printed the time of creation with
+\Supplement: The original printed the time of creation with
 |asctime(localtime(@t\dots@>))|. In \GO/ we convert the time to the given
 time zone and format it as ``\.{Mon Jan \_2 15:04:05 2006}'', which is the
 format of |asctime|; in particular, a one-digit day is preceded by a space.
@@ -574,7 +574,7 @@ if t.z() > 0 {
 	}
 }
 
-@ Supplement: When the main loop ends, |buf| still contains the |lopPost|
+@ \Supplement: When the main loop ends, |buf| still contains the |lopPost|
 instruction; hence its Z~field is the value of~G. We list the initial values
 of \$G through \$255.
 
@@ -596,7 +596,7 @@ for j = t.z(); j < 256; j++ {
 the most interesting part of this program because it recursively
 traces an implicit ternary trie structure.
 
-Supplement: The heading of the symbol table is printed even when the \.{-s}
+\Supplement: The heading of the symbol table is printed even when the \.{-s}
 option was given.
 
 @<List the symbol table@>=
@@ -621,7 +621,7 @@ which manipulates a global array |symBuf| containing the current
 symbol prefix; the global variable |sym_ptr| points to the first
 unfilled character of that array.
 
-Supplement: Here |symBuf| is a slice, and its length takes the place of
+\Supplement: Here |symBuf| is a slice, and its length takes the place of
 |sym_ptr|.
 
 The bits of the master control byte are explained in the symbol table section
@@ -675,7 +675,7 @@ if hi != 0 {
 	c = '?' // oops, we can't print |(hi<<8)+c| easily at this time
 }
 
-@ Supplement: The length of the equivalent is determined by $j$, the least
+@ \Supplement: The length of the equivalent is determined by $j$, the least
 significant four bits of the master control byte. If $j=15$, the equivalent
 is a register number, in one byte. If $j\le8$, it is a hexadecimal number of
 $j$~bytes; in that case \.{\#0000} means that the symbol is undefined. And if
@@ -732,7 +732,7 @@ const symLengthMax = 1000
 stabStart int    // where the symbol table began
 symBuf    []byte // the characters on middle transitions to current node
 
-@ Supplement: The unread bytes that follow the symbol table should be zero;
+@ \Supplement: The unread bytes that follow the symbol table should be zero;
 the next tetrabyte should be |lopEnd|, and its YZ~field should be the number
 of tetrabytes in the symbol table.
 
@@ -807,7 +807,7 @@ func testMMO(t *testing.T) []byte {
 	return b
 }
 
-@ Supplement: Here is the \.{test.mmo} of the \MMIXAL\ document. Its time of
+@ \Supplement: Here is the \.{test.mmo} of the \MMIXAL\ document. Its time of
 creation, \Hex{36f4a363}, is 7:44:35 on Sunday, March 21, 1999, in
 Coordinated Universal Time. (The comment ``Sat Mar 20 23:44:35 1999'' in
 Knuth's table is Pacific Standard Time, the time in California, which is

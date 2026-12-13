@@ -24,7 +24,7 @@ First we will discuss the input and output languages in detail; then we'll
 consider the translation process, step by step; then we'll put everything
 together.
 
-@ Supplement: This document is a translation of Knuth's \.{mmixal.w} into
+@ \Supplement: This document is a translation of Knuth's \.{mmixal.w} into
 \GO/. The original is one long \CEE/ program, which has dozens of global
 variables and dozens of |goto| statements. The translator has changed it as
 follows.
@@ -168,7 +168,7 @@ Similarly,
 \.{\#9ad8,\#5fb7,\#7eb3}) when Unicode is supported.
 @^Unicode@>
 
-Supplement: These three characters are Knuth's Chinese name, Gao Dena. The
+\Supplement: These three characters are Knuth's Chinese name, Gao Dena. The
 original included them as bitmaps, and showed this example and those of the
 previous section only when the special fonts were available.
 @^Knuth, Donald Ervin@>
@@ -823,7 +823,7 @@ fe820000&(\.{a} = \$254, serial 2)\cr
 980c000a&|lopEnd| (end symbol table, 10 tetras)\cr
 }$$
 
-Supplement: One of the translator's tests (see the chapter called ``Testing''
+\Supplement: One of the translator's tests (see the chapter called ``Testing''
 near the end of this document) actually assembles this file \.{test.mms}, and
 checks that the 58 tetrabytes of the table are reproduced without a single
 bit of difference, when the creation time is set to the value shown here.
@@ -980,7 +980,7 @@ sum of octabytes |y| and~|z|. Division inputs the high
 half of a dividend in the global variable~|aux| and returns
 the remainder in~|aux|.
 
-Supplement: That program module is our package \.{mmixarith}. An octabyte is
+\Supplement: That program module is our package \.{mmixarith}. An octabyte is
 an alias for |uint64|, just as it is there. The original declared the
 subroutines |oplus|, |ominus|, |incr|, |oand|, |shift_left|, |shift_right|,
 |omult|, and |odiv| to be external, and the assembler even began with ``a
@@ -1020,7 +1020,7 @@ available on {\mc ANSI \CEE/} systems without making them
 uncompilable on older systems. Each subroutine below is declared first
 with a prototype, then with an old-style definition.
 
-Supplement: In \GO/ the input lines and the fields are byte slices, of type
+\Supplement: In \GO/ the input lines and the fields are byte slices, of type
 |[]byte|. The \KW{Char} arrays of the original were \CEE/ strings, terminated
 by a null character; similarly, our input buffer and operand list buffer have
 a null character at the end, as a sentinel. Then pointer operations of the
@@ -1032,7 +1032,7 @@ limited to 72 characters. This limit can be raised, by using the
 \.{-b} option when invoking the assembler; but short buffers will keep listings
 from becoming unwieldy, because a symbolic listing adds 19 characters per~line.
 
-Supplement: The original allocated five buffers separately, with |calloc|,
+\Supplement: The original allocated five buffers separately, with |calloc|,
 and gave the fatal message ``No room for the buffers'' if that was
 impossible. The runtime system of \GO/ stops by itself when memory is
 exhausted, so there's no such check here. The input buffer has room for
@@ -1046,7 +1046,7 @@ if a.bufSize < 72 {
 }
 a.buffer = make([]byte, a.bufSize+2)
 
-@ Supplement: All the global variables of the original are fields of the
+@ \Supplement: All the global variables of the original are fields of the
 structure |assembler| in this version. We add them one by one, by continuing
 the present section at each place where a global variable first appeared in
 the original.
@@ -1063,7 +1063,7 @@ labField    []byte // copy of the label field of the current instruction
 opField     []byte // copy of the opcode field of the current instruction
 operandList []byte // copy of the operand field of the current instruction (null-terminated)
 
-@ Supplement: The original read a line with |fgets|, which reads until it
+@ \Supplement: The original read a line with |fgets|, which reads until it
 meets a newline character or has read |bufSize| characters, and appends a
 null character. We mimic that behavior here, one byte at a time. The input
 has ended only when nothing at all could be read.
@@ -1098,7 +1098,7 @@ if a.buffer[0] == '#' {
 }
 a.bufPtr = 0
 
-@ Supplement: The original measured the length of the line with |strlen|, so
+@ \Supplement: The original measured the length of the line with |strlen|, so
 we too measure up to the first null character. That way we behave exactly as
 the original does even on strange input that has null characters within a
 line.
@@ -1115,7 +1115,7 @@ func cstrlen(b []byte) int {
 
 func cstr(b []byte) string { return string(b[:cstrlen(b)]) }
 
-@ Supplement: The warning of the original appears even when nothing but a
+@ \Supplement: The warning of the original appears even when nothing but a
 newline character has been thrown away. For if a line has exactly |bufSize|
 characters, |fgets| doesn't read the newline character, and the next |fgetc|
 does. The same is true here.
@@ -1151,7 +1151,7 @@ filename []string // source file names, including those in line directives
 @ If the current line is a line directive, it will also be treated
 as a comment by the assembler.
 
-Supplement: The original filled the letters of the name into an array element
+\Supplement: The original filled the letters of the name into an array element
 prepared in advance, then looked to see if the same name had occurred before.
 Here we accumulate the name in a slice, |name|. If there's nothing between
 the quotation marks, namely if |a.buffer[p-1]=='"'|, the line isn't a line
@@ -1193,7 +1193,7 @@ a.lineNo = j - 1
 
 @ Archaic versions of the \CEE/ library do not define |FILENAME_MAX|.
 
-Supplement: The original used |FILENAME_MAX| as the maximum length of a file
+\Supplement: The original used |FILENAME_MAX| as the maximum length of a file
 name, and defined it to be 256 if the library didn't. The value varies from
 system to system; the translator uses~1024, the value on macOS, where this
 version was compared with the original.
@@ -1201,7 +1201,7 @@ version was compared with the original.
 @<Constants@>=
 const filenameMax = 1024
 
-@ Supplement: The local variables of the original's |main| are local
+@ \Supplement: The local variables of the original's |main| are local
 variables of the |mmixal| function. The pointer |p| of the original pointed
 sometimes into the input buffer and sometimes into the operand list. Here it
 is an index, and the context tells us to which buffer it belongs. The
@@ -1211,7 +1211,7 @@ copied; we don't need it, because we use |append| to extend byte slices.
 @<Local variables@>=
 var p int // the place where we're currently scanning
 
-@ Supplement: To classify characters we use functions that mimic |isspace|,
+@ \Supplement: To classify characters we use functions that mimic |isspace|,
 |isdigit|, and |isxdigit| of the \CEE/ library. They recognize only {\mc
 ASCII} characters.
 
@@ -1299,7 +1299,7 @@ func (a *assembler) listingClear() {
 the listing, unless the other digits have changed. The following subroutine
 prints an extra line when a change needs to be shown.
 
-Supplement: That subroutine, |update_listing_loc|, was called only by
+\Supplement: That subroutine, |update_listing_loc|, was called only by
 |listingClear|; so it has become a named section here. The two least
 significant bits of the location are changed to~|k|, the remainder modulo~4
 of the location to be shown.
@@ -1317,7 +1317,7 @@ otherwise the error is probably serious enough to make manual correction
 necessary, yet it is not tragic. Errors and warnings appear
 also on the optional listing file.
 
-Supplement: The original macro |err(m)| reported an error, then said |goto
+\Supplement: The original macro |err(m)| reported an error, then said |goto
 bypass| in order to skip the rest of the current instruction, unless the
 message began with `\.*'. The macros |derr| and |dderr| composed the message
 with |sprintf| and then did the same; |panic| and |dpanic| put `\.!' in front
@@ -1356,7 +1356,7 @@ func ch(c byte) string { return string([]byte{c}) }
 type bypassSignal struct{} // a signal to skip the rest of the current instruction
 type fatalSignal struct{}  // a signal to end the assembly
 
-@ Supplement: When no file name is known yet (for example, when the source
+@ \Supplement: When no file name is known yet (for example, when the source
 file couldn't be opened), the original printed ``\.{(nofile)}''.
 
 @<Subroutines@>=
@@ -1405,7 +1405,7 @@ is running on a little-endian machine.
 @^big-endian versus little-endian@>
 @^little-endian versus big-endian@>
 
-Supplement: The macro |mmo_write| of the original is a method here. It gives
+\Supplement: The macro |mmo_write| of the original is a method here. It gives
 a fatal error if it can't write.
 
 @<Subroutines@>=
@@ -1416,7 +1416,7 @@ func (a *assembler) mmoWrite(buf []byte) {
 	}
 }
 
-@ Supplement: The method |mmoClear| clears |holdBuf|, when |heldBits!=0|. If
+@ \Supplement: The method |mmoClear| clears |holdBuf|, when |heldBits!=0|. If
 the tetrabyte being held begins with the escape code, a |lopQuote| goes out
 first. The method |mmoOut| outputs the contents of |mmoBuf|, after first
 getting rid of any bytes that were held.
@@ -1449,7 +1449,7 @@ func (a *assembler) mmoOut() {
 mmoBuf [4]byte // tetrabyte waiting to be output
 mmoPtr int     // bytes counted while outputting the symbol table
 
-@ Supplement: Here are subroutines that output a tetrabyte, a byte, or a
+@ \Supplement: Here are subroutines that output a tetrabyte, a byte, or a
 loader instruction.
 
 @<Subroutines@>=
@@ -1479,7 +1479,7 @@ func (a *assembler) mmoLopp(x byte, yz uint16) { // output a loader operation wi
 @ The |mmoLoc| subroutine makes the current location in the object file
 equal to |curLoc|.
 
-Supplement: If the difference is less than \Hex{10000} we skip forward with
+\Supplement: If the difference is less than \Hex{10000} we skip forward with
 |lopSkip|; otherwise |lopLoc| gives the new location. If the high tetrabyte
 of the address is zero except in its most significant byte, that byte goes
 into the Y~field and only one tetrabyte follows.
@@ -1509,7 +1509,7 @@ func (a *assembler) mmoLoc() {
 @ Similarly, the |mmoSync| subroutine makes sure that the current file and
 line number in the output file agree with |curFile| and |lineNo|.
 
-Supplement: The characters of a file name are written only when the name
+\Supplement: The characters of a file name are written only when the name
 appears for the first time; after that, only its number is written.
 
 @<Subroutines@>=
@@ -1562,7 +1562,7 @@ The value of |k| should be 1, 2, or~4, and |curLoc| should be a multiple
 of~|k|. The |xBits| parameter tells which bytes, if any, are part of
 a future reference.
 
-Supplement: In special mode the number |specModeLoc| of bytes in the special
+\Supplement: In special mode the number |specModeLoc| of bytes in the special
 data plays the role of the location in the object file. Special data isn't
 aligned; its bytes are packed together, and a tetrabyte goes out whenever it
 is full. In ordinary mode we synchronize the line number only when the three
@@ -1628,7 +1628,7 @@ type trieNode struct {
 
 @ We allocate trie nodes in chunks of 1000 at a time.
 
-Supplement: That's what the original did; and it stopped with ``Capacity
+\Supplement: That's what the original did; and it stopped with ``Capacity
 exceeded: Out of trie memory'' when it ran out. In \GO/ we can simply say
 |&trieNode{}| whenever a node is needed. The garbage collector will take care
 of cleaning up.
@@ -1643,7 +1643,7 @@ a given string in its middle subtrie, inserting new nodes if necessary.
 The string ends with the first nonletter or nondigit; the location
 of the terminating character is stored in global variable~|terminator|.
 
-Supplement: Here the index of the terminating character is the second value
+\Supplement: Here the index of the terminating character is the second value
 returned, instead of a global variable. The string begins at index~|i| of the
 slice~|s|, and it also ends where the slice does.
 
@@ -1703,7 +1703,7 @@ octabyte pointed to by |equiv|'' or ``fixup the relative address in the YZ
 field of the instruction pointed to by |equiv|'' or ``fixup the relative
 address in the XYZ field of the instruction pointed to by |equiv|.''
 
-Supplement: The original represented the special codes by the fake pointer
+\Supplement: The original represented the special codes by the fake pointer
 values 1, 2, and~3. We can't make such pointers in \GO/, so we create three
 nodes that are used for nothing else, and let their addresses be the codes.
 Expressions of the original like |pp.link==defined| survive unchanged.
@@ -1733,7 +1733,7 @@ const (
 allocation of trie nodes. But in this case we also have the possibility
 of reusing old fixup nodes that are no longer needed.
 
-Supplement: Neither of those things is needed in \GO/, which has a garbage
+\Supplement: Neither of those things is needed in \GO/, which has a garbage
 collector. All that remains is to make a new node, and to give it a serial
 number if desired.
 
@@ -1755,7 +1755,7 @@ Opcodes are given the prefix \.{\^}, to distinguish them from
 ordinary symbols; this character nicely divides uppercase letters from
 lowercase letters.
 
-Supplement: The {\mc ASCII} code of \.{\^} is \Hex{5e}, which is greater than
+\Supplement: The {\mc ASCII} code of \.{\^} is \Hex{5e}, which is greater than
 the uppercase letters (\Hex{41}--\Hex{5a}) and less than the lowercase
 letters (\Hex{61}--\Hex{7a}). Therefore \.{\^}, the root of the subtrie of
 opcodes, lies between the symbols that begin with an uppercase letter and
@@ -1797,7 +1797,7 @@ const (
 	specBit     = 0x100000 // is this opcode allowed in \.{SPEC} mode?
 )
 
-@ Supplement: The codes for pseudo-operations were values of the enumerated
+@ \Supplement: The codes for pseudo-operations were values of the enumerated
 type \KW{pseudo\_op} in the original. They're all \Hex{100} or more, so they
 don't conflict with the genuine \MMIX\ opcodes (\Hex{00}--\Hex{ff}).
 
@@ -1824,7 +1824,7 @@ const (
 	OCTA
 )
 
-@ Supplement: The following tables contain the names of all \MMIX\ opcodes
+@ \Supplement: The following tables contain the names of all \MMIX\ opcodes
 and \MMIXAL\ pseudo-operations, together with their numeric opcodes and the
 bits that tell how to treat their operands.
 
@@ -1940,7 +1940,7 @@ var opInitTable = []opSpec{
 {"GREG", GREG, 0x101000}, {"LOCAL", LOCAL, 0x141800},
 @.GREG@>@.LOCAL@>
 
-@ Supplement: When we put the opcodes into the trie, the equivalent of each
+@ \Supplement: When we put the opcodes into the trie, the equivalent of each
 symbol table node holds the numeric opcode in its high half and the bits in
 its low half. These nodes get no serial number, so they don't appear in the
 symbol table of the object file.
@@ -1979,7 +1979,7 @@ type predefSpec struct {
 	h, l Tetra
 }
 
-@ Supplement: The other predefined symbols are the rounding modes, infinity,
+@ \Supplement: The other predefined symbols are the rounding modes, infinity,
 the starting addresses of the segments, the arithmetic exception bits and the
 addresses of their handlers, and the input/output calls of the rudimentary
 \MMIX\ operating system.
@@ -2033,7 +2033,7 @@ so that it will show up as an undefined symbol if the user
 specifies no starting point.
 @.Main@>
 
-Supplement: That's why \.{Main} always receives serial number~1.
+\Supplement: That's why \.{Main} always receives serial number~1.
 
 @<Initialize everything@>=
 tt, _ = trieSearch(a.trieRoot, []byte("Main"), 0)
@@ -2074,7 +2074,7 @@ sequence of one or more bytes in radix~128; the final byte of the serial
 number is tagged by adding~128. (Thus, serial number $2^{14}-1$ is
 encoded as \Hex{7fff}; serial number $2^{14}$ is \Hex{010080}.)
 
-Supplement: The values \Hex{09}--\Hex{0e} are an abbreviation for addresses
+\Supplement: The values \Hex{09}--\Hex{0e} are an abbreviation for addresses
 in the data segment, which begins at \Hex{2000000000000000}; the loader adds
 $2^{61}$ to what it reads in such cases. The value \Hex{0f} is for register
 numbers.
@@ -2082,7 +2082,7 @@ numbers.
 @ First we prune the trie by removing all predefined symbols that the
 user did not redefine.
 
-Supplement: A subtrie that contains nothing useful disappears completely.
+\Supplement: A subtrie that contains nothing useful disappears completely.
 
 @<Subroutines@>=
 func prune(t *trieNode) *trieNode {
@@ -2165,7 +2165,7 @@ character in |symBuf|.
 We make room for symbols up to 999 bytes long. Strictly speaking,
 the program should check if this limit is exceeded; but really!
 
-Supplement: Here |symBuf| is a slice, which grows as much as necessary; so
+\Supplement: Here |symBuf| is a slice, which grows as much as necessary; so
 there's no |sym_ptr|, and no limit to worry about.
 
 @<Visit |t| and traverse |t.mid|@>=
@@ -2190,7 +2190,7 @@ if t.mid != nil {
 }
 a.symBuf = a.symBuf[:len(a.symBuf)-1]
 
-@ Supplement: The number of bytes in the equivalent is recovered from~|m|. A
+@ \Supplement: The number of bytes in the equivalent is recovered from~|m|. A
 register (\Hex{0f}) has one byte, and the abbreviation for the data segment
 (\Hex{09}--\Hex{0e}) has |m-8|. The original had to distinguish the high and
 low tetrabytes when extracting a byte, but with 64~bits we merely shift by
@@ -2218,7 +2218,7 @@ for ; m >= 0; m-- {
 	a.mmoByte(b)
 }
 
-@ Supplement: For an address in the data segment, we subtract \Hex{20000000}
+@ \Supplement: For an address in the data segment, we subtract \Hex{20000000}
 from the high tetrabyte before measuring its length. If something remains in
 the high half, its length is added to four bytes; otherwise we measure only
 the low half. The length of a tetrabyte is between 1 and~4.
@@ -2264,7 +2264,7 @@ default:
 }
 fmt.Fprintf(a.listingFile, " (%d)\n", t.sym.serial)
 
-@ Supplement: The original put the current character temporarily at the end
+@ \Supplement: The original put the current character temporarily at the end
 of the symbol buffer before printing. Here we print a new string, which has
 one more character than the slice.
 
@@ -2278,7 +2278,7 @@ fmt.Fprintf(a.stderr, "undefined symbol: %s\n", string(append(a.symBuf, c))[1:])
 a.errCount++
 m += 2
 
-@ Supplement: We remove the entire subtrie of opcodes, then prune the trie.
+@ \Supplement: We remove the entire subtrie of opcodes, then prune the trie.
 After the symbol table has been output, the last tetrabyte is filled out with
 zeros, and |lopEnd| tells how many tetrabytes the symbol table has.
 
@@ -2361,7 +2361,7 @@ const (
 	undefined
 )
 
-@ Supplement: The macros |top_op|, |top_val|, and |next_val| of the original
+@ \Supplement: The macros |top_op|, |top_val|, and |next_val| of the original
 stood for the top entry on the operator stack, the top entry on the value
 stack, and the next-to-top entry of the value stack. Here they're methods.
 Entries of the value stack are changed in place, so those methods return
@@ -2379,7 +2379,7 @@ valStack []valNode // stack for pending operands
 valPtr   int       // number of items on |valStack|
 rtOp     stackOp   // newly scanned operator
 
-@ Supplement: Here are the precedences of the |stackOp| values. The four
+@ \Supplement: Here are the precedences of the |stackOp| values. The four
 unary operators are strongest; then come the strong binary operators, which
 are like multiplication; then the weak binary operators, which are like
 addition. Parentheses have the lowest precedence. The global accumulator
@@ -2393,7 +2393,7 @@ var precedence = [...]prec{unary, unary, unary, unary, zero,
 @ @<Local variables@>=
 var acc Octa // temporary accumulator
 
-@ Supplement: The original allocated |bufSize| entries for each of the two
+@ \Supplement: The original allocated |bufSize| entries for each of the two
 stacks. That's enough, because an operand field can't be longer than an input
 line. We allocate one more, for the outer parenthesis.
 
@@ -2404,7 +2404,7 @@ a.valStack = make([]valNode, a.bufSize+1)
 @ The operand field of an instruction will have been copied into a separate
 byte array called |operandList| when we reach this part of the program.
 
-Supplement: The original had the following structure: At |scan_open| it
+\Supplement: The original had the following structure: At |scan_open| it
 scanned opening tokens until putting a value on |valStack|, and at
 |scan_close| it read a binary operator or closing token, |rt_op|. Then, as
 long as the top operator on |opStack| had at least as much precedence as
@@ -2443,7 +2443,7 @@ close:
 
 @ A comment that follows an empty operand list needs to be detected here.
 
-Supplement: For example, the operand field of `\.{TRAP \% stop}' begins with
+\Supplement: For example, the operand field of `\.{TRAP \% stop}' begins with
 `\.\%'. If there's a syntax error at the very first character, we treat the
 list as an empty one, namely as~`\.0'. In the original a `\.-' sign put
 |negate| on the stack and fell through to the case of `\.+', which said |goto
@@ -2520,7 +2520,7 @@ if a.operandList[p-1] != 0 {
 a.derr("syntax error after character `%s'", ch(a.operandList[p-2]))
 @.syntax error...@>
 
-@ Supplement: If a symbol begins with a colon we look for it from the root of
+@ \Supplement: If a symbol begins with a colon we look for it from the root of
 the trie, otherwise from the current prefix. The task of putting the
 resulting trie node~|tt| on the value stack is the same for local symbols.
 The original shared that common part by means of a label, |symbol_found|;
@@ -2534,7 +2534,7 @@ if c == ':' {
 }
 @<Put symbol |tt| on |valStack|@>
 
-@ Supplement: When a predefined symbol is used for the first time, we change
+@ \Supplement: When a predefined symbol is used for the first time, we change
 its status to |defined|. Then we'll be able to give a warning if the user
 later tries to redefine that symbol with another value, after the predefined
 value has already been used.
@@ -2578,7 +2578,7 @@ forwardLocal, backwardLocal         [10]symNode
 
 @ Initially \.{0H}, \.{1H}, \dots, \.{9H} are defined to be zero.
 
-Supplement: Therefore a backward reference to a local label that has not yet
+\Supplement: Therefore a backward reference to a local label that has not yet
 appeared is zero.
 
 @<Initialize everything@>=
@@ -2595,7 +2595,7 @@ acc = Octa(a.operandList[p])
 p += 2
 @<Put the constant |acc| on |valStack|@>
 
-@ Supplement: A string constant is handled by a nice trick. If the string has
+@ \Supplement: A string constant is handled by a nice trick. If the string has
 only one character, it's the same as a character constant. If it is longer,
 we take its first character as a constant, and change the operand list itself
 so that the rest becomes a new string constant.
@@ -2624,7 +2624,7 @@ if a.operandList[p] == '"' {
 }
 @<Put the constant |acc| on |valStack|@>
 
-@ Supplement: To multiply a decimal constant by~10 the original took two
+@ \Supplement: To multiply a decimal constant by~10 the original took two
 steps, ``multiply by~5, then multiply by~2 and add the digit,'' as in
 \.{mmixarith}. We keep the same form, although we have 64-bit operators.
 
@@ -2636,7 +2636,7 @@ for p++; isDigit(a.operandList[p]); p++ {
 }
 @<Put the constant |acc| on |valStack|@>
 
-@ Supplement: The original attached the label |constant_found| to this part,
+@ \Supplement: The original attached the label |constant_found| to this part,
 which all constants share.
 
 @<Put the constant |acc| on |valStack|@>=
@@ -2668,7 +2668,7 @@ for ; isXDigit(a.operandList[p]); p++ {
 acc = a.curLoc
 @<Put the constant |acc| on |valStack|@>
 
-@ Supplement: A null character or a comma is an ``outer right parenthesis,''
+@ \Supplement: A null character or a comma is an ``outer right parenthesis,''
 which finishes an operand. We increase |p| by~1 even when passing over the
 null character, as the original does; so we'll look at |a.operandList[p-1]|
 later to see if the list has ended. Both characters of \.{<<} and of \.{>>}
@@ -2718,7 +2718,7 @@ default:
 	a.derr("syntax error at `%s'", ch(a.operandList[p-1]))
 }
 
-@ Supplement: When an inner left parenthesis meets an inner right
+@ \Supplement: When an inner left parenthesis meets an inner right
 parenthesis, they match; so we discard the right parenthesis and read another
 binary operator. When an outer left parenthesis meets an outer right
 parenthesis (a comma or the end of the list), an operand is finished. If its
@@ -2771,7 +2771,7 @@ The most typical operator, and in some ways the fussiest one
 to deal with, is binary addition. Once we've written the code for
 this case, the other cases almost take care of themselves.
 
-Supplement: The label |fin_bin| of the original was the common end of all the
+\Supplement: The label |fin_bin| of the original was the common end of all the
 binary operations. If both operands have the same status the result is pure
 (pure${}+{}$pure, or register${}-{}$register); otherwise it's a register
 number. Then we decrease the size of the value stack by one, and clear the
@@ -2805,7 +2805,7 @@ case plus:
 @<Cases for the other binary operators@>
 }
 
-@ Supplement: The macro |unary_check| of the original gave the error message
+@ \Supplement: The macro |unary_check| of the original gave the error message
 ``can \dots\ pure values only'' when a unary operator was applied to a value
 that isn't pure. The serial number operator \.\& can be applied only to
 symbols.
@@ -2840,7 +2840,7 @@ case serialize:
 	top.status = pure
 }
 
-@ Supplement: The macro |binary_check| of the original made sure that both
+@ \Supplement: The macro |binary_check| of the original made sure that both
 operands are pure. Here it's a small method.
 
 Division and remainder are computed by |Div(0,y,z)| of \.{mmixarith}, and
@@ -2924,7 +2924,7 @@ this part of the program at the beginning of a line, or after a
 semicolon at the end of an instruction earlier on the current line.
 Our current position in the buffer is the value of |bufPtr|.
 
-Supplement: The label |bypass| of the original was at the very end of the
+\Supplement: The label |bypass| of the original was at the very end of the
 code that processes one instruction; the error macros, comments, and
 pseudo-operations all jumped to it. Here we put the code for one instruction
 into a function without a name. Then |goto bypass| becomes a |return| from
@@ -2970,7 +2970,7 @@ func() {
 	@<Do the operation@>
 }()
 
-@ Supplement: Knuth's version of June 2025 always skipped the character after
+@ \Supplement: Knuth's version of June 2025 always skipped the character after
 the label field. Therefore it read remnants of the previous line when the
 file ended with a line that had only a label and no newline character. Martin
 Ruckert's version skips only blank spaces.
@@ -3005,7 +3005,7 @@ for isSpace(a.buffer[p]) {
 @ We copy the opcode field to a special buffer because we might
 want to refer to the symbolic opcode in error messages.
 
-Supplement: We look for the opcode in the subtrie |opRoot|.
+\Supplement: We look for the opcode in the subtrie |opRoot|.
 
 @<Scan the opcode field; |return| if there is none@>=
 a.opField = a.opField[:0]
@@ -3042,7 +3042,7 @@ opBits Tetra // flags describing an operator's special characteristics
 @ We copy the operand field to a special buffer so that we can
 change string constants while scanning them later.
 
-Supplement: Blank spaces and semicolons inside character constants and string
+\Supplement: Blank spaces and semicolons inside character constants and string
 constants do not end the field. If no semicolon follows the field, the rest
 of the line is a comment. An empty operand field is changed to~`\.0'.
 
@@ -3102,14 +3102,14 @@ a.operandList = append(a.operandList, 0)
 @ It is important to do the alignment in this step before defining
 the label or evaluating the operand field.
 
-Supplement: When the value~$j$ of the |alignBits| is 0, 1, 2, or~3, we align
+\Supplement: When the value~$j$ of the |alignBits| is 0, 1, 2, or~3, we align
 to a multiple of 1, 2, 4, or~8, respectively.
 
 @<Align the location pointer@>=
 j = int((a.opBits & alignBits) >> 16)
 a.curLoc = (a.curLoc + Octa(1<<j-1)) &^ Octa(1<<j-1)
 
-@ Supplement: A \.{GREG} whose value is nonzero reuses the register of a base
+@ \Supplement: A \.{GREG} whose value is nonzero reuses the register of a base
 address that already has the same value. The original said |goto got_greg|
 when it found one, thereby skipping the allocation of a new register.
 
@@ -3143,7 +3143,7 @@ gives them the same equivalent value.
 A warning message is given when a predefined symbol is being redefined,
 if its predefined value has already been used.
 
-Supplement: The label of an \.{IS} or \.{GREG} instruction receives the value
+\Supplement: The label of an \.{IS} or \.{GREG} instruction receives the value
 of the operand, or a register number, instead of the current location. The
 original puts that value temporarily into |curLoc|, defines the label, then
 restores the current location, which was saved in |acc|. If an error occurs
@@ -3209,7 +3209,7 @@ case pp.link != nil:
 	}
 }
 
-@ Supplement: When \.{2H} is being defined, |pp| is the forward local symbol
+@ \Supplement: When \.{2H} is being defined, |pp| is the forward local symbol
 in |forwardLocal|. All prior references to \.{2F} are linked to it, so
 they're all fixed at this point; but the defined value goes into the backward
 local symbol, in |backwardLocal|. Therefore \.{2F} becomes undefined again,
@@ -3245,7 +3245,7 @@ if isDigit(a.labField[0]) {
 	}
 }
 
-@ Supplement: Before we output a loader instruction that fixes a future
+@ \Supplement: Before we output a loader instruction that fixes a future
 reference, we make the location in the object file agree with the current
 location, which is now the value of the label; for those instructions always
 refer to the current location~$\lambda$.
@@ -3269,7 +3269,7 @@ if (qq.equiv>>32)&0xffffff != 0 {
 }
 a.mmoTetra(Tetra(qq.equiv))
 
-@ Supplement: The relative distance~$o$ is measured in tetrabytes. If the
+@ \Supplement: The relative distance~$o$ is measured in tetrabytes. If the
 reference goes forward by less than \Hex{10000}, a single |lopFixr| suffices.
 In the case of \.{JMP}, a |lopFixrx| with $\rm Z=24$ can fix any distance
 less than \Hex{1000000}. If the offset~$o$ is negative, namely if the
@@ -3313,7 +3313,7 @@ if newLink == defined {
 	a.flushListingLine("             ")
 }
 
-@ Supplement: Now we perform the operation. Operations that may have many
+@ \Supplement: Now we perform the operation. Operations that may have many
 operands, namely the pseudo-operations for data, are treated separately; the
 others are distinguished by the number of their operands.
 
@@ -3374,7 +3374,7 @@ a.valStack[1] = valNode{equiv: 0, link: nil, status: pure}
 
 @ The many-operand operators are |BYTE|, |WYDE|, |TETRA|, and |OCTA|.
 
-Supplement: The variable |k| is the number of bytes occupied by each
+\Supplement: The variable |k| is the number of bytes occupied by each
 expression. An octabyte is assembled as two tetrabytes; if it is a future
 reference, both of them are marked as things to be fixed.
 
@@ -3434,7 +3434,7 @@ the fields |z|, |y|, |x|, |yz|, and/or |xyz|.
 z, y, x, yz, xyz Tetra // pieces for assembly
 futureBits       int   // places where there are future references
 
-@ Supplement: If the Z~field isn't a register and the opcode has an immediate
+@ \Supplement: If the Z~field isn't a register and the opcode has an immediate
 form, we add~1 to the opcode to get that form; for the immediate form always
 comes next in the opcode chart of \MMIX.
 
@@ -3499,7 +3499,7 @@ if a.valStack[0].equiv > 0xff {
 a.x = Tetra(a.valStack[0].equiv) & 0xff
 a.xyz = a.x<<16 + a.yz
 
-@ Supplement: In a two-operand operation the second operand becomes the
+@ \Supplement: In a two-operand operation the second operand becomes the
 YZ~field. If it is undefined, it's either a future reference from a relative
 address or an error. If it is a pure memory address, we look for a base
 address. If it is a register number, we change \.{SET} to \.{OR}, and we
@@ -3570,7 +3570,7 @@ qq.equiv = a.curLoc
 a.yz = 0
 a.futureBits = 0xc0
 
-@ Supplement: A relative address is measured in tetrabytes. If it goes
+@ \Supplement: A relative address is measured in tetrabytes. If it goes
 backward, we add~1 to the opcode to get the ``backward'' form (\.{BZB}, for
 example) and add \Hex{10000} to the distance.
 
@@ -3595,7 +3595,7 @@ if acc&mmixarith.SignBit == 0 {
 }
 a.yz = Tetra(acc)
 
-@ Supplement: We look for the base address whose difference from address~A is
+@ \Supplement: We look for the base address whose difference from address~A is
 smallest. The differences are compared as unsigned numbers; hence base
 addresses greater than~A have enormous differences, and they're eliminated
 automatically.
@@ -3622,7 +3622,7 @@ default:
 	@<Assemble instructions to put supplementary data in \$255@>
 }
 
-@ Supplement: If the \.{-x} option is on, we put the missing amount~|o| into
+@ \Supplement: If the \.{-x} option is on, we put the missing amount~|o| into
 \$255 by using \.{SETH}, \.{SETMH}, \.{SETML}, \.{SETL} and \.{ORH},
 \.{ORMH}, \.{ORML}, \.{ORL}. Wydes that are zero are skipped, except that at
 least one instruction must be output (\.{SETL} if nothing else). After the
@@ -3661,7 +3661,7 @@ const (
 	ORL  = 0xeb
 )
 
-@ Supplement: In a one-operand operation that operand becomes the XYZ~field.
+@ \Supplement: In a one-operand operation that operand becomes the XYZ~field.
 Future references and pure relative addresses are assembled separately; in
 the other cases we either do a pseudo-operation or fill in XYZ.
 
@@ -3687,7 +3687,7 @@ default:
 	a.xyz = Tetra(v.equiv) & 0xffffff
 }
 
-@ Supplement: The operand of \.{PREFIX} may be a symbol that has not been
+@ \Supplement: The operand of \.{PREFIX} may be a symbol that has not been
 defined yet, because the prefix is a trie node, not the value of a symbol.
 
 @<Check the status of the only operand@>=
@@ -3739,7 +3739,7 @@ if acc&mmixarith.SignBit == 0 {
 }
 a.xyz = Tetra(acc)
 
-@ Supplement: All pseudo-operations finish here. In the original, |LOC|
+@ \Supplement: All pseudo-operations finish here. In the original, |LOC|
 changed the current location and fell through into the case of |IS|, which
 said |goto bypass|. The only thing to be done by |IS| is to define the label,
 and that has already happened.
@@ -3827,7 +3827,7 @@ temporary use of global register~\$255.
 
 @ Here, finally, is the overall structure of this program.
 
-Supplement: The function |mmixal| does the work of |main| in the original.
+\Supplement: The function |mmixal| does the work of |main| in the original.
 Its parameters are the command line arguments, the standard error file, and
 the file creation time; it returns the exit code. Therefore a test program
 can call this function with a fixed time, and compare the results with those
@@ -3892,7 +3892,7 @@ for _, f := range files {
 @ The space after |"-b"| is optional, because
 {\mc MMIX-SIM} does not use a space in this context.
 
-Supplement: The original reads numbers with the \.{\%d} of |sscanf|. It
+\Supplement: The original reads numbers with the \.{\%d} of |sscanf|. It
 allows leading blanks and a sign; it succeeds if there's at least one digit,
 and ignores whatever follows the digits. The function |scanInt| mimics this.
 Where the original tested if the third character of an argument was null, we
@@ -4017,7 +4017,7 @@ a.mmoLop(lopPre, 1, 1)
 a.mmoTetra(Tetra(now))
 a.mmoCurFile = -1
 
-@ Supplement: The original used the number of errors as the exit code, by
+@ \Supplement: The original used the number of errors as the exit code, by
 saying |exit(err_count)|. If the output files can't be flushed, we give the
 fatal error ``Can't write,'' like |mmo_write| of the original.
 
@@ -4045,7 +4045,7 @@ greg    int // global register allocator
 curGreg int // global register just allocated
 lreg    int // local register allocator
 
-@ Supplement: The postamble contains the initial values of registers \$G
+@ \Supplement: The postamble contains the initial values of registers \$G
 through~\$255. The address of \.{Main} goes into~\$255, and that's how the
 program knows where to start.
 

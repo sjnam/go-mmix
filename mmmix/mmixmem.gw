@@ -20,7 +20,7 @@ octabytes. So these prototype routines have a |size| parameter, to
 distinguish between the various kinds of quantities that \MMIX\ wants to
 read from and write to the memory-mapped addresses.
 
-Supplement: In the \GO/ version both routines are methods of |machine|. The
+\Supplement: In the \GO/ version both routines are methods of |machine|. The
 original borrowed |read_hex| from the main program module; here too we use
 the |readHex| of \.{mmmix.gw}. The original's static buffer |buf| is the
 field |specBuf| of |machine|.
@@ -49,7 +49,7 @@ var kind = [4]string{"byte", "wyde", "tetra", "octa"}
 the user is supposed to supply values dynamically. Otherwise
 zero is read.
 
-Supplement: The original doesn't care if |fgets| fails; then it reads the old
+\Supplement: The original doesn't care if |fgets| fails; then it reads the old
 contents that remain in the buffer. The original's |switch| cleared bits step
 by step as it fell through from one |case| to the next; here they are cleared
 all at once.
@@ -99,7 +99,7 @@ case 3:
 @ The default |specWrite| just reports its arguments, without actually
 writing anything.
 
-Supplement: A write to device~0 is done after the report, so that the
+\Supplement: A write to device~0 is done after the report, so that the
 \.{spec\_write} line of a \.{v40} trace precedes whatever the device prints.
 All registers of the devices are octabytes, and the reporting code doesn't
 change |addr| or |val| when an aligned octabyte is written.
@@ -127,7 +127,7 @@ in 64 bits of an actual memory bus, because $a$ is always a multiple of~$2^s$
 that is less than $2^{63}$. Thus $(a,s)$ can be packed neatly into the
 64-bit number $2a+2^s$. (Think about it.)
 
-@* The host I/O device. Supplement: This chapter was added by the translator.
+@* The host I/O device. \Supplement: This chapter was added by the translator.
 The meta-simulator does I/O traps by ``magic'' when \.{RESUME}~\.1 is
 dispatched at location~rT, so that it can run without \NNIX. The file
 \.{nnix/nnix.mms} of this repository is a small kernel that puts a genuine
@@ -380,7 +380,7 @@ func (h *hio) MMPutChars(buf []byte, size int, addr Octa) {
 	}
 }
 
-@* The block device. Supplement: This chapter too was added by the
+@* The block device. \Supplement: This chapter too was added by the
 translator. The \NNIX\ kernel has a file system, and its disk is device~1. If
 \.{-d<image>} is given on the command line, a file of the host becomes a disk
 that consists of 1024-byte blocks. The tool \.{nnixfs} of this repository

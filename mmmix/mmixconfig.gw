@@ -38,7 +38,7 @@ and one for all the rest;
 in the first stage, 30~in the second, and 20 in the last;
 (7)~all other parameters have default values.
 
-Supplement: In the \GO/ version this module is one of the files in the
+\Supplement: In the \GO/ version this module is one of the files in the
 meta-simulator's \.{main} package. The original hid its global variables and
 subroutines inside the file; here the state that is needed only while a
 configuration file is being read is collected in a structure called
@@ -342,7 +342,7 @@ if the corresponding hardware could be built economically.
 by building some simple infrastructure. First we need some macros to
 print error messages.
 
-Supplement: The original's macro |panic(x)| printed the message |x| and
+\Supplement: The original's macro |panic(x)| printed the message |x| and
 \.{"!\\n"} on the standard error file, then said |exit(-1)|. Unlike the
 |panic| of \.{mmixpipe}, it didn't put \.{"Panic: "} in front. Here the
 method |configPanic| does that job.
@@ -356,7 +356,7 @@ func (cf *configReader) configPanic(format string, a ...any) {
 
 @ And we need a place to look at the input.
 
-Supplement: Those global variables of the original that are used only while
+\Supplement: Those global variables of the original that are used only while
 reading the configuration file are fields of the structure |configReader|.
 The static variables |buffer| and |buf_pointer| of the original's |get_token|
 are fields too, because they must keep their values between calls. The
@@ -380,7 +380,7 @@ type configReader struct {
 @ The |getToken| routine copies the next token of input into the |token|
 buffer. After the input has ended, a final `\.{end}' is appended.
 
-Supplement: The original copied a token until it came to white space
+\Supplement: The original copied a token until it came to white space
 or~\.{\%}. On a last line that doesn't end with a newline, it therefore goes
 past the null character and copies old bytes that remain in the buffer. As a
 \CEE/ string, the token ends at the first null; but the next call continues
@@ -426,7 +426,7 @@ func (cf *configReader) getToken() { // set |token| to the next token of the con
 @ The |getInt| routine is called when we wish to input a decimal value.
 It returns $-1$ if the next token isn't a string of decimal digits.
 
-Supplement: The original accumulated the value in an |int|, which overflows
+\Supplement: The original accumulated the value in an |int|, which overflows
 at 32 bits, and so do we. An empty token yields~0, as in the original.
 
 @<Subroutines@>=
@@ -495,7 +495,7 @@ type opSpec struct {
 in \.{mmixpipe}; but some are private to this module. Here we
 define the main tables used below.
 
-Supplement: The original's \PV\ table contains the addresses of global
+\Supplement: The original's \PV\ table contains the addresses of global
 variables. Here it must point to fields of the machine and fields of
 |configReader|, so we build the table inside |MMIXConfig|. The original
 forced the value of \.{disablesecurity} as an |int| into its |bool| variable
@@ -537,7 +537,7 @@ pv := []pvSpec{
 	{"memchunksmax", &mx.memChunksMax, 1000, 1, intMax, false},
 	{"hashprime", &mx.hashPrime, 2003, 2, intMax, false}}
 
-@ Supplement: The original's \.{INT\_MAX} is the largest value of a 32-bit
+@ \Supplement: The original's \.{INT\_MAX} is the largest value of a 32-bit
 |int|.
 
 @<Constants@>=
@@ -571,7 +571,7 @@ var opTable = []opSpec{
 (These default values are ``hard-wired'' into the program, not actually
 read from the \CPV\ table.)
 
-Supplement: The original issued a panic message when it couldn't allocate
+\Supplement: The original issued a panic message when it couldn't allocate
 memory. An allocation doesn't fail in \GO/, so all such tests have been
 omitted.
 @.Can't allocate...@>
@@ -640,7 +640,7 @@ bother to be very tolerant of errors, nor does it try to be very efficient.
 Incidentally, the specifications don't have to be broken into individual lines
 in any meaningful way. We simply read them token by token.
 
-Supplement: The original's |rewind| goes back to the beginning of the file
+\Supplement: The original's |rewind| goes back to the beginning of the file
 and clears the end-of-file indicator. Here we restore the fields of |cfile|
 directly. The buffer of |getToken| remains as it was.
 
@@ -798,7 +798,7 @@ case prts:
 	c.ports = n
 }
 
-@ Supplement: The original doesn't put a zero at the end of the sequence of
+@ \Supplement: The original doesn't put a zero at the end of the sequence of
 pipeline times. So if the same operation is specified twice, the final stages
 of the earlier spec might remain. The same is true here.
 
@@ -873,7 +873,7 @@ space for cache blocks, coroutines, etc.
 One of the most difficult tasks facing us is to determine the maximum number
 of pipeline stages needed by each functional unit. Let's tackle that first.
 
-Supplement: The original placed the coroutines of a unit side by side in an
+\Supplement: The original placed the coroutines of a unit side by side in an
 array, and obtained the next stage from |self+1|. Here we set the field
 |succ|.
 
@@ -893,7 +893,7 @@ for j = 0; j <= mx.funitCount; j++ {
 	}
 }
 
-@ Supplement: The original's |strlen(pipe_seq[j])| is the index of the first
+@ \Supplement: The original's |strlen(pipe_seq[j])| is the index of the first
 zero byte. The original's |int_stages| and |stages| were global arrays, but
 they are used only here, so they are local variables of |MMIXConfig|.
 
@@ -978,7 +978,7 @@ func lg(n int) int { // compute binary logarithm
 	return l - 1
 }
 
-@ Supplement: The original issued a panic message when an allocation failed;
+@ \Supplement: The original issued a panic message when an allocation failed;
 those tests have been omitted here.
 
 @<Subroutines@>=
@@ -1014,7 +1014,7 @@ func (cf *configReader) allocCache(c *cache, name string) {
 	}
 }
 
-@ Supplement: A cache block is made in several places, so there's a function
+@ \Supplement: A cache block is made in several places, so there's a function
 for it. Its tag is zero, as it was with the original's |calloc|. The field
 |pos| is its position within the set.
 
@@ -1119,7 +1119,7 @@ for k := range mx.ring {
 	mx.ring[k].stage = maxStage
 }
 
-@ Supplement: The original allocated its buffers by means of pointers. Here
+@ \Supplement: The original allocated its buffers by means of pointers. Here
 we make the arrays and the |idx| fields of their elements, and call |link|
 for each control block of the reorder buffer.
 

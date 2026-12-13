@@ -76,7 +76,7 @@ lists ``mommix'' as a common dialect word used both as a noun and a verb;
 to mommix something means to botch it, to bollix it. Only time will
 tell whether I~have mommixed the definition of \MMIX.
 
-Supplement: This document is Knuth's \.{mmix-doc.w}, in the version maintained by
+\Supplement: This document is Knuth's \.{mmix-doc.w}, in the version maintained by
 Martin Ruckert. Like the original, it has no code; it just defines the \MMIX\ machine.
 The original included a separate file \.{mmix.1} as its only illustration; here that
 illustration is drawn by {\logo METAPOST} while the document is being typeset. The

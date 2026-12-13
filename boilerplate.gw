@@ -24,8 +24,31 @@
     {\ninett https://www-cs-faculty.stanford.edu/\char`\~knuth/mmix.html}.
     Any errors of translation are the fault of the translator, not of Knuth.
     \bigskip\noindent
-    Comments that begin with ``Supplement:'' are not Knuth's; they were added by the
+    Comments that begin with \Supplement: are not Knuth's; they were added by the
     translator, and so were the sections about testing.}
+
+% The translator's additions begin with a picture that says GOLANG, for which we
+% say `\Supplement:' in the source. Its letters are as tall as the capitals of
+% the text and stand on the baseline; the gopher sticks out above and below. The
+% picture is put into the PDF file just once. The word itself is there too, but
+% invisible, so that people can still search the PDF file for it.
+\newbox\gobox
+\def\gofile{golang.pdf}
+\openin0=\gofile\relax \ifeof0 \def\gofile{../golang.pdf}\fi \closein0
+\saveimageresource width 40.36pt {\gofile}
+\setbox\gobox=\hbox{\pdfextension literal page{3 Tr}\rlap{\fiverm Supplement:}%
+  \pdfextension literal page{0 Tr}%
+  \lower1.53pt\hbox{\useimageresource\lastsavedimageresourceindex}}
+\ht\gobox=6.83pt \dp\gobox=0pt
+% A paragraph that begins with the picture isn't indented, but there's a little
+% space above it.
+\def\Supplement:{\ifvmode\smallbreak\noindent\fi\copy\gobox\hskip.6em\ignorespaces}
+% The picture is explained above the first section, where \datethis puts the date.
+% (A footnote won't do, because gtwill's page makeup has no place for it.)
+\def\gonote{\noindent\copy\gobox\hskip.6em{\eightrm This picture marks the comments
+    that were added by the translator; they are not Knuth's.}\par\bigskip}
+\let\oldemitdate=\emitdate
+\def\emitdate{\oldemitdate\gonote\global\let\gonote=\relax}
 
 \def\MMIX{\.{MMIX}}
 \def\MMIXAL{\.{MMIXAL}}

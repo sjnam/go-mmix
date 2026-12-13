@@ -19,11 +19,11 @@ with a \CEE/ compiler that has type \KW{time\_t}
 equivalent to \KW{long}, provided that \KW{long} integers
 hold more than 32 bits.
 
-Supplement: This worry disappears in \GO/, at the level of the language
+\Supplement: This worry disappears in \GO/, at the level of the language
 itself, because |time.Now().Unix()| returns an |int64|. A signed 64-bit
 integer will not overflow for another 292 billion years or so.
 
-@ Supplement: The number is used by the two \MMIX\ simulators. They put it into the
+@ \Supplement: The number is used by the two \MMIX\ simulators. They put it into the
 low-order 32 bits of special register~\.{rN}, where it represents the time at
 which the simulator was compiled; thus every implementation of \MMIX\ has
 its own identifying number. The original program printed its result as
