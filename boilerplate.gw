@@ -56,3 +56,15 @@
 \def\dts{\mathinner{\ldotp\ldotp}}
 \def\<#1>{\hbox{$\langle\,$#1$\,\rangle$}}\let\is=\longrightarrow
 \def\bull{\smallbreak\textindent{$\bullet$}}
+
+% gweave asks the Go type checker for the types and constants of the program. But
+% the checker doesn't know the names that occur only in the commentary: the macros,
+% types, and reserved words of the C originals that we quote, and a type of another
+% package that the code never mentions. They are listed here. (Everything up to the
+% next control code belongs to an @@d, even a comment; therefore the first @@s must
+% follow immediately.)
+@d ARGS FILENAME_MAX NULL ROUND_OFF ROUND_UP SEEK_SET SEEK_END ABSTIME BYTE
+@s mmixio.Simulator int
+@s FILE int
+@s do int
+@s while int
