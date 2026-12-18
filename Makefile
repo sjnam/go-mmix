@@ -64,7 +64,7 @@ test:
 doc:
 	@for d in $(DOCS); do \
 	  p=$${d%/*}; w=$${d#*/}; \
-	  (cd $$p && $(GWEAVE) $$w.gw && \
+	  (cd $$p && $(GWEAVE) -gotypes $$w.gw && \
 	   $(LUATEX) --interaction=nonstopmode $$w.tex >/dev/null; \
 	   printf '%s: %s typesetting warnings\n' $${d#./} \
 	     $$(grep -ac $(WARNS) $$w.log)); \
@@ -100,11 +100,11 @@ BUX = python3 $(CURDIR)/twill/bux.py
 twill:
 	@for d in $(DOCS); do \
 	  p=$${d%/*}; w=$${d#*/}; \
-	  (cd $$p && $(GTWILL) $$w.gw >/dev/null 2>&1) || exit 1; \
+	  (cd $$p && $(GTWILL) -gotypes $$w.gw >/dev/null 2>&1) || exit 1; \
 	done
 	@for d in $(DOCS); do \
 	  p=$${d%/*}; w=$${d#*/}; \
-	  (cd $$p && $(BUX) $$w $$w.gw && $(GTWILL) $$w.gw >/dev/null && \
+	  (cd $$p && $(BUX) $$w $$w.gw && $(GTWILL) -gotypes $$w.gw >/dev/null && \
 	   { $(TWILL_TEX); }) || exit 1; \
 	done
 
@@ -121,7 +121,7 @@ intro:
 	  d=$${e%:*}; s=$${e#*:}; p=$${d%/*}; w=$${d#*/}; \
 	  (cd $$p && \
 	   { [ $$w.pdf -nt $$w.gw ] && [ $$w.toc -nt $$w.gw ] || \
-	     { $(GWEAVE) $$w.gw >/dev/null && \
+	     { $(GWEAVE) -gotypes $$w.gw >/dev/null && \
 	       luatex --interaction=nonstopmode $$w.tex >/dev/null; }; } && \
 	   n=$$(sed -n "s/^\\\\Tline{0}{$$s}{.*}{\([0-9]*\)}$$/\1/p" $$w.toc) && \
 	   [ -n "$$n" ] && \
