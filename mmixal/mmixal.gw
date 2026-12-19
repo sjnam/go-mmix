@@ -6,7 +6,7 @@
 \input luaotfload.sty % three fonts for the ``exotic'' Unicode examples
 \font\heb={file:FreeSerif.otf} at 10pt
 \font\rus={file:cmuntt.otf} at 10pt
-\font\han={file:FandolSong-Regular.otf} at 9pt
+\font\han={name:Noto Serif CJK KR:script=hani;language=zhs;+locl} at 9pt
 
 @* Definition of MMIXAL. This program takes input written in \MMIXAL,
 the \MMIX\ assembly language, and translates it
