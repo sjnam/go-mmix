@@ -58,16 +58,23 @@ test:
 	go vet ./...
 	go test ./...
 
-# With nonstopmode, luatex doesn't stop at errors but puts them all into the
-# .log. The number of warnings (Overfull, Underfull, Error, Missing, Undefined)
-# must be 0.
+# gweave and gtwill ask the Go type checker which names are types and constants.
+# The checker reads the .go files, so do a make tangle first if a .gw file has
+# changed. With nonstopmode, luatex doesn't stop at errors but puts them all into
+# the .log. The number of warnings (Overfull, Underfull, Error, Missing, Undefined)
+# must be 0. When luatex dies of a fatal error, the log has only a lowercase
+# `error', which WARNS doesn't catch; so we also look to see if there's a PDF that
+# isn't older than the .tex file.
+NO_PDF = [ ! -s $$w.pdf ] || [ $$w.tex -nt $$w.pdf ]
+
 doc:
 	@for d in $(DOCS); do \
 	  p=$${d%/*}; w=$${d#*/}; \
-	  (cd $$p && $(GWEAVE) -gotypes $$w.gw && \
+	  (cd $$p && $(GWEAVE) $$w.gw || exit 1; \
 	   $(LUATEX) --interaction=nonstopmode $$w.tex >/dev/null; \
-	   printf '%s: %s typesetting warnings\n' $${d#./} \
-	     $$(grep -ac $(WARNS) $$w.log)); \
+	   if $(NO_PDF); then echo "$${d#./}.pdf was not made (see $$w.log)"; \
+	   else printf '%s: %s typesetting warnings\n' $${d#./} \
+	     $$(grep -ac $(WARNS) $$w.log); fi) || exit 1; \
 	done
 
 # The original MMIXware book (LNCS 1750) was typeset with CTWILL, and gtwill is
@@ -78,33 +85,32 @@ doc:
 # it before the first pass. The output has the same name as that of gweave
 # (foo.tex, foo.pdf), so make doc and make twill overwrite each other's results.
 # This is called in the directory of the web, with the path and the name of the
-# web in the shell variables d and w. When luatex dies of a fatal error, the log
-# has only a lowercase `error', which WARNS doesn't catch; so we also look to see
-# if there's a PDF. A mini-index entry whose meaning wasn't found is printed as
-# ??? (\uninitialized), so we count those too.
+# web in the shell variables d and w. A mini-index entry whose meaning wasn't found
+# is printed as ??? (\uninitialized), so we count those too.
 TWILL_TEX = rm -f $$w.smref; \
 	  $(LUATEX) --interaction=nonstopmode $$w.tex >/dev/null; \
 	  $(REFSORT) < $$w.mref > $$w.smref && \
 	  $(LUATEX) --interaction=nonstopmode $$w.tex >/dev/null; \
-	  if [ -s $$w.pdf ]; then printf '%s: %s typesetting warnings, %s ???\n' $${d\#./} \
-	    `grep -ac $(WARNS) $$w.log` `grep -c '\\uninitialized' $$w.smref`; \
-	  else echo "$${d\#./}.pdf was not made (see $$w.log)"; fi
+	  if $(NO_PDF); then echo "$${d\#./}.pdf was not made (see $$w.log)"; \
+	  else printf '%s: %s typesetting warnings, %s ???\n' $${d\#./} \
+	    `grep -ac $(WARNS) $$w.log` `grep -c '\\uninitialized' $$w.smref`; fi
 
 # Before gtwill processes a web, twill/bux.py writes system.bux (the names from
 # imported packages and sibling webs) and <web>.bux (the hints of
 # twill/hints.txt) in its directory. Those two files explain what is chosen and
 # how. A web borrows from the .aux files of other webs, which might come later in
-# the list; so we first run gtwill once on every web, to make the .aux files.
+# the list; so we first run gtwill once on every web, to make the .aux files. That
+# run is silent unless it fails, because the second one repeats its messages.
 BUX = python3 $(CURDIR)/twill/bux.py
 
 twill:
 	@for d in $(DOCS); do \
 	  p=$${d%/*}; w=$${d#*/}; \
-	  (cd $$p && $(GTWILL) -gotypes $$w.gw >/dev/null 2>&1) || exit 1; \
+	  out=$$(cd $$p && $(GTWILL) $$w.gw 2>&1) || { echo "$$out" >&2; exit 1; }; \
 	done
 	@for d in $(DOCS); do \
 	  p=$${d%/*}; w=$${d#*/}; \
-	  (cd $$p && $(BUX) $$w $$w.gw && $(GTWILL) -gotypes $$w.gw >/dev/null && \
+	  (cd $$p && $(BUX) $$w $$w.gw && $(GTWILL) $$w.gw >/dev/null && \
 	   { $(TWILL_TEX); }) || exit 1; \
 	done
 
@@ -121,7 +127,7 @@ intro:
 	  d=$${e%:*}; s=$${e#*:}; p=$${d%/*}; w=$${d#*/}; \
 	  (cd $$p && \
 	   { [ $$w.pdf -nt $$w.gw ] && [ $$w.toc -nt $$w.gw ] || \
-	     { $(GWEAVE) -gotypes $$w.gw >/dev/null && \
+	     { $(GWEAVE) $$w.gw >/dev/null && \
 	       luatex --interaction=nonstopmode $$w.tex >/dev/null; }; } && \
 	   n=$$(sed -n "s/^\\\\Tline{0}{$$s}{.*}{\([0-9]*\)}$$/\1/p" $$w.toc) && \
 	   [ -n "$$n" ] && \
